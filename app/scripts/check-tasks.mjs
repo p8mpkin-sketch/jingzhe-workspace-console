@@ -103,7 +103,19 @@ const shot = async (page, name) => { if (out) await page.screenshot({ path: path
 const closeup = async (page, sel, name) => { if (out) await page.locator(sel).first().screenshot({ path: path.join(out, name), timeout: LIMIT.read }).catch(() => {}); };
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const hash = (page) => page.evaluate(() => decodeURIComponent(location.hash.slice(1)));
-const rowIds = (page) => page.$$eval('[data-task-row]', (els) => els.map((e) => Number(e.getAttribute('data-task-row'))));
+// Rows of the current page in order. At 100 / 200 per page the list is virtual (Phase 10): only rows near the
+// viewport are in the DOM, so the scroll area is walked from top to bottom and the rows seen are joined by position.
+const rowIds = (page) => page.evaluate(async () => {
+  const read = () => [...document.querySelectorAll('[data-task-row]')].map((e) => [Number(e.closest('[data-index]')?.getAttribute('data-index') ?? -1), Number(e.getAttribute('data-task-row'))]);
+  if (!document.querySelector('[data-virtual-spacer]')) return read().map(([, id]) => id);
+  const first = document.querySelector('[data-task-row]'); let sc = null;
+  for (let q = first?.parentElement; q; q = q.parentElement) { if (/(auto|scroll)/.test(getComputedStyle(q).overflowY) && q.scrollHeight > q.clientHeight + 1) { sc = q; break; } }
+  sc = sc || document.scrollingElement; const keep = sc.scrollTop; const seen = new Map();
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  for (let top = 0, n = 0; n < 400; n++, top += Math.max(100, sc.clientHeight / 2)) { sc.scrollTop = top; await frame(); for (const [i, id] of read()) seen.set(i, id); if (top >= sc.scrollHeight) break; }
+  sc.scrollTop = keep; await frame();
+  return [...seen.entries()].sort((a, b) => a[0] - b[0]).map(([, id]) => id);
+});
 const active = (page) => page.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? [...a.attributes].filter((x) => x.name.startsWith('data-') || x.name === 'aria-label' || x.name === 'role').map((x) => x.name + (x.value ? '=' + x.value : '')).join(' ') : ''; });
 const ring = (page) => page.evaluate(() => { const a = document.activeElement; if (!a || a === document.body) return false; const cs = getComputedStyle(a); return (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== 'none'; });
 const clip = (page) => page.evaluate(() => navigator.clipboard.readText()).catch((e) => `clipboard: ${e.message}`);

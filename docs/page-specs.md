@@ -127,3 +127,13 @@ Do not put a short generator card beside a long history card.
 - Header, body, footer.
 - Primary action right, cancel left.
 - Escape and backdrop close except destructive confirm.
+
+## Phase 10 acceptance notes
+
+- Every page and view: no horizontal overflow at 390–1680, focus visible and not covered, images with alt, icon-only
+  controls named, long names and paths wrap or truncate with a title inside their box.
+- A read pending for more than 2 s is explained: by the page's own slow note, or else by the shell's 仍在读取 line.
+- A count shown before its data was read is not 0: it is 读取中 / 未读取 / 无权限, or hidden.
+- Long lists (tasks at 100 / 200 per page, evidence and the Agent rail above 100) keep about one screen of rows in the
+  DOM; keyboard movement and deep links scroll a row in before focusing it; select-all still selects the whole page.
+- Finished task detail and the report reader have no stale state: they read once and say so.

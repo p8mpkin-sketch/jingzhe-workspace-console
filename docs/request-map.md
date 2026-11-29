@@ -550,3 +550,9 @@ duplicated in the fixture runs.
 | `features/ai-assistant/AiAssistantPage.tsx` | chat send stream |
 | `features/artifacts/ArtifactBrowser.tsx`, `features/artifacts/ArtifactPreview.tsx`, `features/projects/ProjectDetailPage.tsx`, `features/new-audit/NewAuditPage.tsx`, `features/pentest/BurpBridgePanel.tsx` | downloads and uploads |
 | `stores/auth.ts` | login |
+
+## V3 Phase 10
+
+No request was added, removed or changed. `services/pendingReads.ts` only observes GET `/api` reads for the shell's
+仍在读取 line. The Q group of `app/scripts/check-v3.mjs` compares the first-load request set of all 51 entries with
+`ae1d954` and the polling cadence of the 14 pages; results in `docs/v3-acceptance.md`.

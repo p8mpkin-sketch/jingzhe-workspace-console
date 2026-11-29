@@ -15,6 +15,7 @@ import { PATHS, moduleLabel } from '@/layout/navigation';
 import { ArtifactsModal } from './ArtifactsModal';
 import { RerunTaskModal } from './RerunTaskModal';
 import { BatchUnpackSummary } from './BatchUnpackSummary';
+import { deviceCountText, deviceReadState } from '@/layout/useDevicePoll';
 import { TaskTable } from './TaskTable';
 import type { RowHandlers } from './TaskRow';
 import { PAGE_SIZES, PACKER_NAMES, SMOKE_FAIL_S, ST_CN, whenFull } from './taskParts';
@@ -39,6 +40,8 @@ export const TaskListPage: React.FC = () => {
   const { map: sess } = useSessionLinks();
   const now = useNowSeconds();
   const liveDevices = usePentest((s) => s.devices);
+  const devRead = usePentest((s) => s.devicesRead); // same shell poll: a count only for a list that was read
+  const devKnown = ['online', 'none'].includes(deviceReadState(devRead, liveDevices.length));
 
   const [search, setSearch] = useState('');
   const [searchDeb, setSearchDeb] = useState('');
@@ -134,7 +137,13 @@ export const TaskListPage: React.FC = () => {
     const a = document.activeElement as HTMLElement | null;
     if (a && a !== document.body && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.closest('[role="dialog"], [role="alertdialog"]'))) return;
     focusedFor.current = focusParam;
-    window.requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-task-row="${focusParam}"]`)?.focus());
+    // A virtualised list scrolls the row into range first, so try for a few frames until it is rendered.
+    let tries = 0;
+    const tryFocus = () => {
+      const el = document.querySelector<HTMLElement>(`[data-task-row="${focusParam}"]`);
+      if (el) el.focus(); else if (++tries < 20) window.requestAnimationFrame(tryFocus);
+    };
+    window.requestAnimationFrame(tryFocus);
   }, [focusParam, pageRows, table]);
 
   const selTasks = useMemo(() => all.filter((t) => sel.has(t.id)), [all, sel]);
@@ -264,7 +273,7 @@ export const TaskListPage: React.FC = () => {
             </span>
             <span data-fact-running>运行中 {read ? <Mono>{count('running')}</Mono> : <span className="text-jz-ink-2">{list.loading ? '…' : '未读取'}</span>}</span>
             <span data-fact-queued>排队中 {read ? <Mono>{count('queued')}</Mono> : <span className="text-jz-ink-2">{list.loading ? '…' : '未读取'}</span>}</span>
-            <span data-fact-devices title="与顶栏的设备状态一致">在线设备 <Mono>{liveDevices.length}</Mono></span>
+            <span data-fact-devices data-read={devKnown ? 'value' : 'missing'} title="与导航栏的设备状态一致">在线设备 {devKnown ? <Mono>{liveDevices.length}</Mono> : <span className="text-jz-ink-2">{deviceCountText(devRead, liveDevices.length)}</span>}</span>
           </span>
         )}
         actions={(
@@ -359,7 +368,7 @@ export const TaskListPage: React.FC = () => {
         )}
 
         <TaskTable rows={pageRows} sess={sess} counts={counts} users={usersSeen} now={now} focusId={focusParam} selected={sel} onToggle={toggleRow} onToggleAll={toggleAllPage}
-          table={table} showOwner={showOwner} wide={wide} on={on} state={state} />
+          table={table} showOwner={showOwner} wide={wide} on={on} state={state} virtual={pageSize >= 100} />
         {usable && (
           <Pagination total={filtered.length} page={safePage} pageSize={pageSize} onPage={setPage} onPageSize={setPageSize} pageSizes={PAGE_SIZES} jump
             dataAttrs={{ 'data-v3-pagination': '', 'data-jump-input': 'present' }} />

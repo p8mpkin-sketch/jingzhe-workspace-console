@@ -74,7 +74,7 @@ export const ReportTable: React.FC<{
       </span>
     ) : (
       <span className="inline-flex items-center gap-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-        {global && <Link to={`/projects/${it.report.pid}?tab=${it.type === 'project' ? 'reports' : 'apps'}`} className="rounded-control text-meta text-jz-ink-2 underline underline-offset-2 hover:text-jz-ink max-[760px]:hidden" data-report-in-project={it.report.pid}>在项目里生成</Link>}
+        {global && <Link to={`/projects/${it.report.pid}?tab=${it.type === 'project' ? 'reports' : 'apps'}`} className="rounded-control text-meta text-jz-ink-2 underline underline-offset-2 hover:text-jz-ink" data-report-in-project={it.report.pid}>在项目里生成</Link>}
         {download(it.report)}
       </span>
     )) },

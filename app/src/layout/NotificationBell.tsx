@@ -50,10 +50,28 @@ export const NotificationBell: React.FC = () => {
  // 点击面板外关闭 + Escape 关闭
  useEffect(() => {
  const onDown = (e: MouseEvent) => { if (open && ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
- const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+ // Escape closes and puts focus back on the bell when it was inside the panel.
+ const onKey = (e: KeyboardEvent) => {
+   if (e.key !== 'Escape' || !open) return;
+   const inside = !!ref.current?.querySelector('[data-notif-panel]')?.contains(document.activeElement);
+   setOpen(false);
+   if (inside) ref.current?.querySelector<HTMLElement>('[data-notif-toggle]')?.focus();
+ };
  document.addEventListener('mousedown', onDown);
  document.addEventListener('keydown', onKey);
  return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+ }, [open]);
+
+ // On open, focus moves into the panel (its first enabled control).
+ useEffect(() => {
+   if (!open) return;
+   const raf = window.requestAnimationFrame(() => {
+     const panel = ref.current?.querySelector<HTMLElement>('[data-notif-panel]');
+     if (!panel || panel.contains(document.activeElement)) return;
+     const first = panel.querySelector<HTMLElement>('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])');
+     if (first) first.focus(); else { panel.tabIndex = -1; panel.focus(); }
+   });
+   return () => window.cancelAnimationFrame(raf);
  }, [open]);
 
  const go = (n: NotifItem) => {

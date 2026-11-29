@@ -310,7 +310,7 @@ export const AgentPage: React.FC = () => {
                     </button>
                   ))}
                 </div>
-                <div className="text-meta text-jz-muted text-center mt-4">{a.current ? '发送后进入当前会话' : '首次发送会自动创建 Agent 会话'} · 结论以 citations 为准</div>
+                <div className="text-meta text-jz-muted text-center mt-4">{a.current ? '发送后进入当前会话' : a.listRead.state === 'ok' && a.sessions.length === 0 ? '还没有 Agent 会话：首次发送会自动创建' : '首次发送会自动创建 Agent 会话'} · 结论以 citations 为准</div>
               </div>
             )}
             {listDenied && (

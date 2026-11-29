@@ -7,8 +7,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { ErrorState, PermissionState, SkeletonLoader, StatusText, cx } from '@/components/ui';
-import type { GlyphKind } from '@/components/ui';
+import { DataTable, ErrorState, PermissionState, SkeletonLoader, StatusText } from '@/components/ui';
+import type { Column, GlyphKind } from '@/components/ui';
 import { PATHS } from '@/layout/navigation';
 import { clock, toMs } from '@/features/pentest/workbench/shell/useElapsed';
 import { fmtDur, whenFull } from './taskParts';
@@ -18,13 +18,31 @@ import { errText, useRead } from './useTasks';
 
 export const UNRECORDED = '未记录';
 const Unrecorded: React.FC<{ why: string }> = ({ why }) => <span className="text-jz-ink-2" title={why} data-unrecorded>{UNRECORDED}</span>;
-const th = 'px-3 py-1.5 text-left text-meta font-medium text-jz-muted whitespace-nowrap';
-const td = 'px-3 py-2 align-top text-label text-jz-ink';
 
 const STEP: Record<string, { glyph: GlyphKind; word: string }> = {
   ok: { glyph: 'done', word: '完成' }, error: { glyph: 'failed', word: '失败' }, skipped: { glyph: 'neutral', word: '已跳过' },
   running: { glyph: 'running', word: '进行中' }, pending: { glyph: 'queued', word: '未开始' },
 };
+
+const STEP_COLS: Column<any>[] = [
+  { key: 'phase', header: '阶段', mono: true, cell: (s) => s.phase || '—' },
+  { key: 'name', header: '步骤', card: 'title', cell: (s) => <><span className="break-words">{s.name || s.tool || '未命名步骤'}</span>{s.tool && s.name && <span className="ml-2 font-mono text-mono text-jz-ink-2">{s.tool}</span>}</> },
+  { key: 'state', header: '状态', cell: (s) => { const st = STEP[String(s.state || 'pending')] || { glyph: 'neutral' as GlyphKind, word: String(s.state) }; return <StatusText kind={st.glyph}>{st.word}</StatusText>; } },
+  { key: 'ts', header: '开始时间', mono: true, cell: (s) => <span className="tnum">{Number.isFinite(toMs(s.ts)) ? s.ts : <Unrecorded why="会话时间线没有给这一步的开始时间" />}</span> },
+  { key: 'dur', header: '耗时', mono: true, cell: (s) => { const ms = typeof s.duration_ms === 'number' ? s.duration_ms : NaN; return <span className="tnum">{Number.isFinite(ms) ? clock(ms) : <Unrecorded why="会话时间线没有给这一步的耗时" />}</span>; } },
+];
+
+const stageCols = (parsed: ParsedProgress, task: TaskItem, v: ReturnType<typeof statusView>): Column<ParsedProgress['stages'][number]>[] => [
+  { key: 'stage', header: '阶段', card: 'title', cell: (s) => <><span className="mr-2 font-mono text-mono text-jz-ink-2">{s.id}</span><span className="font-medium">{s.name}</span>{s.pct != null && <span className="ml-2 font-mono text-mono tnum text-jz-ink-2">{s.pct}%</span>}</> },
+  { key: 'state', header: '状态', cell: (s) => {
+    const last = parsed.stages.indexOf(s) === parsed.stages.length - 1;
+    const st = !last || task.status === 'done' ? { glyph: 'done' as GlyphKind, word: '已完成' } : { glyph: v.glyph, word: task.status === 'failed' ? '在这个阶段失败' : v.word };
+    return <StatusText kind={st.glyph}>{st.word}</StatusText>;
+  } },
+  { key: 'start', header: '开始时间', mono: true, cell: () => <span data-stage-start><Unrecorded why="后端不记录阶段的开始时间" /></span> },
+  { key: 'end', header: '结束时间', mono: true, cell: () => <span data-stage-end><Unrecorded why="后端不记录阶段的结束时间" /></span> },
+  { key: 'dur', header: '耗时', mono: true, cell: () => <span data-stage-dur><Unrecorded why="没有起止时间，耗时无法得出" /></span> },
+];
 
 const Block: React.FC<{ title: string; source: string; children: React.ReactNode } & Record<`data-${string}`, string | number | undefined>> = ({ title, source, children, ...rest }) => (
   <section className="min-w-0 border-b border-jz-border last:border-b-0" {...rest}>
@@ -50,26 +68,9 @@ const SessionSteps: React.FC<{ link: SessionLink }> = ({ link }) => {
         <p className="px-4 py-4 text-label text-jz-ink-2" data-state="empty">会话 #{link.sid} 的时间线里没有步骤：这个会话还没有运行过，或者它的步骤没有被记录。</p>
       )}
       {steps.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[32rem] border-collapse" aria-label={`会话 #${link.sid} 的步骤`}>
-            <thead><tr className="border-b border-jz-border"><th scope="col" className={th}>阶段</th><th scope="col" className={th}>步骤</th><th scope="col" className={th}>状态</th><th scope="col" className={th}>开始时间</th><th scope="col" className={th}>耗时</th></tr></thead>
-            <tbody>
-              {steps.map((s, i) => {
-                const st = STEP[String(s.state || 'pending')] || { glyph: 'neutral' as GlyphKind, word: String(s.state) };
-                const ms = typeof s.duration_ms === 'number' ? s.duration_ms : NaN;
-                return (
-                  <tr key={i} className="border-b border-jz-border last:border-b-0" data-session-step={i}>
-                    <td className={cx(td, 'font-mono text-mono')}>{s.phase || '—'}</td>
-                    <td className={td}><span className="break-words">{s.name || s.tool || '未命名步骤'}</span>{s.tool && s.name && <span className="ml-2 font-mono text-mono text-jz-ink-2">{s.tool}</span>}</td>
-                    <td className={td}><StatusText kind={st.glyph}>{st.word}</StatusText></td>
-                    <td className={cx(td, 'font-mono text-mono tnum')}>{Number.isFinite(toMs(s.ts)) ? s.ts : <Unrecorded why="会话时间线没有给这一步的开始时间" />}</td>
-                    <td className={cx(td, 'font-mono text-mono tnum')}>{Number.isFinite(ms) ? clock(ms) : <Unrecorded why="会话时间线没有给这一步的耗时" />}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        // The kit table: a table where the columns fit, record cards below 900 px (no sideways scroll).
+        <DataTable<any> label={`会话 #${link.sid} 的步骤`} columns={STEP_COLS} rows={steps} rowKey={(_s, i) => i} stickyHeader={false}
+          rowDataAttrs={(s) => ({ 'data-session-step': steps.indexOf(s) })} />
       )}
       <p className="border-t border-jz-border px-4 py-2 text-meta">
         <Link to={PATHS.session(link.pid, link.sid)} className="inline-flex items-center gap-1 font-medium text-jz-brand hover:underline" data-timeline-open-session>
@@ -105,26 +106,8 @@ export const TaskTimeline: React.FC<{ task: TaskItem; parsed: ParsedProgress; li
         {parsed.stages.length === 0 ? (
           <p className="px-4 py-4 text-label text-jz-ink-2" data-state="empty">{task.status === 'queued' ? '任务还在排队，没有开始，所以没有阶段。' : '这个任务没有进度文本，所以没有阶段可列。'}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[32rem] border-collapse" aria-label="任务阶段">
-              <thead><tr className="border-b border-jz-border"><th scope="col" className={th}>阶段</th><th scope="col" className={th}>状态</th><th scope="col" className={th}>开始时间</th><th scope="col" className={th}>结束时间</th><th scope="col" className={th}>耗时</th></tr></thead>
-              <tbody>
-                {parsed.stages.map((s, i) => {
-                  const last = i === parsed.stages.length - 1;
-                  const st = !last || task.status === 'done' ? { glyph: 'done' as GlyphKind, word: '已完成' } : { glyph: v.glyph, word: task.status === 'failed' ? '在这个阶段失败' : v.word };
-                  return (
-                    <tr key={s.id} className="border-b border-jz-border last:border-b-0" data-timeline-stage={s.id}>
-                      <td className={td}><span className="mr-2 font-mono text-mono text-jz-ink-2">{s.id}</span><span className="font-medium">{s.name}</span>{s.pct != null && <span className="ml-2 font-mono text-mono tnum text-jz-ink-2">{s.pct}%</span>}</td>
-                      <td className={td}><StatusText kind={st.glyph}>{st.word}</StatusText></td>
-                      <td className={cx(td, 'font-mono text-mono')} data-stage-start><Unrecorded why="后端不记录阶段的开始时间" /></td>
-                      <td className={cx(td, 'font-mono text-mono')} data-stage-end><Unrecorded why="后端不记录阶段的结束时间" /></td>
-                      <td className={cx(td, 'font-mono text-mono')} data-stage-dur><Unrecorded why="没有起止时间，耗时无法得出" /></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <DataTable<ParsedProgress['stages'][number]> label="任务阶段" rowKey={(s) => s.id} rows={parsed.stages} stickyHeader={false}
+            rowDataAttrs={(s) => ({ 'data-timeline-stage': s.id })} columns={stageCols(parsed, task, v)} />
         )}
         {task.status === 'failed' && (
           <div className="flex min-w-0 items-start gap-2 border-t border-jz-border px-4 py-3" data-timeline-failure>

@@ -32,13 +32,13 @@ export default defineConfig({
       output: {
         manualChunks: {
           react: ['react', 'react-dom', 'react-router-dom'],
-          echarts: ['echarts'],
-          dockview: ['dockview'],
+          // Phase 10: echarts 不再手动分组。手动分组会把共享模块并进 echarts 块,让非图表页也加载它。
           // R106-5: index 应用块已贴 700kB 阈值(R106-4 基线 696.94),任何功能增量即触发
           // 体积警告——将剩余重量级三方库拆独立 vendor 块(纯缓存拓扑优化,零运行时语义变化,
           // 零新依赖;警告以真实分块消除,非抬阈值)
-          vendor: ['@xyflow/react', 'lucide-react', '@tanstack/react-virtual',
-                   'react-markdown', 'remark-gfm', 'zustand'],
+          // Phase 10: vendor 只留首屏都要用的 lucide-react 与 zustand;@xyflow/react、react-markdown、
+          // remark-gfm、@tanstack/react-virtual 随用到它们的懒加载页面块走,不再进首屏。
+          vendor: ['lucide-react', 'zustand'],
         },
       },
     },

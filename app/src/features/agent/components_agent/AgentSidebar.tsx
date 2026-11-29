@@ -1,8 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
 import { pressable } from '@/components/ui';
 import { Bot, Check, CheckSquare, ChevronDown, ChevronRight, MessageSquarePlus, Search, Trash2 } from 'lucide-react';
 import type { AgentSession } from '../types';
 import { sessionMeta } from '../model/sessionMeta';
+
+/** Above this many visible sessions the rail is virtualised (V3 Phase 10 long-list inventory). */
+export const AGENT_RAIL_VIRTUAL_FROM = 100;
 
 const fmt = (ts?: number) => {
   if (!ts) return '';
@@ -105,8 +109,118 @@ export const AgentSidebar: React.FC<{
     return arr;
   }, [visible, groupBy, sortBy]);
 
+  // Group header and one session row, shared by the grouped list and the virtual list (V3 Phase 10).
+  const groupStats = (g: (typeof groups)[number]) => {
+    const done = g.items.filter((x) => x.status === 'done').length;
+    const running = g.items.filter((x) => x.status === 'running').length;
+    return { done, running, idle: g.items.length - done - running };
+  };
+  const renderHead = (g: (typeof groups)[number]) => {
+    const isTask = groupBy === 'task';
+    const closed = isTask && collapsed.has(g.key);
+    const { done, running, idle } = groupStats(g);
+    return (
+      <>{isTask ? (
+        <button onClick={() => setCollapsed((prev) => {
+          const n = new Set(prev);
+          if (n.has(g.key)) n.delete(g.key); else n.add(g.key);
+          return n;
+        })} data-agent-task-toggle={g.key}
+          className="w-full flex items-center gap-1.5 px-1 mb-1 text-left group/task">
+          {closed ? <ChevronRight size={11} className="text-jz-muted" /> : <ChevronDown size={11} className="text-jz-muted" />}
+          <span className="text-meta font-mono text-jz-muted">{g.label}</span>
+          <span className="flex-1 border-t border-jz-border/25" />
+          {!!g.risk?.total && (
+            <span className="text-meta font-mono text-jz-sev-critical/80 whitespace-nowrap" data-agent-task-risk
+              title={`${g.risk.critical} critical / ${g.risk.high} high / ${g.risk.medium} medium`}>
+              {!!g.risk.critical && `${g.risk.critical}C `}{!!g.risk.high && `${g.risk.high}H`}
+            </span>
+          )}
+          <span className="text-meta font-mono text-jz-muted whitespace-nowrap" data-agent-task-summary title={`${done} 完成 / ${running} 进行 / ${idle} 待继续`}>
+            {done} 完成{!!running ? ` · ${running} 进行` : (!!idle ? ` · ${idle} 待继续` : '')}
+          </span>
+        </button>
+      ) : (
+        <div className="flex items-center gap-2 px-1 mb-1">
+          <span className="text-meta font-mono text-jz-muted">{g.label}</span>
+          <span className="flex-1 border-t border-jz-border/30" />
+          <span className="text-meta font-mono text-jz-muted">{g.items.length}</span>
+        </div>
+      )}</>
+    );
+  };
+  const renderItem = (g: (typeof groups)[number], s: (typeof g.items)[number], si: number) => {
+    const isTask = groupBy === 'task';
+    const active = current === s.id;
+    return (
+      <div key={s.id} data-agent-session-item={s.id} data-agent-selected={selected.has(s.id) ? '1' : '0'}
+        onClick={() => { if (manage) setSelected((prev) => { const n = new Set(prev); if (n.has(s.id)) n.delete(s.id); else n.add(s.id); return n; }); else onSelect(s.id); }} {...pressable()} aria-current={active ? 'true' : undefined} aria-pressed={manage ? selected.has(s.id) : undefined}
+        data-agent-session-index={si + 1}
+        className={`group relative flex items-start gap-2 pl-3 pr-2.5 py-2.5 mb-1.5 rounded-card cursor-pointer transition-all border
+          ${selected.has(s.id) ? 'bg-jz-brand/10 border-jz-brand/45' : active ? 'bg-jz-surface border-jz-brand/55 shadow-card' : 'bg-jz-surface/45 border-jz-border/25 hover:bg-jz-surface/80 hover:border-jz-border/55'}`}>
+        <span className={`absolute left-0 top-2.5 bottom-2.5 w-[2px] rounded-pill ${statusBar(s)}`} />
+        {manage && (
+          <span className={`flex-none mt-0.5 w-4 h-4 rounded-control border grid place-items-center ${selected.has(s.id) ? 'bg-jz-brand border-jz-brand text-jz-on-brand' : 'border-jz-border/70'}`}>
+            {selected.has(s.id) && <Check size={10} />}
+          </span>
+        )}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="flex-none text-meta font-mono text-jz-muted">#{String(si + 1).padStart(2, '0')}</span>
+            <span className={`flex-1 min-w-0 text-meta font-semibold truncate leading-5 ${active ? 'text-jz-ink' : 'text-jz-ink-2'}`}>
+              {s.title || '(未命名)'}
+            </span>
+          </div>
+          {!!s.preview && (
+            <div className="text-meta leading-4 text-jz-muted truncate mt-0.5" data-agent-session-preview>{s.preview}</div>
+          )}
+          <div className="flex items-center gap-1.5 mt-1 text-meta min-w-0">
+            <span className={`px-1.5 py-0.5 rounded-control flex-none font-semibold ${statusPill(s)}`}>{statusLabel(s)}</span>
+            <span className="font-mono text-jz-muted flex-none">{fmt(s.updated_at)}</span>
+            {s.task_id != null && !isTask && <><span className="text-jz-muted">·</span><span className="font-mono text-jz-muted truncate">#{s.task_id}</span></>}
+          </div>
+        </div>
+        {!manage && <button onClick={(e) => { e.stopPropagation(); setHold(s.id); onDelete(s.id); }} data-agent-delete aria-label="删除会话"
+          className={`${hold === s.id ? 'grid' : 'hidden group-hover:grid group-focus-within:grid'} place-items-center w-5 h-5 mt-0.5 rounded-control text-jz-muted hover:text-jz-sev-critical hover:bg-jz-sev-critical/10 flex-none`} title="删除会话">
+          <Trash2 size={12} />
+        </button>}
+      </div>
+    );
+  };
+
+  // Above 100 visible sessions the rail renders only the rows near its viewport: groups are flattened into
+  // header and session rows, measured as they render, with spacers keeping the scroll height.
+  const flat = useMemo(() => groups.flatMap((g) => {
+    const closed = groupBy === 'task' && collapsed.has(g.key);
+    return [{ t: 'head' as const, g, key: `h:${g.key}` }, ...(closed ? [] : g.items.map((s, si) => ({ t: 'item' as const, g, s, si, key: `s:${s.id}` })))];
+  }), [groups, groupBy, collapsed]);
+  const virtual = visible.length > AGENT_RAIL_VIRTUAL_FROM;
+  const railRef = useRef<HTMLDivElement>(null);
+  const treeRef = useRef<HTMLDivElement>(null);
+  const [margin, setMargin] = useState(0);
+  React.useLayoutEffect(() => {
+    if (!virtual || !railRef.current || !treeRef.current) return;
+    setMargin(treeRef.current.getBoundingClientRect().top - railRef.current.getBoundingClientRect().top + railRef.current.scrollTop);
+  }, [virtual, manage, q, tab]);
+  const currentIdx = flat.findIndex((x) => x.t === 'item' && x.s.id === current);
+  const virt = useVirtualizer({
+    count: virtual ? flat.length : 0,
+    getScrollElement: () => railRef.current,
+    estimateSize: (i) => (flat[i]?.t === 'head' ? 26 : 86),
+    getItemKey: (i) => flat[i]?.key ?? i,
+    overscan: 8,
+    scrollMargin: margin,
+    // The current session stays rendered, so its focus and selection survive scrolling.
+    rangeExtractor: useCallback((r: Range) => {
+      const base = defaultRangeExtractor(r);
+      return currentIdx >= 0 && currentIdx < r.count && !base.includes(currentIdx) ? [...base, currentIdx].sort((x, y) => x - y) : base;
+    }, [currentIdx]),
+  });
+  const vItems = virtual ? virt.getVirtualItems() : [];
+  const padBottom = virtual && vItems.length ? virt.getTotalSize() - (vItems[vItems.length - 1].end - margin) : 0;
+
   return (
-    <div className={`w-[248px] flex-none bg-jz-surface-2/70 px-2.5 py-3 overflow-auto flex flex-col ${className}`} data-agent-sidebar>
+    <div ref={railRef} className={`w-[248px] flex-none bg-jz-surface-2/70 px-2.5 py-3 overflow-auto flex flex-col ${className}`} data-agent-sidebar>
       <div className="flex items-center gap-1.5 px-1 mb-2.5">
         <span className="w-6 h-6 rounded-control bg-jz-brand grid place-items-center text-jz-on-brand shadow-card">
           <Bot size={13} />
@@ -165,87 +279,43 @@ export const AgentSidebar: React.FC<{
         </div>
       </div>
 
+      {virtual ? (
+        <div ref={treeRef} data-agent-task-tree={groupBy === 'task' ? '1' : '0'} data-virtual>
+          {vItems.map((v, n) => {
+            const x = flat[v.index];
+            if (!x) return null;
+            // The empty space before this row: rows above the window, or the gap to the current session kept rendered.
+            const gap = Math.max(0, v.start - (n ? vItems[n - 1].end : margin));
+            return (
+              <React.Fragment key={x.key}>
+              {gap > 0 && <div aria-hidden style={{ height: gap }} data-virtual-spacer />}
+              <div data-index={v.index} ref={virt.measureElement} className={x.t === 'head' ? 'pt-3 first:pt-0' : undefined}
+                {...(x.t === 'head' ? { 'data-agent-session-group': x.g.label } : {})}>
+                {x.t === 'head' ? renderHead(x.g) : <div className={groupBy === 'task' ? 'ml-2 pl-2 border-l border-jz-border/25' : ''}>{renderItem(x.g, x.s, x.si)}</div>}
+              </div>
+              </React.Fragment>
+            );
+          })}
+          {padBottom > 0 && <div aria-hidden style={{ height: padBottom }} data-virtual-spacer />}
+        </div>
+      ) : (
       <div className="space-y-3" data-agent-task-tree={groupBy === 'task' ? '1' : '0'}>
         {groups.map((g) => {
           const isTask = groupBy === 'task';
           const closed = isTask && collapsed.has(g.key);
-          const done = g.items.filter((x) => x.status === 'done').length;
-          const running = g.items.filter((x) => x.status === 'running').length;
-          const idle = g.items.length - done - running;
           return (
             <section key={g.key} data-agent-session-group={g.label} data-agent-task-group={isTask ? g.label : undefined}>
-              {isTask ? (
-                <button onClick={() => setCollapsed((prev) => {
-                  const n = new Set(prev);
-                  if (n.has(g.key)) n.delete(g.key); else n.add(g.key);
-                  return n;
-                })} data-agent-task-toggle={g.key}
-                  className="w-full flex items-center gap-1.5 px-1 mb-1 text-left group/task">
-                  {closed ? <ChevronRight size={11} className="text-jz-muted" /> : <ChevronDown size={11} className="text-jz-muted" />}
-                  <span className="text-meta font-mono text-jz-muted">{g.label}</span>
-                  <span className="flex-1 border-t border-jz-border/25" />
-                  {!!g.risk?.total && (
-                    <span className="text-meta font-mono text-jz-sev-critical/80 whitespace-nowrap" data-agent-task-risk
-                      title={`${g.risk.critical} critical / ${g.risk.high} high / ${g.risk.medium} medium`}>
-                      {!!g.risk.critical && `${g.risk.critical}C `}{!!g.risk.high && `${g.risk.high}H`}
-                    </span>
-                  )}
-                  <span className="text-meta font-mono text-jz-muted whitespace-nowrap" data-agent-task-summary title={`${done} 完成 / ${running} 进行 / ${idle} 待继续`}>
-                    {done} 完成{!!running ? ` · ${running} 进行` : (!!idle ? ` · ${idle} 待继续` : '')}
-                  </span>
-                </button>
-              ) : (
-                <div className="flex items-center gap-2 px-1 mb-1">
-                  <span className="text-meta font-mono text-jz-muted">{g.label}</span>
-                  <span className="flex-1 border-t border-jz-border/30" />
-                  <span className="text-meta font-mono text-jz-muted">{g.items.length}</span>
-                </div>
-              )}
+              {renderHead(g)}
               {!closed && (
                 <div className={isTask ? 'ml-2 pl-2 border-l border-jz-border/25' : ''}>
-                  {g.items.map((s, si) => {
-                    const active = current === s.id;
-                    return (
-                      <div key={s.id} data-agent-session-item={s.id} data-agent-selected={selected.has(s.id) ? '1' : '0'}
-                        onClick={() => { if (manage) setSelected((prev) => { const n = new Set(prev); if (n.has(s.id)) n.delete(s.id); else n.add(s.id); return n; }); else onSelect(s.id); }} {...pressable()} aria-current={active ? 'true' : undefined} aria-pressed={manage ? selected.has(s.id) : undefined}
-                        data-agent-session-index={si + 1}
-                        className={`group relative flex items-start gap-2 pl-3 pr-2.5 py-2.5 mb-1.5 rounded-card cursor-pointer transition-all border
-                          ${selected.has(s.id) ? 'bg-jz-brand/10 border-jz-brand/45' : active ? 'bg-jz-surface border-jz-brand/55 shadow-card' : 'bg-jz-surface/45 border-jz-border/25 hover:bg-jz-surface/80 hover:border-jz-border/55'}`}>
-                        <span className={`absolute left-0 top-2.5 bottom-2.5 w-[2px] rounded-pill ${statusBar(s)}`} />
-                        {manage && (
-                          <span className={`flex-none mt-0.5 w-4 h-4 rounded-control border grid place-items-center ${selected.has(s.id) ? 'bg-jz-brand border-jz-brand text-jz-on-brand' : 'border-jz-border/70'}`}>
-                            {selected.has(s.id) && <Check size={10} />}
-                          </span>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="flex-none text-meta font-mono text-jz-muted">#{String(si + 1).padStart(2, '0')}</span>
-                            <span className={`flex-1 min-w-0 text-meta font-semibold truncate leading-5 ${active ? 'text-jz-ink' : 'text-jz-ink-2'}`}>
-                              {s.title || '(未命名)'}
-                            </span>
-                          </div>
-                          {!!s.preview && (
-                            <div className="text-meta leading-4 text-jz-muted truncate mt-0.5" data-agent-session-preview>{s.preview}</div>
-                          )}
-                          <div className="flex items-center gap-1.5 mt-1 text-meta min-w-0">
-                            <span className={`px-1.5 py-0.5 rounded-control flex-none font-semibold ${statusPill(s)}`}>{statusLabel(s)}</span>
-                            <span className="font-mono text-jz-muted flex-none">{fmt(s.updated_at)}</span>
-                            {s.task_id != null && !isTask && <><span className="text-jz-muted">·</span><span className="font-mono text-jz-muted truncate">#{s.task_id}</span></>}
-                          </div>
-                        </div>
-                        {!manage && <button onClick={(e) => { e.stopPropagation(); setHold(s.id); onDelete(s.id); }} data-agent-delete aria-label="删除会话"
-                          className={`${hold === s.id ? 'grid' : 'hidden group-hover:grid group-focus-within:grid'} place-items-center w-5 h-5 mt-0.5 rounded-control text-jz-muted hover:text-jz-sev-critical hover:bg-jz-sev-critical/10 flex-none`} title="删除会话">
-                          <Trash2 size={12} />
-                        </button>}
-                      </div>
-                    );
-                  })}
+                  {g.items.map((s, si) => renderItem(g, s, si))}
                 </div>
               )}
             </section>
           );
         })}
       </div>
+      )}
 
       {!visible.length && (
         <div className="text-meta text-jz-muted px-2 py-5 leading-5">

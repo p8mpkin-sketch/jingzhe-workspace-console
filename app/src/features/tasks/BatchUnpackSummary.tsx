@@ -11,10 +11,12 @@ export const BatchUnpackSummary: React.FC = () => {
   const [sum, setSum] = useState<any>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { api<any>('/api/tasks/batch-unpack-summary').then((d) => { if ((d?.count || 0) > 0) setSum(d); }).catch(() => {}); }, []);
+  // Only a summary that was read may say there is no batch job; before the answer or after a failure it says nothing.
+  const [read, setRead] = useState(false);
+  useEffect(() => { api<any>('/api/tasks/batch-unpack-summary').then((d) => { setRead(true); if ((d?.count || 0) > 0) setSum(d); }).catch(() => {}); }, []);
   const refresh = () => { setBusy(true); api<any>('/api/tasks/batch-unpack-summary').then((d) => { setSum(d); setOpen(true); }).catch(() => {}).finally(() => setBusy(false)); };
 
-  if (!(sum && sum.count > 0)) return <span className="sr-only" data-batch-dashboard-empty>没有批量脱壳任务</span>;
+  if (!(sum && sum.count > 0)) return read ? <span className="sr-only" data-batch-dashboard-empty>没有批量脱壳任务</span> : null;
   const doneN = sum.done || 0, failN = sum.failed || 0;
   const pendingN = Math.max(0, sum.count - doneN - failN);
   const donePct = sum.count ? Math.round((doneN / sum.count) * 100) : 0;

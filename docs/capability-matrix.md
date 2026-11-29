@@ -807,3 +807,11 @@ source slice, mission start and status all verified. The clusters view was part 
 | V3 overflow, capability matrix, no route depends on the legacy shell | Pass | Phase 16 and this file |
 
 **Decision: `?ui=v3` and `?ui=v2` retired.** Details, removed modules and test data: `docs/screenshots/phase-17/legacy-retirement.md`.
+
+## V3 Phase 10 (acceptance)
+
+No capability moved, was added or was retired. Files removed because nothing imports them (static graph from
+`main.tsx` and the lazy route imports): `services/websocketBridge.ts`, `components/ui/toast/index.ts`. The workbench
+credentials, clusters and task timeline tables now render through `DataTable`; their `data-*` hooks moved with the rows.
+Verification: `app/scripts/check-v3.mjs` (all groups pass; numbers in `docs/v3-acceptance.md`) and the full regression
+listed there.

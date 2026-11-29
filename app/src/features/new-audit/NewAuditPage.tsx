@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { api, getToken } from '@/services/api';
 import { Check } from 'lucide-react';
 import { toast, UniversalImportModal, Page, PageHeader, ConfirmDialog, cx } from '@/components/ui';
@@ -88,8 +88,12 @@ export const NewAuditPage: React.FC = () => {
  const poolPkgTag = (pkg: string) => pkg.replace(/[^\w.-]/g, '_'); // 与 apk_fetch pkg_tag 同一净化规则
  const cachedFor = (r: any) => (r?.package ? pool.cached.find((c: any) => c.pkg === poolPkgTag(r.package)) : null);
  const partFor = (r: any) => (r?.package ? pool.parts.find((p: any) => p.tag === poolPkgTag(r.package)) : null);
+ // The cached-sample count is a statement about a read: nothing before the first read, then 读取中 / N 个 / 未读取 / 无权限.
+ const [poolRead, setPoolRead] = useState<'idle' | 'loading' | 'ok' | 'unread' | 'denied'>('idle');
  const refreshPool = async () => {
-    try { setPool(await api<any>('/api/apk/pool-state')); } catch { /* 池状态读取失败不阻塞搜索主链 */ }
+    setPoolRead((r) => (r === 'ok' ? r : 'loading'));
+    try { setPool(await api<any>('/api/apk/pool-state')); setPoolRead('ok'); }
+    catch (e: any) { setPoolRead(e?.status === 401 || e?.status === 403 ? 'denied' : 'unread'); } /* 池状态读取失败不阻塞搜索主链 */
   };
   //  历史样本库样本选择器: /api/apk/pool-state 缓存清单 × 任务列表(#ID 联查),按包名/路径/#ID 模糊搜索,
   // 命中直接 runPreview(缓存路径),防同名包重传(零新端点)
@@ -97,6 +101,7 @@ export const NewAuditPage: React.FC = () => {
   const [poolQ, setPoolQ] = useState('');
   const [tasks, setTasks] = useState<any[]>([]);
  const poolTotal = pool?.cached?.length ?? 0;
+ const poolWord = poolRead === 'ok' ? `${poolTotal} 个` : poolRead === 'loading' ? '读取中' : poolRead === 'unread' ? '未读取' : poolRead === 'denied' ? '无权限' : '';
  const poolRows: PoolRow[] = useMemo(() => {
     const byPath = new Map<string, any>();
  (tasks || []).forEach((t: any) => { if (t?.apk_path) byPath.set(t.apk_path, t); });
@@ -150,6 +155,8 @@ export const NewAuditPage: React.FC = () => {
   // 设备清单读取失败的诚实区分(403=权限边界 / 其他=探测失败),不与「0 台在线」混显
   const [devErr, setDevErr] = useState('');
   const [devBusy, setDevBusy] = useState(false);
+  const [devStale, setDevStale] = useState(false);
+  const devRead = useRef(false);
   const [wrapFixMsg, setWrapFixMsg] = useState('');
   // ② 范围与模式预选
   const [scope, setScope] = useState<string[]>(SCOPE_ITEMS);
@@ -324,7 +331,7 @@ export const NewAuditPage: React.FC = () => {
       const ds = await api<any[]>('/api/pentest/devices', {}, true);
  const list = Array.isArray(ds) ? ds : [];
  setDevices(list);
- setDevErr('');
+ setDevErr(''); setDevStale(false); devRead.current = true;
  if (via === 'refresh') {
  setStatus(`设备刷新完成: ${list.length} 台在线`);
  toast.ok(`设备列表已刷新:${list.length} 台在线`);
@@ -335,8 +342,9 @@ export const NewAuditPage: React.FC = () => {
  else toast.info(`Frida 检测:0/${list.length} 台就绪,没有发现 frida-server 进程。这里只做检测,启动在渗透会话中进行。`);
  }
  } catch (e: any) {
- setDevices([]);
- setDevErr(e?.status === 403 ? '403' : (e?.message || 'error')); // 权限边界诚实降级(与 0 台在线区分)
+ // A failed refresh after a good read keeps the last list and says so; 403 and a failed first read show their state.
+ if (e?.status !== 403 && devRead.current) { setDevStale(true); }
+ else { setDevices([]); setDevErr(e?.status === 403 ? '403' : (e?.message || 'error')); } // 权限边界诚实降级(与 0 台在线区分)
  if (via !== 'mount') toast.err(e?.status === 403 ? '没有访问设备的权限(403),操作未执行' : `设备操作失败: ${e?.message || e}`);
  }
  if (via !== 'mount') setDevBusy(false);
@@ -475,7 +483,7 @@ export const NewAuditPage: React.FC = () => {
  batchCreating={batchCreating} batchCreate={batchCreate}
  poolOpen={poolOpen} togglePool={togglePool}
  poolQ={poolQ} setPoolQ={setPoolQ}
- poolRows={poolRows} poolTotal={poolTotal}
+ poolRows={poolRows} poolTotal={poolTotal} poolWord={poolWord} poolRead={poolRead}
  reusePoolRow={reusePoolRow}
  apkPath={apkPath} setApkPath={setApkPath} pathErr={pathErr} runPreview={runPreview}
  appName={appName} setAppName={setAppName}
@@ -499,7 +507,7 @@ export const NewAuditPage: React.FC = () => {
  />
           <DeviceSection
  devices={devices} device={device} setDevice={setDevice}
- devErr={devErr} staticOnly={staticOnly}
+ devErr={devErr} devStale={devStale} staticOnly={staticOnly}
  devBusy={devBusy}
  onRefresh={() => fetchDevices('refresh')}
  onFridaCheck={() => fetchDevices('frida')}

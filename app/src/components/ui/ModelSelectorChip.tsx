@@ -48,12 +48,31 @@ export const ModelSelectorChip: React.FC<{
  const onDown = (e: MouseEvent) => {
  if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
  };
- const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+ const onKey = (e: KeyboardEvent) => {
+   const opts = Array.from(rootRef.current?.querySelectorAll<HTMLElement>('[role="option"]') || []);
+   const at = opts.indexOf(document.activeElement as HTMLElement);
+   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && opts.length) {
+     e.preventDefault();
+     opts[e.key === 'ArrowDown' ? (at + 1) % opts.length : (at <= 0 ? opts.length - 1 : at - 1)].focus();
+     return;
+   }
+   if (e.key !== 'Escape') return;
+   const inside = at >= 0;
+   setOpen(false);
+   if (inside) rootRef.current?.querySelector<HTMLElement>('button[aria-haspopup="listbox"]')?.focus();
+ };
+ // On open, focus goes to the selected option (or the first one).
+ const raf = window.requestAnimationFrame(() => {
+   const list = rootRef.current?.querySelector<HTMLElement>('[role="listbox"]');
+   if (!list || list.contains(document.activeElement)) return;
+   (list.querySelector<HTMLElement>('[role="option"][aria-selected="true"]') || list.querySelector<HTMLElement>('[role="option"]'))?.focus();
+ });
  document.addEventListener('mousedown', onDown);
  document.addEventListener('keydown', onKey);
  return () => {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
+      window.cancelAnimationFrame(raf);
     };
   }, [open]);
 
@@ -93,7 +112,7 @@ export const ModelSelectorChip: React.FC<{
  type="button"
  role="option"
  aria-selected={o.id === value}
- onClick={() => { onChange(o.id); setOpen(false); }}
+ onClick={() => { onChange(o.id); setOpen(false); rootRef.current?.querySelector<HTMLElement>('button[aria-haspopup="listbox"]')?.focus(); }}
  className={`w-full flex items-center gap-1.5 px-2 py-1.5 rounded-control text-left text-meta font-mono transition-colors
  ${o.id === value ? 'bg-jz-surface-2 text-jz-ink' : 'text-jz-ink-2 hover:bg-jz-surface-2/60'}`}
  >

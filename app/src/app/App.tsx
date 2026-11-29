@@ -15,6 +15,7 @@ import { CmdPalette } from '@/components/CmdPalette';
 import { RefreshCw } from 'lucide-react';
 import { Button, Skeleton } from '@/components/ui';
 import { useNotifications } from '@/stores/notifications';
+import { SlowReadNotice } from '@/layout/SlowReadNotice';
 
 function PentestFlow() {
   const sid = Number(useParams().sid || 0);
@@ -110,6 +111,7 @@ function Shell() {
         <CmdPalette />
         <BuildVersionGuard />
         <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col outline-none">
+          <SlowReadNotice />
           <ErrorBoundary>
           {/* Keyed by the first path segment: moving between modules fades the content in, moving inside one does not remount it. */}
           <Suspense fallback={<PageFallback />}>

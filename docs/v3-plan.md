@@ -581,6 +581,7 @@ Agent     /agent
 - 轮询：每 10 秒读取完整任务列表（`limit=2000`），只在任务运行或排队、且页面可见时进行；
   不使用 `limit=50` 的运行中列表判断任务是否结束。
 - 列表每页 100 条以上时没有做虚拟滚动；标签和工具条没有吸顶；“清理失败任务”仍是页头按钮。这三项留给 Phase 10。
+  （Phase 10 做了虚拟滚动；吸顶和“清理失败任务”的位置属于交互改动，Phase 10 不做，记在验收文档的遗留项里。）
 - `projects/tabs/Runs.tsx` 没有改用 `TaskTable`（确认范围里写明不动项目的运行记录标签）；`RerunTaskModal`、`taskParts` 未改。
 - 实际新增文件：`features/tasks/{TaskListPage,TaskTable,TaskRow,BatchUnpackSummary,TaskDetailPage,TaskHeader,TaskOutput,TaskTimeline}.tsx`、
   `features/tasks/{taskModel,useTasks}.ts`、`scripts/check-tasks.mjs`。能力矩阵 38 行见 `docs/capability-matrix.md` 的 “Tasks (V3 Phase 7)”。
@@ -816,6 +817,28 @@ surface、surface-2 上作为非文字元素 ≥ 3 : 1。
   AI 助手在 1024 以下会话列表在抽屉里，读取失败、无权限和过期的说明看不到，现在归档说明行里也写出（宽屏只在列表里写）。
   Composer 的“模式”切换在 390 宽被挤成竖排，现在只在传了 `modeControl` 时让控制行换行（工作台不传，不受影响）。
 - 体积见 CHANGELOG。
+
+**Phase 10 实施说明（2026-11-29，按 cz 确认的计划，E1–E6 全部按默认）。** 结果和数字见 `docs/v3-acceptance.md`。与计划文档不同的地方，以实现为准：
+
+- 检查实际文件：`scripts/routes-v3.mjs`（51 项和状态适用表，`capture.mjs` 引用同一张表）、`scripts/check-v3.mjs`（R S K A M T L P PR Q 十组）、
+  `scripts/fixtures/v3-overlays.json`（检查自己的覆盖数据，共享夹具不改）、`scripts/measure-long-lists.mjs`（E4 盘点）、`scripts/css-usage.mjs`（清理对照）。
+  每组都有 `--inject` 故障注入自检，结果写在验收文档第 5 节。
+- E3：过期态对三个面不适用（已结束的任务详情两种、报告阅读器），它们只读一次，没有刷新也没有轮询；计为 N/A，不计为通过。
+- 任务列表虚拟化只在每页 100 / 200 条时开启（`@tanstack/react-virtual`，已有依赖），卡片布局同样处理；↑↓、`?focus=` 和从详情返回都先滚到那一行再聚焦。
+  E4 另外两处：证据页（超过 100 行）和 Agent 会话栏（超过 100 个会话），同样的写法。AI 助手会话栏 2000 条全部在 DOM 里，记为遗留。
+  三处都会把焦点行（或当前会话）留在 DOM 里，所以每一行都带着它前面的空隙，滚动高度不会塌。`check-tasks.mjs` 改为滚动收集虚拟页的行，项数不变。
+- 外壳加了一条“仍在读取”提示：GET /api 读取超过 2 秒没有响应、且页面自己没有写读取慢的说明时出现在主区顶部。只观察请求，不发请求、不改请求
+  （`services/pendingReads.ts` 包一层 `window.fetch`）。计划里六状态的“读取慢”要求每个面都说明，24 个视图各写一处不现实，这是统一的兜底。
+- 设备的三种说法（E5）抽成 `layout/useDevicePoll` 的 `deviceReadState` / `deviceCountText`，侧栏设备入口、任务页、项目页和新建评估共用：
+  读取失败写“未读取”，403 写“无权限”，读到 0 台才写“未连接”。新建评估的设备栏原来把读取失败显示成空列表，现在分开。
+- 分块：`manualChunks` 只留 `react` 和 `vendor`（lucide-react、zustand）。原来的 `echarts` 手工分组让 ECharts 跟着共享模块出现在项目和知识以外的页面；
+  去掉后 ECharts 只由 `KnowledgeGraph` 按需加载。dockview 没有使用者，一并去掉。
+- 工作台里三张手写表格（凭据、聚类、时间线两张）改用套件 `DataTable`，这样 760 宽也是记录卡片；`data-*` 钩子跟着行和单元格走。
+  `.wb-ftable` 因此再无使用者，在清理里删除。
+- 焦点：弹出菜单和模型选择打开时焦点进入，Escape 回到触发按钮；对话框初始焦点跳过不可见的元素；通知面板同样处理；Agent 检查器抽屉打开时焦点进入抽屉；
+  工作台标签条支持 Home / End；阶段栈滚动时让出吸顶区的真实高度，键盘焦点不被盖住。
+- 清理：删除 2 个文件和 9 个手写 CSS 类（清单在验收文档第 8 节，先写后删）。
+- 检查在 ae1d954 上第一次运行时暴露的检查自身问题，改的是检查，不是页面，逐条写在验收文档第 3 节末尾。
 
 ---
 

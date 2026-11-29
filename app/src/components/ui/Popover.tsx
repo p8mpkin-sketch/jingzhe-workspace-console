@@ -15,6 +15,19 @@ export const Popover: React.FC<{
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
   const id = useId();
+  // On open, focus moves into the panel: the first enabled item of a menu, else the first focusable control.
+  useEffect(() => {
+    if (!open) return;
+    const raf = window.requestAnimationFrame(() => {
+      const panel = document.getElementById(id);
+      if (!panel || panel.contains(document.activeElement)) return;
+      const sel = role === 'menu' ? '[role="menuitem"]:not(:disabled)'
+        : 'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+      const first = panel.querySelector<HTMLElement>(sel);
+      if (first) first.focus(); else { panel.tabIndex = -1; panel.focus(); }
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [open, role, id]);
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };

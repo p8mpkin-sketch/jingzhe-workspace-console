@@ -119,3 +119,21 @@ Badge, status dot, confidence, tag
 Modal, confirm dialog, drawer, sheet, popover
 Toast, inline alert, empty state, skeleton
 ```
+
+## V3 Phase 10 acceptance
+
+No page, route or capability changed. Coverage of the site-wide check (`app/scripts/check-v3.mjs`, route table
+`app/scripts/routes-v3.mjs`): 14 pages, 36 views and the login entry (51). Six data states run on the 38 surfaces that
+read data of their own at 1440 and 390 in both themes, and on the 14 pages only at 1024 and 760 in light; the other 13
+views share their page's reads. Stale is not applicable to the finished task detail (done, failed) and the report
+reader, which read once without refresh or polling. Results: `docs/v3-acceptance.md`.
+
+| Page | Phase 10 change |
+| --- | --- |
+| Tasks | Virtual rows at 100 / 200 per page (table and cards); 在线设备 uses the three device words |
+| Evidence | Virtual rows above 100 records |
+| Agent | Session rail virtual above 100 sessions; 还没有 Agent 会话 when the list was read and is empty |
+| Projects | KPI hints only after the list was read; 在线设备 uses the three device words |
+| New assessment | Device rail: 无权限 on 403, 设备列表未读取 with retry, stale note after a failed refresh; pool count only after a read |
+| Session workbench | Credentials, clusters and timeline tables use `DataTable` (cards at 760) |
+| Shell | 仍在读取 notice after 2 s for pages without a slow note; rail device entry uses the three device words |

@@ -21,38 +21,8 @@ const themeArg = arg('theme', 'both');
 const themes = themeArg === 'both' ? ['light', 'dark'] : [themeArg];
 const variant = arg('variant', 'ok');
 const reqOut = arg('requests', '');
-// V3 canonical routes: 14 pages plus the sign-in gate (captured separately below).
-export const ROUTES = [
-  ['dashboard', '/dashboard'], ['projects', '/projects'], ['project', '/projects/1'], ['session', '/projects/1/sessions/40'],
-  ['tasks', '/tasks'], ['task', '/tasks/101'], ['evidence', '/evidence'], ['reports', '/reports'], ['report-reader', '/reports?taskId=100'], ['knowledge', '/knowledge'],
-  ['agent', '/agent'], ['new-assessment', '/new-assessment'], ['system', '/system'], ['assistant', '/ai-assistant'],
-];
-// Sub-views of a route (scopes, tabs). Captured with --views, or when named in --routes.
-export const VIEWS = [
-  ['task-artifacts', '/tasks/100?tab=artifacts'], ['task-timeline', '/tasks/101?tab=timeline'], ['task-failed', '/tasks/102'], ['task-queued', '/tasks/103'], ['task-done', '/tasks/100'],
-  ['projects-company', '/projects?scope=company'], ['projects-single', '/projects?scope=single'],
-  // Report scopes (V3 Phase 8): /reports itself is 全部.
-  ['reports-session', '/reports?scope=session'], ['reports-project', '/reports?scope=project'], ['reports-app', '/reports?scope=app'],
-  ['project-reports', '/projects/1?tab=reports'], ['project-apps', '/projects/1?tab=apps'],
-  ['project-candidates', '/projects/1?tab=candidates'], ['project-runs', '/projects/1?tab=runs'],
-  // Workbench (V3 Phase 3): session 41 is the fixtures' running session; one surface per primary tab.
-  ['session-live', '/projects/1/sessions/41'], ['session-overview', '/projects/1/sessions/41?view=overview'],
-  ['session-findings', '/projects/1/sessions/41?view=findings'], ['session-evidence', '/projects/1/sessions/41?view=graph'],
-  ['session-artifacts', '/projects/1/sessions/41?view=artifacts'], ['session-report', '/projects/1/sessions/41?view=report'],
-  // Runtime surfaces (V3 Phase 4): terminal, interface inventory, proxy traffic.
-  ['session-terminal', '/projects/1/sessions/41?view=raw'], ['session-requests', '/projects/1/sessions/41?view=apitree'],
-  ['session-traffic', '/projects/1/sessions/41?view=burp'],
-  // Findings and evidence (V3 Phase 5): the segments and tabs beside 主发现 and 关系图.
-  ['session-shadow', '/projects/1/sessions/41?view=shadow'], ['session-rulecards', '/projects/1/sessions/41?view=rulecards'],
-  ['session-clusters', '/projects/1/sessions/41?view=clusters'], ['session-facts', '/projects/1/sessions/41?view=facts'],
-  ['session-structure', '/projects/1/sessions/41?view=structure'], ['session-credentials', '/projects/1/sessions/41?view=credentials'],
-  ['session-coverage', '/projects/1/sessions/41?view=coverage'],
-  // Artifacts and reports (V3 Phase 6): the two second-level views beside 分析输出 and 报告草稿.
-  ['session-packer', '/projects/1/sessions/41?view=packer'], ['session-diff', '/projects/1/sessions/41?view=diff'],
-  // Knowledge and system tabs (V3 Phase 9): 候选审核 and the three system tabs that read their own endpoints.
-  ['knowledge-review', '/knowledge?tab=review'], ['system-runtime', '/system?tab=runtime'], ['system-devices', '/system?tab=devices'],
-  ['system-diagnostics', '/system?tab=diagnostics'],
-];
+import { ROUTES, VIEWS } from './routes-v3.mjs';
+export { ROUTES, VIEWS };
 const only = arg('routes', '');
 const pool = [...ROUTES, ...VIEWS];
 const routes = only ? pool.filter(([, p]) => only.split(',').includes(p)) : process.argv.includes('--views') ? pool : ROUTES;

@@ -23,32 +23,16 @@ code, kbd, pre, samp { font-family: var(--jz-font-mono); }
 ::-webkit-scrollbar-thumb:hover { background: rgb(var(--jz-border-strong)); }
 ::-webkit-scrollbar-track { background: transparent; }
 
-/* dockview theme (session workspace panels) follows the tokens in both modes */
-.dockview-theme-abyss {
-  --dv-color-groupview-background: rgb(var(--jz-surface));
-  --dv-background: rgb(var(--jz-canvas));
-  --dv-tabs-container-background-color: rgb(var(--jz-inset));
-  --dv-active-tab-visible-color: rgb(var(--jz-ink));
-  --dv-inactive-tab-visible-color: rgb(var(--jz-muted));
-  --dv-separator-border: rgb(var(--jz-border));
-  --dv-paneview-header-border-color: rgb(var(--jz-border));
-}
 
 @layer utilities {
   .tnum { font-variant-numeric: tabular-nums; }
   /* Focus ring drawn inside the box, for rows and tabs whose container clips. */
   .focus-inset:focus-visible { outline-offset: var(--jz-focus-inset); }
-  /* A control that keeps a 44 px hit area at phone width without growing visually on desktop. */
-  .touch-target { @apply max-[760px]:min-h-jz-touch; }
 }
 
 @layer components {
   /* Pane: the V3 unit of layout. A surface bounded by hairlines, never a floating card. */
   .jz-pane { @apply min-w-0 border border-jz-border bg-jz-surface; }
-  /* Ruled row: one line of a list, log or table. Hover and selection are state layers. */
-  .jz-row { @apply flex min-h-jz-row-dense items-center border-b border-jz-border transition-colors duration-fast; }
-  .jz-row[data-interactive]:hover { background: var(--jz-state-hover); }
-  .jz-row[aria-selected="true"], .jz-row[data-selected="true"] { background: var(--jz-state-selected); }
   /* Section label inside a pane: small, medium weight, muted. Not uppercase, not tracked. */
   .jz-eyebrow { @apply text-meta font-medium text-jz-muted; }
 }
@@ -57,16 +41,9 @@ code, kbd, pre, samp { font-family: var(--jz-font-mono); }
 @keyframes theme-swap { from { opacity: 0; } to { opacity: 1; } }
 .theme-icon-swap { animation: theme-swap var(--jz-motion-expand) var(--jz-ease); }
 
-/* List rows inside one surface, separated by hairlines */
-@layer components {
-  .divided-card-list { @apply bg-jz-surface rounded-card divide-y divide-jz-border; }
-}
-
 /* Dialog entrance */
 @keyframes modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes modal-scale-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes drawer-in-right { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
-.drawer-in-right { animation: drawer-in-right var(--jz-motion-slow) var(--jz-ease); }
 /* Route content: opacity only, no slide. */
 @keyframes route-in { from { opacity: 0; } to { opacity: 1; } }
 .route-in { animation: route-in var(--jz-motion-fast) var(--jz-ease); }
@@ -91,9 +68,6 @@ code, kbd, pre, samp { font-family: var(--jz-font-mono); }
 /* New row in a live feed: one fade on mount, never looping */
 @keyframes feed-row-in { from { opacity: 0; transform: translateY(var(--jz-rise)); } to { opacity: 1; transform: translateY(0); } }
 .feed-row-in { animation: feed-row-in var(--jz-motion-fast) var(--jz-ease); }
-/* Approval row settling onto its raised surface; step and stage changes (A+ motion spec, docs/v3-plan.md §6.5). */
-.trace-approval { transition: background-color var(--jz-motion-base) var(--jz-ease), border-color var(--jz-motion-base) var(--jz-ease); }
-.stage-collapse { transition: grid-template-rows var(--jz-motion-slow) var(--jz-ease); }
 /* The one loop in the app: the dot of the active stage on the run strip. Opacity only; at most one on screen.
    Reduced motion sets the duration token to 0, and the rule below stops it outright. */
 @keyframes jz-live { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
@@ -108,6 +82,11 @@ input, select, textarea { transition: border-color var(--jz-motion-hover) var(--
 /* Keyboard focus: 2px brand ring with 2px offset on every interactive control */
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
 summary:focus-visible, [role="button"]:focus-visible, [role="tab"]:focus-visible, [tabindex]:focus-visible {
+  outline: var(--jz-focus-width) solid var(--jz-focus);
+  outline-offset: var(--jz-focus-offset);
+}
+/* A visually hidden input (a file picker styled as its drop zone) shows the ring on the label that wraps it. */
+label:has(> input.sr-only:focus-visible) {
   outline: var(--jz-focus-width) solid var(--jz-focus);
   outline-offset: var(--jz-focus-offset);
 }

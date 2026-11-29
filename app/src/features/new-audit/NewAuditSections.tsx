@@ -6,7 +6,7 @@ import {
   Package, RefreshCw, Activity, Wrench, Download, Check, FileUp, FileDown,
 } from 'lucide-react';
 import {
-  Button, IconButton, Badge, StatusBadge, Tag, Panel, Input, Textarea, Checkbox, Radio, SearchField, InlineAlert, EmptyState, PermissionState, cx,
+  Button, IconButton, Badge, StatusBadge, Tag, Panel, Input, Textarea, Checkbox, Radio, SearchField, InlineAlert, EmptyState, ErrorState, PermissionState, cx,
 } from '@/components/ui';
 
 export type Channel = 'upload' | 'path' | 'search' | 'batch';
@@ -58,7 +58,7 @@ export const AssetSection: React.FC<{
   batchCreating: boolean; batchCreate: () => void;
   poolOpen: boolean; togglePool: () => void;
   poolQ: string; setPoolQ: (v: string) => void;
-  poolRows: PoolRow[]; poolTotal: number;
+  poolRows: PoolRow[]; poolTotal: number; poolWord: string; poolRead: 'idle' | 'loading' | 'ok' | 'unread' | 'denied';
   reusePoolRow: (c: PoolRow) => void;
   apkPath: string; setApkPath: (v: string) => void; pathErr: string; runPreview: (p: string) => void;
   appName: string; setAppName: (v: string) => void;
@@ -245,7 +245,7 @@ export const AssetSection: React.FC<{
             className="flex min-h-jz-control w-full items-center gap-2 px-3 text-label text-jz-ink-2 transition-colors duration-hover hover:bg-jz-surface-2 hover:text-jz-ink max-[760px]:min-h-jz-touch">
             <History size={14} aria-hidden className="flex-none" />
             已缓存的样本
-            <span className="ml-auto text-meta tnum text-jz-muted">{p.poolTotal} 个</span>
+            <span className="ml-auto text-meta tnum text-jz-muted" data-read={p.poolRead === 'ok' ? 'value' : p.poolRead}>{p.poolWord}</span>
             <ChevronDown size={14} aria-hidden className={cx('flex-none transition-transform duration-hover', p.poolOpen && 'rotate-180')} />
           </button>
           {p.poolOpen && (
@@ -254,7 +254,10 @@ export const AssetSection: React.FC<{
               <ul className="max-h-56 divide-y divide-jz-border overflow-auto rounded-control border border-jz-border" data-pool-list>
                 {p.poolRows.length === 0 && (
                   <li className="px-3 py-4 text-center text-label text-jz-muted" data-pool-empty>
-                    {p.poolTotal ? '没有匹配的样本' : '还没有缓存的样本。下载或上传后会出现在这里。'}
+                    {p.poolRead === 'unread' ? '缓存清单没有读到，这不代表没有缓存的样本。收起后再展开会重新读取。'
+                      : p.poolRead === 'denied' ? '无权限：当前账号不能读取缓存清单(接口返回 403)。'
+                      : p.poolRead !== 'ok' ? '正在读取缓存清单…'
+                      : p.poolTotal ? '没有匹配的样本' : '还没有缓存的样本。下载或上传后会出现在这里。'}
                   </li>
                 )}
                 {p.poolRows.map((c) => (
@@ -401,7 +404,7 @@ const Dot: React.FC<{ cls: string }> = ({ cls }) => <span aria-hidden className=
 
 export const DeviceSection: React.FC<{
   devices: any[]; device: string; setDevice: (s: string) => void;
-  devErr: string; staticOnly: boolean;
+  devErr: string; devStale?: boolean; staticOnly: boolean;
   devBusy: boolean; onRefresh: () => void; onFridaCheck: () => void;
   wrapFixMsg?: string; onFixWrap?: () => void;
 }> = (p) => (
@@ -423,14 +426,16 @@ export const DeviceSection: React.FC<{
       {p.devErr ? (
         <div data-devices-error className="rounded-card border border-jz-border">
           {p.devErr === '403'
-            ? <PermissionState compact title="无权读取设备列表" message="静态评估可以直接进行。需要使用设备时,请联系管理员开通权限。" />
-            : <EmptyState compact icon={Smartphone} title="设备探测失败" cause={`${p.devErr}。静态评估不需要设备,可以稍后再刷新。`} action={<Button size="sm" variant="secondary" onClick={p.onRefresh} disabled={p.devBusy}>重试</Button>} />}
+            ? <PermissionState compact title="无权限" message="当前账号不能读取设备列表(接口返回 403)。静态评估可以直接进行;需要使用设备时,请联系管理员开通权限。" />
+            : <ErrorState compact title="设备列表未读取" message={`${p.devErr}。这不代表没有在线设备;静态评估不需要设备。`} onRetry={p.onRefresh} />}
         </div>
       ) : p.devices.length === 0 ? (
         <div data-devices-empty className="rounded-card border border-jz-border">
           <EmptyState compact icon={Smartphone} title="没有在线设备" cause="静态评估可以直接发起。设备连接后点击刷新。" />
         </div>
       ) : (
+        <>
+        {p.devStale && <p role="status" data-state="stale" className="text-meta text-jz-ink-2">最近一次刷新未成功，下面是上次读到的设备，显示的可能不是最新数据。</p>}
         <div className="grid grid-cols-1 gap-2 desktop:grid-cols-2" data-device-rail>
           {p.devices.map((d: any) => {
             const on = p.device === d.serial;
@@ -472,6 +477,7 @@ export const DeviceSection: React.FC<{
             );
           })}
         </div>
+        </>
       )}
       {p.device && (
         <div className="space-y-1.5 rounded-control bg-jz-surface-2 px-3 py-2.5" data-wrap-fix>

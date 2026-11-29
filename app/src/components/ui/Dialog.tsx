@@ -15,8 +15,12 @@ export function useOverlay(open: boolean, onClose: () => void, opts: { closeOnEs
     const prev = document.activeElement as HTMLElement | null;
     const panel = ref.current;
     if (panel && !panel.contains(document.activeElement)) {
-      const first = panel.querySelector<HTMLElement>('[data-autofocus],input,textarea,select,button:not([data-modal-close])');
+      // Only a visible control can take focus: a hidden file input would leave focus outside the overlay.
+      const cands = Array.from(panel.querySelectorAll<HTMLElement>('[data-autofocus],input:not([disabled]),textarea:not([disabled]),select:not([disabled]),button:not([disabled]):not([data-modal-close])'))
+        .filter((el) => el.offsetParent !== null || el.getClientRects().length > 0);
+      const first = cands[0];
       (first || panel).focus();
+      if (!panel.contains(document.activeElement)) { if (!panel.hasAttribute('tabindex')) panel.tabIndex = -1; panel.focus(); }
     }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && esc) {
@@ -28,6 +32,7 @@ export function useOverlay(open: boolean, onClose: () => void, opts: { closeOnEs
       const els = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null);
       if (els.length === 0) { e.preventDefault(); return; }
       const first = els[0], last = els[els.length - 1];
+      if (!panel.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
       if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };

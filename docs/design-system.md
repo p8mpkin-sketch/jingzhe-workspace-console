@@ -208,3 +208,16 @@ Honor `prefers-reduced-motion`.
 - Table headers are semantic.
 - Do not rely on color alone for status.
 - Touch targets >= 40px desktop, 44px mobile.
+
+### Phase 10 additions
+
+- Opening a menu, popover, model selector or notification panel moves focus to its first item (or the selected
+  option); Escape and a choice return focus to the trigger. Dialogs skip hidden candidates for initial focus.
+- A focused control must not be covered: sticky bars and the stage stack scroll a focused row out from under their real
+  height. The check counts a control as covered when its centre is under another element.
+- A visually hidden input inside a label shows its focus ring on the label (`label:has(> input.sr-only:focus-visible)`).
+- Tab bars move with ← → Home End.
+- Reduced motion: no loop and no animation or transition longer than 0.01 ms; the run strip pulse is off.
+- Tables: a `DataTable` is a table at 1024 (or cards only when its container is narrower than the table) and record
+  cards at 760 carrying the same values.
+- Device counts use three words, never a bare 0 from an unread list: 未读取, 无权限, 未连接 (read, 0 devices).

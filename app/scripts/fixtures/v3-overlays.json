@@ -1,0 +1,388 @@
+{
+ "_": "Inventory for check-v3.mjs (V3 Phase 10): overlays opened from the keyboard, tab bars, row tables, table layouts, and pages that draw a chart on first load. Selectors are the pages' own data-* hooks.",
+ "overlays": [
+  {
+   "name": "shell devices flyout",
+   "route": "/dashboard",
+   "trigger": "[data-sidebar-devices]"
+  },
+  {
+   "name": "shell notifications",
+   "route": "/dashboard",
+   "trigger": "[data-notif-toggle]"
+  },
+  {
+   "name": "shell account menu",
+   "route": "/dashboard",
+   "trigger": "header button[aria-haspopup=\"menu\"][aria-label^=\"账户\"], header button[aria-haspopup=\"menu\"]:has-text(\"demo\")"
+  },
+  {
+   "name": "projects export menu",
+   "route": "/projects",
+   "trigger": "[data-toolbar-export-toggle]"
+  },
+  {
+   "name": "projects row menu",
+   "route": "/projects",
+   "trigger": "[data-probe=\"proj-menu-btn-1\"]"
+  },
+  {
+   "name": "projects new project dialog",
+   "route": "/projects",
+   "trigger": "[data-toolbar-create]"
+  },
+  {
+   "name": "projects import dialog",
+   "route": "/projects",
+   "trigger": "[data-toolbar-import]"
+  },
+  {
+   "name": "project new session dialog",
+   "route": "/projects/1",
+   "trigger": "[data-new-session]"
+  },
+  {
+   "name": "session more menu",
+   "route": "/projects/1/sessions/40",
+   "trigger": "[data-wb-more]"
+  },
+  {
+   "name": "session composer model route",
+   "route": "/projects/1/sessions/40",
+   "trigger": "[data-composer-route]"
+  },
+  {
+   "name": "tasks export menu",
+   "route": "/tasks",
+   "trigger": "[data-toolbar-export-toggle]"
+  },
+  {
+   "name": "tasks row menu",
+   "route": "/tasks",
+   "trigger": "[data-more-btn]"
+  },
+  {
+   "name": "task detail more menu",
+   "route": "/tasks/101",
+   "trigger": "[data-task-more]"
+  },
+  {
+   "name": "reports download menu",
+   "route": "/reports",
+   "trigger": "[data-report-download]"
+  },
+  {
+   "name": "reader task switcher",
+   "route": "/reports?taskId=100",
+   "trigger": "[data-task-switcher-btn]"
+  },
+  {
+   "name": "reader export menu",
+   "route": "/reports?taskId=100",
+   "trigger": "[data-reader-export]"
+  },
+  {
+   "name": "reader import dialog",
+   "route": "/reports?taskId=100",
+   "trigger": "[data-detail-import]"
+  },
+  {
+   "name": "reader manual finding dialog",
+   "route": "/reports?taskId=100",
+   "trigger": "[data-vuln-add-manual]"
+  },
+  {
+   "name": "knowledge more menu",
+   "route": "/knowledge",
+   "trigger": "[data-knowledge-more]"
+  },
+  {
+   "name": "agent session menu",
+   "route": "/agent",
+   "trigger": "[data-agent-more]"
+  },
+  {
+   "name": "agent inspector drawer at 1024",
+   "route": "/agent",
+   "trigger": "[data-agent-inspector-toggle]",
+   "width": 1024,
+   "opens": "[data-agent-inspector-drawer]"
+  },
+  {
+   "name": "new assessment import config",
+   "route": "/new-assessment",
+   "trigger": "[data-tpl-import]"
+  },
+  {
+   "name": "system provider config drawer",
+   "route": "/system",
+   "trigger": "main button:has-text(\"配置\")"
+  },
+  {
+   "name": "assistant model picker",
+   "route": "/ai-assistant",
+   "trigger": "main [aria-haspopup=\"listbox\"]"
+  }
+ ],
+ "tabs": [
+  {
+   "name": "dashboard feed filter",
+   "route": "/dashboard",
+   "list": "[role=\"tablist\"][aria-label=\"按事件类型筛选\"]"
+  },
+  {
+   "name": "projects scope",
+   "route": "/projects",
+   "list": "[role=\"tablist\"][aria-label=\"项目范围\"]"
+  },
+  {
+   "name": "project detail",
+   "route": "/projects/1",
+   "list": "[role=\"tablist\"][aria-label=\"项目内容\"]"
+  },
+  {
+   "name": "session workbench",
+   "route": "/projects/1/sessions/40",
+   "list": "[role=\"tablist\"][aria-label=\"工作台分区\"]"
+  },
+  {
+   "name": "session runtime",
+   "route": "/projects/1/sessions/40",
+   "list": "[role=\"tablist\"][aria-label=\"运行分区\"]"
+  },
+  {
+   "name": "tasks status",
+   "route": "/tasks",
+   "list": "[role=\"tablist\"][aria-label=\"按状态筛选\"]"
+  },
+  {
+   "name": "task detail",
+   "route": "/tasks/101",
+   "list": "[role=\"tablist\"][aria-label=\"任务内容\"]"
+  },
+  {
+   "name": "reports scope",
+   "route": "/reports",
+   "list": "[role=\"tablist\"][aria-label=\"报告范围\"]"
+  },
+  {
+   "name": "knowledge",
+   "route": "/knowledge",
+   "list": "[role=\"tablist\"][aria-label=\"知识库工作区\"]"
+  },
+  {
+   "name": "system",
+   "route": "/system",
+   "list": "[role=\"tablist\"][aria-label=\"系统设置\"]"
+  }
+ ],
+ "tables": [
+  {
+   "name": "tasks",
+   "route": "/tasks",
+   "row": "tr[data-task-row]",
+   "attr": "data-task-row"
+  },
+  {
+   "name": "reports",
+   "route": "/reports",
+   "row": "tr[data-report-item]",
+   "attr": "data-report-item"
+  },
+  {
+   "name": "knowledge library",
+   "route": "/knowledge",
+   "row": "tr[data-skill-row]",
+   "attr": "data-skill-row"
+  },
+  {
+   "name": "evidence",
+   "route": "/evidence",
+   "row": "[data-discovery-row]",
+   "attr": "data-discovery-row",
+   "opens": "[data-discovery-detail]"
+  },
+  {
+   "name": "session findings",
+   "route": "/projects/1/sessions/41?view=findings",
+   "row": "[data-finding-row]",
+   "attr": "data-finding-row"
+  }
+ ],
+ "tableLayouts": [
+  {
+   "name": "dashboard recent",
+   "route": "/dashboard",
+   "label": "最近的评估"
+  },
+  {
+   "name": "projects",
+   "route": "/projects",
+   "label": "项目"
+  },
+  {
+   "name": "tasks",
+   "route": "/tasks",
+   "label": "任务列表"
+  },
+  {
+   "name": "reports all",
+   "route": "/reports",
+   "label": "全部"
+  },
+  {
+   "name": "reports project",
+   "route": "/reports?scope=project",
+   "label": "项目报告"
+  },
+  {
+   "name": "reports app",
+   "route": "/reports?scope=app",
+   "label": "单应用报告"
+  },
+  {
+   "name": "knowledge",
+   "route": "/knowledge",
+   "label": "知识条目"
+  },
+  {
+   "name": "project reports",
+   "route": "/projects/1?tab=reports",
+   "label": "报告历史"
+  },
+  {
+   "name": "project apps",
+   "route": "/projects/1?tab=apps",
+   "label": "应用"
+  },
+  {
+   "name": "project candidates",
+   "route": "/projects/1?tab=candidates",
+   "label": "候选应用"
+  },
+  {
+   "name": "project runs",
+   "route": "/projects/1?tab=runs",
+   "label": "项目的任务与会话"
+  },
+  {
+   "name": "system devices",
+   "route": "/system?tab=devices",
+   "label": "设备"
+  },
+  {
+   "name": "system nodes",
+   "route": "/system?tab=devices",
+   "label": "执行节点"
+  },
+  {
+   "name": "system users",
+   "route": "/system?tab=users",
+   "label": "账号"
+  },
+  {
+   "name": "system audit",
+   "route": "/system?tab=audit",
+   "label": "审计日志",
+   "fill": {
+    "/api/audit-log": {
+     "logs": [
+      {
+       "id": 1,
+       "ts": 1795961232,
+       "user": "demo",
+       "username": "demo",
+       "action": "auth.login",
+       "target": "session",
+       "detail": "{\"ip\":\"127.0.0.1\"}",
+       "ip": "127.0.0.1"
+      },
+      {
+       "id": 2,
+       "ts": 1795961300,
+       "user": "demo",
+       "username": "demo",
+       "action": "task.create",
+       "target": "task:101",
+       "detail": "{\"apk\":\"wallet.apk\"}",
+       "ip": "127.0.0.1"
+      }
+     ],
+     "total": 2
+    }
+   }
+  },
+  {
+   "name": "system tokens",
+   "route": "/system?tab=tokens",
+   "label": "已签发的 Token",
+   "fill": {
+    "/api/tokens": {
+     "items": [
+      {
+       "id": 1,
+       "name": "ci-pipeline",
+       "scope": "read",
+       "created_at": 1795961232,
+       "revoked_at": null
+      },
+      {
+       "id": 2,
+       "name": "nightly",
+       "scope": "write",
+       "created_at": 1795961300,
+       "revoked_at": 1795962300
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "system webhooks",
+   "route": "/system?tab=tokens",
+   "label": "Webhook",
+   "fill": {
+    "/api/webhooks": {
+     "items": [
+      {
+       "idx": 0,
+       "url": "https://hooks.example.com/assess",
+       "secret_masked": "****abcd",
+       "kinds": [
+        "task.done",
+        "task.failed"
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "task stages",
+   "route": "/tasks/101?tab=timeline",
+   "label": "任务阶段"
+  },
+  {
+   "name": "task session steps",
+   "route": "/tasks/101?tab=timeline",
+   "label": "会话 #41 的步骤"
+  },
+  {
+   "name": "session credentials",
+   "route": "/projects/1/sessions/41?view=credentials",
+   "label": "硬编码敏感信息清单"
+  },
+  {
+   "name": "session clusters",
+   "route": "/projects/1/sessions/41?view=clusters",
+   "label": "发现聚类"
+  },
+  {
+   "name": "session report",
+   "route": "/projects/1/sessions/41?view=report",
+   "sel": "main table.jz-report-findings",
+   "stacked": true
+  }
+ ],
+ "chartPages": []
+}

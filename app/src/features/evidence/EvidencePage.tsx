@@ -2,7 +2,8 @@
 // 777f03e). Counts in a readout row, the processing chain, a source filter plus a search, the list in the
 // workbench's own evidence row, and the selected item in the workbench's evidence detail panel (right side from
 // 1280 px, a drawer below). Only the presentation is shared with the workbench; the data model is evidenceModel.ts.
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
 import { ChevronRight, FlaskConical, ListChecks, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
   Button, CoverageDisclosure, Drawer, EmptyState, ErrorState, Page, PageHeader, Panel, PermissionState, Readout, SearchField,
@@ -17,6 +18,13 @@ import { COUNTS, countOf, filterRows, matchSource, pickOverview, rowKey, shortId
 import type { Confirmed, SourceFilter } from './evidenceModel';
 
 const COLS = 'grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_7.5rem_minmax(0,0.8fr)_4.5rem] max-[760px]:grid-cols-[minmax(0,1fr)_6.5rem]';
+
+/** Above this many rows only the rows near the viewport are rendered (V3 Phase 10 long-list inventory). */
+export const EVIDENCE_VIRTUAL_FROM = 100;
+const scrollParent = (el: HTMLElement | null): HTMLElement | null => {
+  for (let p = el?.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowY; if (o === 'auto' || o === 'scroll') return p; }
+  return document.scrollingElement as HTMLElement | null;
+};
 
 const SourceMark: React.FC<{ r: Confirmed }> = ({ r }) => (r.synthetic
   ? <Tag title="证据来自合成数据,不代表真实设备上的取值"><FlaskConical size={12} aria-hidden className="mr-1 inline" />合成数据</Tag>
@@ -50,15 +58,67 @@ export const EvidencePage: React.FC = () => {
     { key: 'synthetic', label: '合成数据', count: data ? confirmed.filter((r) => matchSource(r, 'synthetic')).length : null, dataAttrs: { 'data-discovery-filter': 'synthetic' } },
   ];
 
+  // ── Long lists: only the rows near the viewport are in the DOM. The scroller is the page body; the row that holds
+  // focus stays rendered, and moving to a row outside the rendered range scrolls to it first, then focuses it.
+  const virtual = rows.length > EVIDENCE_VIRTUAL_FROM;
+  const [scroller, setScroller] = useState<HTMLElement | null>(null);
+  const [margin, setMargin] = useState(0);
+  const [focusIdx, setFocusIdx] = useState(-1);
+  const hasList = rows.length > 0;
+  useLayoutEffect(() => {
+    if (!virtual || !listRef.current) return undefined;
+    const box = listRef.current; const sc = scrollParent(box); setScroller(sc);
+    const measure = () => { if (sc) setMargin(box.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop); };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' && sc ? new ResizeObserver(measure) : null;
+    if (ro && sc) ro.observe(sc);
+    return () => ro?.disconnect();
+  }, [virtual, hasList]);
+  const virt = useVirtualizer({
+    count: virtual ? rows.length : 0,
+    getScrollElement: () => scroller,
+    estimateSize: () => 57,
+    getItemKey: (i) => (rows[i] ? rowKey(rows[i]) : i),
+    overscan: 10,
+    scrollMargin: margin,
+    rangeExtractor: useCallback((r: Range) => {
+      const base = defaultRangeExtractor(r);
+      return focusIdx >= 0 && focusIdx < r.count && !base.includes(focusIdx) ? [...base, focusIdx].sort((a, b) => a - b) : base;
+    }, [focusIdx]),
+  });
+  const vItems = virtual ? virt.getVirtualItems() : [];
+  // Each rendered row carries the empty space before it (rows above the window, or the gap to a row kept rendered
+  // outside it), so the list keeps its full scroll height.
+  let prevEnd = margin;
+  const shown = virtual
+    ? vItems.map((v) => { const gap = Math.max(0, v.start - prevEnd); prevEnd = v.end; return { r: rows[v.index], i: v.index, gap }; }).filter((x) => x.r)
+    : rows.map((r, i) => ({ r, i, gap: 0 }));
+  const padBottom = virtual && vItems.length ? virt.getTotalSize() - (vItems[vItems.length - 1].end - margin) : 0;
+  const pending = useRef<number | null>(null);
+  const rowEl = (i: number) => (rows[i] ? listRef.current?.querySelector<HTMLElement>(`[data-discovery-row="${CSS.escape(rows[i].hypothesis_id)}"]`) : null);
+  const focusAt = (i: number) => {
+    if (i < 0 || i >= rows.length) return;
+    setFocusIdx(i);
+    const el = rowEl(i);
+    if (el) { el.focus(); return; }
+    if (virtual) { pending.current = i; virt.scrollToIndex(i, { align: 'auto' }); }
+  };
+  useLayoutEffect(() => {
+    if (pending.current == null) return;
+    const el = rowEl(pending.current);
+    if (el) { el.focus(); pending.current = null; }
+  });
+
   const close = () => {
     const k = openKey; setOpenKey(null);
-    if (k && wide) requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(`[data-discovery-row="${CSS.escape(k)}"]`)?.focus());
+    if (k && wide) requestAnimationFrame(() => { const i = rows.findIndex((r) => rowKey(r) === k); if (i >= 0) focusAt(i); });
   };
   const onListKey = (e: React.KeyboardEvent<HTMLUListElement>) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    const all = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-discovery-row]')];
-    const i = all.indexOf(document.activeElement as HTMLElement); if (i < 0) return;
-    const next = all[i + (e.key === 'ArrowDown' ? 1 : -1)]; if (next) { e.preventDefault(); next.focus(); }
+    const id = (document.activeElement as HTMLElement | null)?.getAttribute('data-discovery-row');
+    const i = id == null ? -1 : rows.findIndex((r) => r.hypothesis_id === id); if (i < 0) return;
+    const n = i + (e.key === 'ArrowDown' ? 1 : -1); if (n < 0 || n >= rows.length) return;
+    e.preventDefault(); focusAt(n);
   };
 
   const detail = open && (
@@ -96,11 +156,15 @@ export const EvidencePage: React.FC = () => {
           <EvidenceHead cols={COLS}>
             <div>假设</div><div className="max-[760px]:hidden">应用</div><div>来源</div><div className="max-[760px]:hidden">发现编号</div><div className="text-right max-[760px]:hidden">证明</div>
           </EvidenceHead>
-          <ul ref={listRef} aria-label={`已确认的证据,${rows.length} 条`} onKeyDown={onListKey}>
-            {rows.map((r) => {
+          <ul ref={listRef} aria-label={`已确认的证据,${rows.length} 条`} onKeyDown={onListKey} data-virtual={virtual ? '' : undefined}
+            onFocus={virtual ? (e) => { const id = (e.target as HTMLElement).getAttribute('data-discovery-row'); const i = id == null ? -1 : rows.findIndex((r) => r.hypothesis_id === id); if (i >= 0 && i !== focusIdx) setFocusIdx(i); } : undefined}>
+            {shown.map(({ r, i, gap }) => {
               const k = rowKey(r);
               return (
-                <EvidenceRow key={k} cols={COLS} selected={openKey === k} onSelect={() => setOpenKey(openKey === k ? null : k)} line="border-transparent pl-3"
+                <React.Fragment key={k}>
+                {gap > 0 && <li aria-hidden style={{ height: gap }} data-virtual-spacer />}
+                <EvidenceRow cols={COLS} selected={openKey === k} onSelect={() => { setFocusIdx(i); setOpenKey(openKey === k ? null : k); }} line="border-transparent pl-3"
+                  itemRef={virtual ? virt.measureElement : undefined} index={virtual ? i : undefined}
                   attrs={{ 'data-discovery-row': r.hypothesis_id, 'data-evidence-synthetic': r.synthetic ? '' : undefined }}>
                   <span className="min-w-0">
                     <span className="block truncate font-mono text-mono text-jz-ink" title={r.hypothesis_id}>{r.hypothesis_id}</span>
@@ -112,8 +176,10 @@ export const EvidencePage: React.FC = () => {
                   <span className="min-w-0 truncate font-mono text-mono text-jz-ink-2 max-[760px]:hidden" title={r.finding_id}>{r.finding_id || '—'}</span>
                   <span className="text-right font-mono text-mono text-jz-ink max-[760px]:hidden"><span className="sr-only">证明级别 </span>{r.proof_level || '—'}</span>
                 </EvidenceRow>
+                </React.Fragment>
               );
             })}
+            {padBottom > 0 && <li aria-hidden style={{ height: padBottom }} data-virtual-spacer />}
           </ul>
         </div>
       )}

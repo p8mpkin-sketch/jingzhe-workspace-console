@@ -7,6 +7,58 @@ endpoint is added. Every result below was measured on fixtures (`app/scripts/fix
 preview build in a cloud container. Nothing has been deployed: the canary on port 8108 and production on port 8099
 are untouched.
 
+### V3 Phase 10 — Site-wide acceptance, accessibility, responsive, performance, cleanup
+
+No feature, route, endpoint, field, permission or storage key was added or changed. E1–E6 of the plan were confirmed
+with their defaults. Full report (Chinese): `docs/v3-acceptance.md`.
+
+- **One acceptance check.** `app/scripts/routes-v3.mjs` (14 pages, 36 views, the login entry: 51; state applicability
+  table; `capture.mjs` uses it) and `app/scripts/check-v3.mjs`: R layout 612, S states 1080 (14 cells N/A), K keyboard
+  67, A semantics 51, M motion 52, T tables 44, L long text 28, P performance 43, PR print 4, Q requests 65. Six states
+  run at 1440 / 390 in both themes on all 38 surfaces that read data of their own, and at 1024 / 760 in light on the 14
+  pages only. Every group has a fault injection (`--inject`) that turns it red.
+- **Before / after.** The same check on `ae1d954`: 1,747 / 1,967 (Q not run against itself). This build: 2,032 / 2,032,
+  plus 14 N/A cells (stale on finished task detail and the report reader, which read once without refresh or polling).
+- **Performance.** First-load JS 671,801 B → 310,258 B (gzip 204,973 → 92,399): `manualChunks` keeps only `react` and
+  `vendor` (lucide-react, zustand). ECharts loads only with `KnowledgeGraph`. Every page loads less JS than on
+  `ae1d954` (−14 % to −78 %). Task list virtualised at 100 / 200 per page (table and cards, keys, `?focus=`, return
+  from detail); evidence and the Agent session rail virtualised above 100 rows (E4). A row kept rendered far from the
+  window keeps its gap, so the scroll height never collapses.
+- **States.** A shell line (仍在读取) when a GET `/api` read has been pending for 2 s and the page shows no slow note of
+  its own (`services/pendingReads.ts` observes `fetch`, sends nothing). Device counts use three words everywhere: 未读取,
+  无权限, 未连接 only when 0 devices were read (rail entry, tasks, projects, new assessment). New assessment separates a
+  failed device read, 403 and a stale list. No 0 or “没有…” before a read on tasks and projects. Clusters 403 shows no
+  retry. Agent says when the read list is empty.
+- **Keyboard and semantics.** Menus, popovers, the model selector, notifications and the Agent inspector drawer move
+  focus in on open and back to the trigger on Escape; dialogs skip hidden first candidates; Home / End on the workbench
+  tab bar; the stage stack scrolls a focused row out from under its real sticky height; label ring for visually hidden
+  inputs. Workbench credentials, clusters and both task timeline tables use `DataTable` (record cards at 760).
+- **Cleanup.** Removed `services/websocketBridge.ts` and `components/ui/toast/index.ts` (unreachable from `main.tsx`),
+  nine unused hand-written CSS classes, and the empty `dockview` chunk. Method and list in `docs/v3-acceptance.md` §8.
+
+| Check (fixtures, this build) | Result |
+| --- | --- |
+| `check-v3.mjs` | 2,032 / 2,032 + 14 N/A: R 612, S 1,066, K 67, A 51, M 52, T 44, L 28, P 43, PR 4, Q 65 |
+| artifacts-reports, tasks, dashboard-reports | 282/282, 363/363, 519/519 |
+| findings-evidence, findings-tab-count, workbench-shell | 340/340, 46/46, 99/99 |
+| projects, redirects, trace, knowledge-agent-evidence | 43/43, 28/28, 218/218, 686/686 |
+| catalog fallback, legacy retirement | pass, pass |
+| Workbench sessions 40 and 41 | overflow 0, page errors 0; focus 1132 and 1726 stops, 0 without indicator, 0 covered |
+| Polling | 13 routes, same endpoints and cadence as `ae1d954` (event streams excluded) |
+| Request set (`capture.mjs --views`) | 50 routes and views identical to `docs/screenshots/v3/phase-9/requests.json`; Q: 51 entries equal to `ae1d954` |
+| Tokens, contrast, `tsc` + build | 0, 0, pass |
+
+`check-tasks.mjs` reads the rows of a virtual page by scrolling it (its 363 checks and expectations are unchanged).
+
+Chunks (bytes, gzip): main `index` 80,284 (26,162; `ae1d954` 75,342); `react` 164,788 (53,710); `vendor` 65,186
+(12,527; was 431,671); `SessionShell` 479,688 (150,209; was 297,316, now holds the workbench-only libraries that were in
+`vendor`); `TaskListPage` 30,209 (10,701); `EvidencePage` 15,500 (5,885); `AgentPage` 68,894 (21,826); `NewAuditPage`
+58,373 (19,662).
+
+Not done (debt, see the report): AI assistant session rail virtualisation; sticky task tabs and the 清理失败任务 position;
+per-view slow notes for 24 views (the shell line covers them); six states at 1024 / 760 for the 24 views. Screenshots:
+`docs/screenshots/v3/phase-10/` (280). Rollback: `git revert` of this commit returns to `ae1d954`.
+
 ### V3 Phase 9 acceptance fix — Device list states, Agent → 系统 › 运行, `useAgentSession` documented
 
 cz did not accept `793b266`. This commit, on top of it, fixes the three points; no route, endpoint, request, API

@@ -274,7 +274,7 @@ export const ArtifactBrowser: React.FC<{
   );
 
   const frame = (state: string, node: React.ReactNode) => (
-    <div className={cx('flex min-h-0 flex-col bg-jz-surface', className)} data-art-browser data-state={state}>
+    <div className={cx('flex min-h-0 flex-col bg-jz-surface', className)} data-art-browser data-jz-surface data-state={state}>
       {head}
       {note && (
         <InlineAlert tone={note.tone} className="mx-4 mt-3 flex-none" data-art-note={note.tone}

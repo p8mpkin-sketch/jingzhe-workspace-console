@@ -1,5 +1,6 @@
 // The one project index: /projects?scope=all|company|single. It replaces the company project index and the
 // assessment project index; both read the same list, so this page issues the union of their requests and nothing new.
+import { deviceCountText, deviceReadState } from '@/layout/useDevicePoll';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Download, FileJson, FileSpreadsheet, FileText, FileUp, FolderKanban, LayoutGrid, Plus, RefreshCw, SearchX, Table2 } from 'lucide-react';
@@ -69,6 +70,8 @@ export const ProjectsPage: React.FC = () => {
   const [loadErr, setLoadErr] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
   const devices = usePentest((s) => s.devices); // written by the shell's single device poll; no second request here
+  const devRead = usePentest((s) => s.devicesRead);
+  const devKnown = ['online', 'none'].includes(deviceReadState(devRead, devices.length));
 
   const [createOpen, setCreateOpen] = useState(false);
   const [wizardPid, setWizardPid] = useState<number | null>(null);
@@ -254,12 +257,12 @@ export const ProjectsPage: React.FC = () => {
       <div data-overview-bar data-company-portfolio>
         <Readout label="项目概况" cells={[
           { label: '项目', value: num(kpi.total, 'stat-projects-total'), title: '项目按编号去重计数。进行中：最近会话未归档；已完成：最近会话已归档。',
-            hint: <span data-probe="stat-running-projects">进行中 {kpi.running} · 已完成 {kpi.done}</span> },
-          { label: '清单应用', value: num(kpi.apps), title: '全部项目应用清单内的应用数。', hint: `已有清单 ${kpi.withApps}/${kpi.total}` },
+            hint: ready ? <span data-probe="stat-running-projects">进行中 {kpi.running} · 已完成 {kpi.done}</span> : undefined },
+          { label: '清单应用', value: num(kpi.apps), title: '全部项目应用清单内的应用数。', hint: ready ? `已有清单 ${kpi.withApps}/${kpi.total}` : undefined },
           { label: '会话', value: num(kpi.sessions, 'stat-sessions-total'), title: '项目关联的会话数。完成率：各项目最近会话的步骤完成度平均值。',
             hint: `平均完成率 ${kpi.avgProg == null ? '—' : kpi.avgProg + '%'}` },
-          { label: '会话覆盖应用', value: num(kpi.pkgUnion, 'stat-covered-apps'), title: '全部项目会话的包名去重计数。已加固：最近会话识别到加固的项目数。', hint: `已加固项目 ${kpi.packed}` },
-          { label: '在线设备', value: <span data-probe="stat-devices">{devices.length}</span>, title: `在线设备：${devices.map((d) => d.serial).join(', ') || '无'}。数量与导航栏的设备入口一致。` },
+          { label: '会话覆盖应用', value: num(kpi.pkgUnion, 'stat-covered-apps'), title: '全部项目会话的包名去重计数。已加固：最近会话识别到加固的项目数。', hint: ready ? `已加固项目 ${kpi.packed}` : undefined },
+          { label: '在线设备', value: <span data-probe="stat-devices">{devKnown ? devices.length : deviceCountText(devRead, devices.length)}</span>, text: !devKnown, title: `在线设备：${devices.map((d) => d.serial).join(', ') || '无'}。数量与导航栏的设备入口一致。` },
           { label: '高危风险发现', value: num(kpi.high, 'stat-high-sev'), title: '各会话严重与高危的未关闭风险发现合计，包含待确认项。', hint: '未关闭' },
         ]} />
       </div>

@@ -39,7 +39,14 @@ export const AgentWorkspace: React.FC<{
     if (!inspectorOpen) return undefined;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) onCloseInspector(); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Opening the drawer moves focus into it, so the keyboard lands where the content is.
+    const raf = window.requestAnimationFrame(() => {
+      const d = rootRef.current?.querySelector<HTMLElement>('[data-agent-inspector-drawer]');
+      if (!d || d.contains(document.activeElement)) return;
+      const first = d.querySelector<HTMLElement>('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])');
+      if (first) first.focus(); else { d.tabIndex = -1; d.focus(); }
+    });
+    return () => { window.removeEventListener('keydown', onKey); window.cancelAnimationFrame(raf); };
   }, [inspectorOpen, onCloseInspector]);
   return (
   <div ref={rootRef} className="flex h-full min-h-0" data-agent-workspace>

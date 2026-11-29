@@ -6,6 +6,7 @@ import { api } from '@/services/api';
 import { cx, StatusGlyph } from '@/components/ui';
 import type { GlyphKind } from '@/components/ui';
 import { DeviceFridaFlyout } from './DeviceFridaFlyout';
+import { deviceReadState } from './useDevicePoll';
 import { PATHS } from './navigation';
 
 /**
@@ -19,6 +20,7 @@ const ROW = 'flex h-jz-control w-full items-center gap-2.5 rounded-control text-
 
 export const QueueDeviceEntry: React.FC<{ collapsed: boolean }> = ({ collapsed }) => {
   const devices = usePentest((s) => s.devices);
+  const devRead = usePentest((s) => s.devicesRead);
   const navigate = useNavigate();
   const [devPop, setDevPop] = useState(false);
   const [running, setRunning] = useState<number | null>(null);
@@ -35,13 +37,20 @@ export const QueueDeviceEntry: React.FC<{ collapsed: boolean }> = ({ collapsed }
 
   const devCount = devices.length;
   const fridaOn = devices.filter((d) => d.frida).length;
-  const dev: { kind: GlyphKind; word: string } = devCount > 0 ? { kind: 'active', word: '在线' } : { kind: 'queued', word: '未连接' };
+  // The word comes from the shell poll's read state (usePentest.devicesRead, display only): 未连接 only when a
+  // list with no device was read; a failed latest read says 未读取, a 401/403 says 无权限 (E5).
+  const devState = deviceReadState(devRead, devCount);
+  const dev: { kind: GlyphKind; word: string } = {
+    loading: { kind: 'neutral' as GlyphKind, word: '读取中' }, denied: { kind: 'neutral' as GlyphKind, word: '无权限' }, unread: { kind: 'neutral' as GlyphKind, word: '未读取' },
+    online: { kind: 'active' as GlyphKind, word: '在线' }, none: { kind: 'queued' as GlyphKind, word: '未连接' },
+  }[devState];
+  const known = devState === 'online' || devState === 'none';
   const queue: { kind: GlyphKind; word: string; to: string } =
     failed == null && running == null ? { kind: 'neutral', word: '未知', to: PATHS.tasks }
       : (failed ?? 0) > 0 ? { kind: 'attention', word: '有失败', to: `${PATHS.tasks}?status=failed` }
         : (running ?? 0) > 0 ? { kind: 'running', word: '运行中', to: `${PATHS.tasks}?status=running` }
           : { kind: 'queued', word: '空闲', to: PATHS.tasks };
-  const devName = `设备：${dev.word}，${devCount} 台已连接，Frida 就绪 ${fridaOn}`;
+  const devName = known ? `设备：${dev.word}，${devCount} 台已连接，Frida 就绪 ${fridaOn}` : `设备：${dev.word}，数量未知`;
   const queueName = `队列：${queue.word}，运行中 ${running ?? '未知'}，失败 ${failed ?? '未知'}`;
 
   return (
@@ -49,7 +58,7 @@ export const QueueDeviceEntry: React.FC<{ collapsed: boolean }> = ({ collapsed }
       <div className="relative">
         <button type="button" onClick={() => setDevPop((v) => !v)} aria-haspopup="dialog" aria-expanded={devPop}
           aria-label={devName} title={collapsed ? devName : '查看设备与 Frida 状态'}
-          data-sidebar-devices data-devices-clickable data-device-state={devCount > 0 ? 'online' : 'none'}
+          data-sidebar-devices data-devices-clickable data-device-state={devState}
           className={cx(ROW, collapsed ? 'justify-center px-0' : 'px-2.5')}>
           <span className="relative flex-none">
             <Smartphone size={18} className="text-jz-muted" aria-hidden />
@@ -60,7 +69,7 @@ export const QueueDeviceEntry: React.FC<{ collapsed: boolean }> = ({ collapsed }
             <span className="inline-flex flex-none items-center gap-1.5 text-meta" data-sidebar-dev-state><StatusGlyph kind={dev.kind} />{dev.word}</span>
           </>)}
         </button>
-        <DeviceFridaFlyout open={devPop} onClose={() => setDevPop(false)} devices={devices} />
+        <DeviceFridaFlyout open={devPop} onClose={() => setDevPop(false)} devices={devices} state={devState} />
       </div>
       <button type="button" onClick={() => navigate(queue.to)} aria-label={queueName} title={collapsed ? queueName : `${queueName}。打开任务`}
         data-sidebar-load data-engine-load-clickable={(failed ?? 0) > 0 ? 'warn' : 'off'} data-engine-running={running ?? ''} data-engine-failed={failed ?? ''}
