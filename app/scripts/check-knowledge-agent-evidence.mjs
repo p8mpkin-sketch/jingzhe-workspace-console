@@ -15,7 +15,12 @@
 //   Q  requests           first-load request sets against 777f03e, no 0 from data that was not read, 403 without retry
 //   KB keyboard           tabs with arrows, table ↑↓ Enter, Escape back to the trigger
 //   V  widths, themes     7 views × 390 / 760 / 1024 / 1280 / 1440 / 1680 × light and dark
-//   S  states             8 surfaces × 6 states × 4 widths × 2 themes = 384 cells
+//   D  devices, link      (Phase 9 fix) the device list's own read states from the shell poll (failure, 403, slow,
+//                         stale, read empty; never 没有设备 on a failed read; no request of its own), the Agent
+//                         inspector's 系统 › 运行 link (keyboard, target, focus back), Escape on the drawer, and
+//                         useAgentSession's read-state fields sending the same requests as 777f03e when reads fail
+//   S  states             8 surfaces × 6 states × 4 widths × 2 themes = 384 cells (the devices surface also checks
+//                         the device list's own state block)
 // Rules: every wait has a limit; a missing precondition fails, it is never skipped; the total is fixed (PLAN).
 // Needs this build on --base (default :4178) and the 777f03e build on --baseline (default :4177) for Q.
 // Usage: node scripts/check-knowledge-agent-evidence.mjs [--out dir] [--only K,R,...] [--base url] [--baseline url]
@@ -35,7 +40,7 @@ const want = (g) => !only.length || only.includes(g);
 if (out) fs.mkdirSync(out, { recursive: true });
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src');
 
-const PLAN = { K: 32, R: 28, A: 36, E: 20, Y: 26, C: 16, T: 12, Q: 22, KB: 12, V: 84, S: 384 };
+const PLAN = { K: 32, R: 28, A: 36, E: 20, Y: 26, C: 16, T: 12, Q: 22, KB: 12, V: 84, D: 14, S: 384 };
 const LIMIT = { nav: 20000, act: 8000, read: 3000 };
 const GROUP_MS = { S: 60 * 60 * 1000, V: 25 * 60 * 1000 }, GROUP_DEFAULT = 12 * 60 * 1000, RUN_MS = 150 * 60 * 1000;
 const RETRY = /重试|再读一次|稍后|重新读取|再试/;
@@ -869,6 +874,93 @@ await group('V', async () => {
   }
 });
 
+// ═════════════════════════════ D devices, Agent → 系统 › 运行 (Phase 9 fix) ═════════════════════════════
+await group('D', async () => {
+  const DEV = /\/api\/pentest\/devices$/;
+  const devList = (page) => text(page, '[data-devices-list]');
+  const NO_DEVICE = /没有已连接的设备|没有设备/;
+  {
+    const s = await open('/system?tab=devices', { wait: 2400, fail: DEV });
+    const t = await devList(s.page);
+    ok('D1 a failed device read says 未读取 with retry, never 没有设备', (await count(s.page, '[data-devices-state="unread"]')) === 1 && /未读取/.test(t) && RETRY.test(t) && !NO_DEVICE.test(await main(s.page)) && (await count(s.page, '[data-devices-empty]')) === 0, t.slice(0, 100));
+    s.state.fail = null; const n = s.state.reqs.length;
+    const retried = await s.page.locator('[data-devices-list] button:has-text("重试")').first().click({ timeout: LIMIT.read }).then(() => true, () => false); await wait(s.page, 900);
+    const extra = since(s.state, n).filter((k) => k.startsWith('GET '));
+    ok('D2 retry re-sends the poll\'s own GET once and shows the list', retried && same([...new Set(extra)], ['GET /api/pentest/devices']) && (await count(s.page, '[data-device-row]')) === fx('/api/pentest/devices').length, extra.join(' | '));
+    await s.ctx.close();
+  }
+  {
+    const s = await open('/system?tab=devices', { wait: 2400, deny: DEV });
+    const t = await devList(s.page);
+    ok('D3 a refused device read says 无权限 without retry and without 没有设备', (await count(s.page, '[data-devices-state="permission"]')) === 1 && /无权限/.test(t) && !RETRY.test(t) && !NO_DEVICE.test(t), t.slice(0, 100));
+    await s.ctx.close();
+  }
+  {
+    const s = await open('/system?tab=devices', { wait: 400, hang: DEV });
+    const early = (await count(s.page, '[data-devices-state="loading"] [data-state="loading"]')) === 1;
+    await wait(s.page, 2400);
+    ok('D4 an unanswered device read shows a skeleton, then a slow note, never 没有设备', early && (await count(s.page, '[data-devices-list] [data-slow]')) === 1 && !NO_DEVICE.test(await devList(s.page)), '');
+    await s.ctx.close();
+  }
+  {
+    const s = await open('/system?tab=devices', { wait: 2400 });
+    const rows = await count(s.page, '[data-device-row]');
+    s.state.fail = DEV; await click(s.page, '[data-system-refresh]'); await wait(s.page, 1200);
+    const t = await devList(s.page);
+    ok('D5 a later failure keeps the last list under 最近一次刷新未成功', rows > 0 && (await count(s.page, '[data-device-row]')) === rows && (await count(s.page, '[data-devices-stale]')) === 1 && /最近一次刷新未成功/.test(t), `${rows} rows · ${t.slice(0, 80)}`);
+    await s.ctx.close();
+  }
+  {
+    const s = await open('/system?tab=devices', { wait: 2400, over: (m, u) => (DEV.test(u.pathname) ? [] : undefined) });
+    ok('D6 a list read with no rows is the empty state and says the read succeeded', (await count(s.page, '[data-devices-empty]')) === 1 && /读取成功/.test(await devList(s.page)) && (await count(s.page, '[data-devices-read="value"]')) === 1, '');
+    await s.ctx.close();
+  }
+  {
+    const s = await open('/system?tab=devices', { wait: 9400 });
+    const dev = s.state.reqs.filter((k) => k === 'GET /api/pentest/devices').length;
+    const b = await open('/system?tab=devices', { wait: 9400, root: baseline });
+    const was = b.state.reqs.filter((k) => k === 'GET /api/pentest/devices').length;
+    ok('D7 the device tab sends the device GET only at the shell poll\'s pace, as 777f03e does', dev === was && dev <= 2, `now ×${dev} · 777f03e ×${was} in 9.4 s`);
+    await s.ctx.close(); await b.ctx.close();
+  }
+  {
+    const s = await open('/agent', { wait: 2600 });
+    await click(s.page, '[data-agent-session-item="a2"]'); await wait(s.page, 900);
+    const cur = () => attr(s.page, '[data-agent-session-item][aria-current="true"]', 'data-agent-session-item');
+    const sid = await cur();
+    await s.page.locator('[data-agent-inspector-close]').first().focus();
+    let reached = false;
+    for (let i = 0; i < 6 && !reached; i++) { await s.page.keyboard.press('Tab'); reached = (await activeAttr(s.page, 'data-agent-runtime-link')) !== null; }
+    const ring = await s.page.evaluate(() => { const st = getComputedStyle(document.activeElement); return (st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) > 0) || st.boxShadow !== 'none'; });
+    ok('D8 the inspector\'s 系统 › 运行 link is reached with Tab and shows focus', reached && ring, `reached ${reached} · ring ${ring}`);
+    await s.page.keyboard.press('Enter'); await wait(s.page, 1400);
+    ok('D9 Enter opens 系统 › 运行 on the existing route', (await hash(s.page)) === '/system?tab=runtime' && (await attr(s.page, '[data-system-tab="runtime"]', 'aria-selected')) === 'true', await hash(s.page));
+    await s.page.goBack(); await wait(s.page, 2200);
+    const sid2 = await cur();
+    ok('D10 Back returns to the Agent with focus on the link and the same session', (await hash(s.page)) === '/agent' && (await activeAttr(s.page, 'data-agent-runtime-link')) !== null && sid === 'a2' && sid2 === 'a2', `${await hash(s.page)} · focus ${await activeAttr(s.page, 'data-agent-runtime-link')} · ${sid} → ${sid2}`);
+    await s.ctx.close();
+  }
+  {
+    const s = await open('/agent', { width: 1024, wait: 2600 });
+    await click(s.page, '[data-agent-inspector-toggle]');
+    const opened = (await count(s.page, '[data-agent-inspector-drawer]')) === 1;
+    await s.page.keyboard.press('Escape'); await wait(s.page, 400);
+    ok('D11 at 1024 Escape closes the drawer and focus returns to 运行详情', opened && (await count(s.page, '[data-agent-inspector-drawer]')) === 0 && (await activeAttr(s.page, 'data-agent-inspector-toggle')) !== null, `opened ${opened}`);
+    await click(s.page, '[data-agent-inspector-toggle]');
+    const has = await s.page.locator('[data-agent-runtime-link]').first().focus({ timeout: LIMIT.read }).then(() => true, () => false);
+    if (has) { await s.page.keyboard.press('Enter'); await wait(s.page, 1400); }
+    const there = (await hash(s.page)) === '/system?tab=runtime';
+    await s.page.goBack(); await wait(s.page, 2200);
+    ok('D12 at 1024 Back reopens the drawer with focus on the link', there && (await count(s.page, '[data-agent-inspector-drawer]')) === 1 && (await activeAttr(s.page, 'data-agent-runtime-link')) !== null, `there ${there}`);
+    await s.ctx.close();
+  }
+  for (const [n, fail, label] of [[13, /\/api\/agent\/sessions$/, 'the session list fails'], [14, /\/api\/agent\/settings$/, 'the web setting fails']]) {
+    const a = await open('/agent', { wait: 2600, fail }); const now = reqSet(a.state); await a.ctx.close();
+    const b = await open('/agent', { wait: 2600, fail, root: baseline }); const was = reqSet(b.state); await b.ctx.close();
+    ok(`D${n} useAgentSession's read-state fields add no request when ${label} (same set as 777f03e)`, same(now, was), `now: ${now.join(' | ')} · 777f03e: ${was.join(' | ')}`);
+  }
+});
+
 // ═════════════════════════════ S states (384 cells) ═════════════════════════════
 const SURFACES = [
   ['library', '/knowledge', '[data-knowledge-refresh]', '[data-skill-row]', ['[data-skills-empty]', '[data-skills-empty-rescan]']],
@@ -930,6 +1022,12 @@ await group('S', async () => {
       // storage or the server may say 0 (本地条目 is read from this browser).
       const unreadCells = await s.page.$$eval('[data-readout-row] [data-read]', (els) => els.filter((e) => !['value', 'stale'].includes(e.getAttribute('data-read'))).map((e) => e.textContent.replace(/\s+/g, ' ')));
       if (stt !== 'slow' && stt !== 'loading' && stt !== 'empty' && unreadCells.some((t) => /(^|[^\d.])0([^\d.]|$)/.test(t))) { pass = false; why.push('a 0 from data that was not read: ' + unreadCells.join(' | ')); }
+      if (name === 'devices') {
+        const must = { error: ['[data-devices-state="unread"]'], forbidden: ['[data-devices-state="permission"]'], slow: ['[data-devices-state="loading"] [data-slow]'], stale: ['[data-devices-stale]', '[data-device-row]'], empty: ['[data-devices-empty]'] }[stt] || [];
+        for (const q of must) if (!(await count(s.page, q))) { pass = false; why.push(`device list: missing ${q}`); }
+        if (['error', 'forbidden', 'slow', 'loading'].includes(stt) && (await count(s.page, '[data-devices-empty]'))) { pass = false; why.push('device list shows 没有设备 for a list that was not read'); }
+        if (stt === 'forbidden' && RETRY.test(await text(s.page, '[data-devices-list]'))) { pass = false; why.push('retry wording on the device list 403'); }
+      }
       if (await count(s.page, '[data-error-boundary]')) { pass = false; why.push('error boundary'); }
       if (s.state.errors.length) { pass = false; why.push('page error: ' + s.state.errors[0]); }
       const gap = await blank(s.page);

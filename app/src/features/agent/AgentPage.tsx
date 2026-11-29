@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Bot, Bug, CircleAlert, DoorOpen, Download, GitBranch, Globe, KeyRound, PanelLeft, PanelRight, Radio, ShieldAlert, Sparkles } from 'lucide-react';
 import { AgentSidebar } from './components_agent/AgentSidebar';
 import { Composer } from '@/features/composer/Composer';
@@ -43,7 +44,33 @@ export const AgentPage: React.FC = () => {
   const pinned = pinPref === 'pinned';
   const pinMode = wide && fits;
   const toggleInspector = () => (pinMode ? setPinPref(pinned ? 'collapsed' : 'pinned') : setInspectorOpen(true));
-  const closeInspector = () => (pinMode ? setPinPref('collapsed') : setInspectorOpen(false));
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  // Closing the drawer (close button, overlay or Escape) returns focus to the 运行详情 button that opened it.
+  const closeDrawer = () => { setInspectorOpen(false); requestAnimationFrame(() => toggleRef.current?.focus()); };
+  const closeInspector = () => (pinMode ? setPinPref('collapsed') : closeDrawer());
+  // The inspector's 系统 › 运行 link: before it navigates, this history entry records that focus belongs on the
+  // link and which session was open (router state, not storage). Coming back (browser Back) reopens the inspector
+  // on that session and focuses the link; the record is then cleared so a reload does not repeat it.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const back = location.state as { agentReturn?: 'runtime'; agentSession?: string } | null;
+  const [focusRuntimeLink, setFocusRuntimeLink] = useState(false);
+  useEffect(() => {
+    if (back?.agentReturn !== 'runtime') return;
+    if (back.agentSession) a.setCurrent(back.agentSession);
+    setInspectorOpen(true);
+    setFocusRuntimeLink(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const onRuntimeLink = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: { agentReturn: 'runtime', agentSession: a.current || undefined } });
+    navigate('/system?tab=runtime');
+  };
+  const onRuntimeLinkFocused = useCallback(() => {
+    setFocusRuntimeLink(false);
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null });
+  }, [location.pathname, location.search]); // eslint-disable-line react-hooks/exhaustive-deps
   const [sessionOpen, setSessionOpen] = useState(false);
   const [webStatus, setWebStatus] = useState<any>(null);
   useEffect(() => {
@@ -193,11 +220,12 @@ export const AgentPage: React.FC = () => {
         inspectorOpen={!pinMode && inspectorOpen}
         inspectorPinned={pinMode && pinned}
         onPinFitChange={setFits}
-        onCloseInspector={() => setInspectorOpen(false)}
+        onCloseInspector={closeDrawer}
         inspector={<React.Suspense fallback={<div className="p-3" data-state="loading"><SkeletonLoader variant="table" rows={3} /></div>}><AgentInspector nodes={a.nodes} tools={tools} events={a.events}
           lastSeq={a.lastSeq} lastEvent={a.lastEvent}
           goal={goal} todos={todos} metrics={a.metrics}
-          onClose={closeInspector} /></React.Suspense>}
+          onClose={closeInspector} onRuntimeLink={onRuntimeLink}
+          focusRuntimeLink={focusRuntimeLink} onRuntimeLinkFocused={onRuntimeLinkFocused} /></React.Suspense>}
       >
       <div className="flex-1 min-w-0 flex flex-col relative">
         <div className="flex items-center gap-2 px-3 sm:px-5 py-2 border-b border-jz-border/40">
@@ -223,7 +251,7 @@ export const AgentPage: React.FC = () => {
           <span data-agent-connected className={`hidden md:flex items-center gap-1 text-meta ${a.connected ? 'text-jz-teal' : 'text-jz-muted'}`}>
             <Radio size={10} /> {a.connected ? '已连接' : '回放'}
           </span>
-          <button onClick={toggleInspector} data-agent-inspector-toggle={pinMode ? (pinned ? 'pinned' : 'collapsed') : 'drawer'} aria-pressed={pinMode ? pinned : undefined}
+          <button ref={toggleRef} onClick={toggleInspector} data-agent-inspector-toggle={pinMode ? (pinned ? 'pinned' : 'collapsed') : 'drawer'} aria-pressed={pinMode ? pinned : undefined}
             title={pinMode ? (pinned ? '收起运行详情栏（会记住）' : '固定运行详情栏（会记住）') : wide ? '当前宽度放不下固定栏，运行详情以抽屉打开' : '打开运行详情'}
             className={`flex items-center gap-1 px-2 py-1 rounded-control text-meta hover:text-jz-brand hover:bg-jz-surface-2/60 ${pinMode && pinned ? 'text-jz-brand' : 'text-jz-muted'}`}>
             <PanelRight size={12} /> <span className="hidden sm:inline">运行详情</span>

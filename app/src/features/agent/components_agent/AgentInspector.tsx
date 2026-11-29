@@ -1,5 +1,6 @@
-import React from 'react';
-import { Activity, CircleCheck, Database, ListTodo, Target, Wrench, X } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import { Activity, ArrowUpRight, CircleCheck, Database, ListTodo, Target, Wrench, X } from 'lucide-react';
 import type { AgentEvent, AgentNode } from '../types';
 
 export const AgentInspector: React.FC<{
@@ -12,7 +13,18 @@ export const AgentInspector: React.FC<{
   todos: Array<{ text: string; status: string }>;
   metrics: any;
   onClose: () => void;
-}> = ({ nodes, tools, events, lastSeq, lastEvent, goal, todos, metrics, onClose }) => {
+  /** Called before the 系统 › 运行 link navigates, so the page can record where focus returns. */
+  onRuntimeLink?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+  /** True once after returning from 系统 › 运行: the link takes focus again, then onRuntimeLinkFocused clears it. */
+  focusRuntimeLink?: boolean;
+  onRuntimeLinkFocused?: () => void;
+}> = ({ nodes, tools, events, lastSeq, lastEvent, goal, todos, metrics, onClose, onRuntimeLink, focusRuntimeLink, onRuntimeLinkFocused }) => {
+  const runtimeLink = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (!focusRuntimeLink || !runtimeLink.current) return;
+    runtimeLink.current.focus();
+    onRuntimeLinkFocused?.();
+  }, [focusRuntimeLink, onRuntimeLinkFocused]);
   const errors = nodes.filter((n) => n.kind === 'error');
   const usage = (() => {
     const rows = nodes.filter((n) => n.kind === 'assistant' && n.usage).map((n) => n.usage);
@@ -29,7 +41,7 @@ export const AgentInspector: React.FC<{
         <span className="text-meta font-semibold text-jz-ink">运行详情</span>
         <span className="flex-1" />
         <span className="text-meta font-mono text-jz-muted">{lastEvent || '—'}</span>
-        <button onClick={onClose} data-agent-inspector-close
+        <button onClick={onClose} data-agent-inspector-close aria-label="关闭运行详情"
           className="w-6 h-6 rounded-control grid place-items-center text-jz-muted hover:text-jz-ink hover:bg-jz-surface-2">
           <X size={13} />
         </button>
@@ -42,6 +54,13 @@ export const AgentInspector: React.FC<{
           <div className="flex justify-between text-meta"><span className="text-jz-muted">模型调用</span><span className="font-mono text-jz-ink-2">{usage.calls}</span></div>
           <div className="flex justify-between text-meta"><span className="text-jz-muted">prompt / completion</span><span className="font-mono text-jz-ink-2">{usage.prompt}/{usage.completion}</span></div>
           <div className="flex justify-between text-meta"><span className="text-jz-muted">last seq</span><span className="font-mono text-jz-ink-2">{lastSeq}</span></div>
+        </div>
+        <div className="rounded-control bg-jz-surface/60 p-2 text-meta text-jz-muted" data-agent-runtime>
+          联网设置与运行状态在系统页查看和修改。
+          <Link ref={runtimeLink} to="/system?tab=runtime" onClick={onRuntimeLink} data-agent-runtime-link
+            className="mt-1 flex w-fit items-center gap-1 rounded-control font-medium text-jz-brand hover:underline">
+            系统 › 运行 <ArrowUpRight size={12} aria-hidden />
+          </Link>
         </div>
         <div className="rounded-control bg-jz-surface/60 p-2" data-agent-goal>
           <div className="flex items-center gap-1 mb-1"><Target size={11} className="text-jz-muted" /><span className="text-meta font-semibold text-jz-ink">会话目标</span></div>

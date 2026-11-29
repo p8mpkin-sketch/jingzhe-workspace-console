@@ -2,6 +2,7 @@
 // Requests, payloads and data-* hooks are unchanged; only the presentation is new.
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { refreshDevices } from '@/layout/useDevicePoll';
 import { api } from '@/services/api';
 import { useAuth } from '@/stores/auth';
 import {
@@ -71,7 +72,7 @@ function AdminSystem() {
     if (tab === 'models') setModelsRefresh((n) => n + 1);
     else if (tab === 'runtime') { settings.reload(); web.reload(); stats.reload(); }
     else if (tab === 'diagnostics') { stats.reload(); feedback.load(); }
-    else if (tab === 'devices') nodes.reload();
+    else if (tab === 'devices') { nodes.reload(); refreshDevices(); }
   };
   const items: TabItem<Tab>[] = TABS.map((t) => ({ key: t.key, label: t.label, dataAttrs: { 'data-system-tab': t.key } }));
   return (

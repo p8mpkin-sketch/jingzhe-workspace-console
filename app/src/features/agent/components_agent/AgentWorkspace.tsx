@@ -34,6 +34,13 @@ export const AgentWorkspace: React.FC<{
     if (railRef.current) ro.observe(railRef.current);
     return () => ro.disconnect();
   }, [onPinFitChange]);
+  // The drawer closes on Escape (the page returns focus to its trigger); the pinned pane is part of the layout.
+  useEffect(() => {
+    if (!inspectorOpen) return undefined;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) onCloseInspector(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [inspectorOpen, onCloseInspector]);
   return (
   <div ref={rootRef} className="flex h-full min-h-0" data-agent-workspace>
     {sessionOpen && (
@@ -53,7 +60,7 @@ export const AgentWorkspace: React.FC<{
       <>
         <div className="fixed inset-0 top-jz-topbar bg-jz-scrim/25 z-40"
           onClick={onCloseInspector} data-agent-inspector-overlay />
-        <aside className="fixed right-0 top-jz-topbar bottom-0 w-[360px] max-w-full z-50 shadow-dialog border-l border-jz-border" role="complementary" aria-label="运行详情">
+        <aside className="fixed right-0 top-jz-topbar bottom-0 w-[360px] max-w-full z-50 shadow-dialog border-l border-jz-border" role="complementary" aria-label="运行详情" data-agent-inspector-drawer>
           {inspector}
         </aside>
       </>

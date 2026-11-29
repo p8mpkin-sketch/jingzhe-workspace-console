@@ -677,6 +677,17 @@ mode `data-agent-mode-*` → `data-composer-mode` (locked with `data-composer-mo
 `data-agent-model` → `data-composer-model`, hint text → `data-composer-reason`. `data-agent-composer` stays on the wrapper. While a
 reply runs only 停止 is offered (D5). Single delete moved to `ConfirmDialog` too (C11–C13).
 
+Phase 9 acceptance fix, display-layer additions (no route, endpoint, request, permission or storage key changes):
+- **Inspector → 系统 › 运行.** `AgentInspector` has a link to `/system?tab=runtime` (existing route) for the web setting
+  and run state; it copies nothing from the system page. Before it navigates, the Agent history entry records the open
+  session and that focus belongs on the link (router state, not storage); Back reopens the inspector (pinned pane or
+  drawer) on that session with focus on the link. The drawer now closes on Escape, and closing it returns focus to
+  运行详情. Hooks `data-agent-runtime-link`, `data-agent-inspector-drawer`; checks D8–D12.
+- **`useAgentSession` read-state fields.** The hook keeps two read-only display fields, `listRead` (session list:
+  loading / ok / failed with status) and `webKnown` (web setting: loading / ok / failed). They are set from the
+  results of the hook's existing reads and send nothing; the request set equals 777f03e's on first load and when either
+  read fails (Q4, D13, D14). This replaces the plan's earlier statement that the hook would not change at all.
+
 ### `/evidence` (8 capabilities of the former DiscoveryPage)
 
 | # | Capability | Owner in Phase 9 | Hook | Check |
@@ -713,6 +724,15 @@ reply runs only 停止 is offered (D5). Single delete moved to `ConfirmDialog` t
 
 New entries without a former capability: 运行 (web switch PATCH, web service, concurrency) and 设备 (devices from the
 shell poll, nodes from `/api/nodes`), plus 模型与运行 in the account menu and seven palette entries (Y13–Y22).
+
+Device list states (Phase 9 acceptance fix). The shell's single 8 s poll (`layout/useDevicePoll`) now also writes a
+read-only display field, `usePentest.devicesRead` (`settled`, `read`, `error`); the poll's request, cadence and
+endpoint are unchanged, and the 设备 tab sends no device request of its own (D7: same count as 777f03e). This is a
+permitted display-layer extension of the shell store. States: before the first answer a skeleton, with a slow note
+after 2 s; a failure before any list 设备列表未读取 with 重试 (re-runs the same poll once); 401 / 403 无权限 without retry;
+a list read with no rows the empty state 没有已连接的设备 (says the read succeeded); a later failure keeps the last list
+under 最近一次刷新未成功. A failed or refused read never shows the empty state. Hooks `data-devices-read`,
+`data-devices-state`, `data-devices-stale`, `data-devices-empty`; checks D1–D7 and the devices cells of S.
 
 ### AI assistant archive (4 capabilities)
 

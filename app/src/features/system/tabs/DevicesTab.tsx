@@ -1,12 +1,17 @@
 // DevicesTab.tsx — 设备: the device list from the shell's 8 s poll (usePentest.devices, no request of its own) and
 // the execution nodes (GET /api/nodes, read when this tab opens; the same endpoint as the overview, admins only).
+// The device list takes its state from the poll's read-only fields (usePentest.devicesRead): before the first
+// answer a skeleton; a failure before any list says 未读取 with a retry; a 401/403 says 无权限 without one; a list
+// read with no rows is the empty state; a later failure keeps the last list under a stale notice. A failed or
+// refused read never shows the empty state. Retry re-runs the same poll once (refreshDevices); no new request.
 // A failed node read leaves the device list as it is.
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Server, Smartphone } from 'lucide-react';
 import { DataTable, EmptyState, Panel, StatusBadge, StatusText } from '@/components/ui';
 import type { Column } from '@/components/ui';
 import { usePentest } from '@/stores/pentest';
-import { hasValue } from '@/features/dashboard/readout';
+import { hasValue, stateOf } from '@/features/dashboard/readout';
+import { refreshDevices } from '@/layout/useDevicePoll';
 import type { Read } from '@/features/dashboard/readout';
 import { ReadBlock, StaleLine } from './sysShared';
 
@@ -18,7 +23,12 @@ const ago = (ts?: number) => {
 };
 
 export const DevicesTab: React.FC<{ nodes: Read<Node[]> }> = ({ nodes }) => {
-  const devices = usePentest((s) => s.devices) as any[];
+  const rows = usePentest((s) => s.devices) as any[];
+  const dr = usePentest((s) => s.devicesRead);
+  const devRead: Read<any[]> = useMemo(() => ({
+    state: stateOf(dr.settled, dr.read, dr.error), value: dr.read ? rows : null, error: dr.error, reload: refreshDevices,
+  }), [dr, rows]);
+  const devices = hasValue(devRead) ? devRead.value : [];
   const devCols: Column<any>[] = [
     { key: 'model', header: '设备', card: 'title', cell: (d) => <span className="font-medium text-jz-ink">{d.model || d.serial}</span> },
     { key: 'serial', header: '序列号', mono: true, cell: (d) => d.serial },
@@ -35,11 +45,16 @@ export const DevicesTab: React.FC<{ nodes: Read<Node[]> }> = ({ nodes }) => {
   const list = hasValue(nodes) ? nodes.value : [];
   return (
     <div className="space-y-6" data-system-devices>
-      <Panel flush title="设备" description="外壳每 8 秒读取一次的设备列表;打开这个标签不另发请求。" data-devices-list
-        actions={devices.length > 0 ? <span className="font-mono text-meta tnum text-jz-muted">{devices.length} 台 · Frida 就绪 {devices.filter((d) => d.frida).length}</span> : undefined}>
-        <DataTable<any> label="设备" columns={devCols} rows={devices} rowKey={(d) => d.serial} stickyHeader={false}
-          rowDataAttrs={(d) => ({ 'data-device-row': d.serial })}
-          state={devices.length === 0 ? <div data-devices-empty><EmptyState compact icon={Smartphone} title="没有已连接的设备" cause="用 adb 连接设备或启动模拟器;连接后约 8 秒内出现在这里。外壳的设备读取没有成功时,这里同样为空。" /></div> : undefined} />
+      <Panel flush title="设备" description="外壳每 8 秒读取一次的设备列表;打开这个标签不另发请求。" data-devices-list data-devices-read={devRead.state}
+        actions={hasValue(devRead) && devices.length > 0 ? <span className="font-mono text-meta tnum text-jz-muted">{devices.length} 台 · Frida 就绪 {devices.filter((d) => d.frida).length}</span> : undefined}>
+        {!hasValue(devRead) ? <div className="p-4" data-devices-state={devRead.state}><ReadBlock read={devRead} what="设备列表" /></div> : (
+          <>
+            {devRead.state === 'stale' && <div data-devices-stale><StaleLine read={devRead} what="设备列表" /></div>}
+            <DataTable<any> label="设备" columns={devCols} rows={devices} rowKey={(d) => d.serial} stickyHeader={false}
+              rowDataAttrs={(d) => ({ 'data-device-row': d.serial })}
+              state={devices.length === 0 ? <div data-devices-empty><EmptyState compact icon={Smartphone} title="没有已连接的设备" cause="设备读取成功,当前没有设备。用 adb 连接设备或启动模拟器,连接后约 8 秒内出现在这里。" /></div> : undefined} />
+          </>
+        )}
       </Panel>
       <Panel flush title="执行节点" description="运行评估任务的节点:是否在线、挂了几台设备、上次心跳。" data-nodes-list>
         {!hasValue(nodes) ? <div className="p-4" data-nodes-state={nodes.state}><ReadBlock read={nodes} what="执行节点" /></div> : (

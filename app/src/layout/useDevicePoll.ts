@@ -7,6 +7,11 @@ import { usePentest } from '@/stores/pentest';
  * the device flyout and the workbench read; nothing else polls the device list for the shell.
  * (Until V3 this lived in the top bar next to a device pill; the pill is gone, the poll is unchanged.)
  */
+let pollNow: (() => void) | null = null;
+
+/** Re-run the same poll once now (the 系统 › 设备 retry). Sends the poll's own GET; nothing when the poll is not mounted. */
+export function refreshDevices(): void { pollNow?.(); }
+
 export function useDevicePoll(): void {
   useEffect(() => {
     let dead = false;
@@ -14,10 +19,14 @@ export function useDevicePoll(): void {
       try {
         const ds = await listDevices(true);
         if (!dead) usePentest.getState().setDevices(Array.isArray(ds) ? ds : []);
-      } catch { /* silent: the rail keeps the last known list */ }
+      } catch (e: any) {
+        // The rail keeps the last known list; the read state records the failure (display only).
+        if (!dead) usePentest.getState().setDevicesFailed({ status: Number(e?.status) || 0, message: String(e?.message || '请求失败') });
+      }
     };
+    pollNow = poll;
     poll();
     const t = setInterval(poll, 8000);
-    return () => { dead = true; clearInterval(t); };
+    return () => { dead = true; clearInterval(t); if (pollNow === poll) pollNow = null; };
   }, []);
 }

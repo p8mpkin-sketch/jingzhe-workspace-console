@@ -7,6 +7,47 @@ endpoint is added. Every result below was measured on fixtures (`app/scripts/fix
 preview build in a cloud container. Nothing has been deployed: the canary on port 8108 and production on port 8099
 are untouched.
 
+### V3 Phase 9 acceptance fix — Device list states, Agent → 系统 › 运行, `useAgentSession` documented
+
+cz did not accept `793b266`. This commit, on top of it, fixes the three points; no route, endpoint, request, API
+contract, permission or storage key is added or changed.
+
+- **系统 › 设备 has its own read states.** The shell's single 8 s device poll (`layout/useDevicePoll`) also writes a
+  read-only display field `usePentest.devicesRead` (`settled`, `read`, `error`); its request, cadence and endpoint are
+  unchanged and the tab sends no device request of its own (same count as `777f03e` in 9.4 s). Skeleton before the first
+  answer and a slow note after 2 s; 设备列表未读取 with 重试 (re-runs the same poll once) on a failure; 无权限 without
+  retry on 401/403; 没有已连接的设备 only for a list read with no rows; a later failure keeps the last list under
+  最近一次刷新未成功. A failed or refused read never shows the empty state.
+- **Agent inspector → 系统 › 运行.** A link to `/system?tab=runtime` (existing route) for the web setting and run state,
+  reachable with Tab and with a visible focus ring. Before navigating, the Agent history entry records the open session
+  (router state, not storage); Back reopens the inspector (pinned pane or drawer) on that session with focus on the link.
+  The drawer now closes on Escape and returns focus to 运行详情.
+- **`useAgentSession` (option A).** The two read-only display fields `listRead` and `webKnown` stay; plan and capability
+  matrix now say so and drop the earlier “一行不改” statement. Request sets equal `777f03e` on first load and when the
+  session list or the web setting fails.
+- **Checks.** `check-knowledge-agent-evidence.mjs` gains group D (14: device failure, 403, slow, stale, read empty, no
+  request of its own, link keyboard / target / focus back at 1440 and 1024, Escape, request sets with failing reads); the
+  S devices cells now also require the device list's own state block. Against the `793b266` build D fails 11 of 12
+  reached checks and S devices fails 32 of 48 cells.
+
+| Check (fixtures, this build) | Result |
+| --- | --- |
+| `check-knowledge-agent-evidence.mjs` | 686/686: K 32, R 28, A 36, E 20, Y 26, C 16, T 12, Q 22, KB 12, V 84 (288), D 14, S 384 |
+| artifacts-reports, tasks, dashboard-reports | 282/282, 363/363, 519/519 |
+| findings-evidence, findings-tab-count, workbench-shell | 340/340, 46/46, 99/99 |
+| projects, redirects, trace | 43/43, 28/28, 218/218 |
+| catalog fallback, legacy retirement | pass, pass |
+| Workbench sessions 40 and 41 | overflow 0, page errors 0; focus 1132 and 1726 stops, 0 without indicator, 0 covered |
+| Request set (`capture.mjs --views`) | 50 routes and views identical to `docs/screenshots/v3/phase-9/requests.json` |
+| Tokens, contrast, `tsc` + build | 0, 0, pass |
+
+Chunks (bytes, gzip): main `index` 75,342 (24,242; `793b266` 74,956); `AgentPage` 66,418 (20,771; `777f03e` 71,206);
+`AgentInspector` 8,107; `SystemPage` 48,467; `DevicesTab` 3,403.
+
+Known gap: the rail's device entry still reads 未连接 when the poll fails (shell, outside Phase 9). Phase 7 virtual
+scrolling is still open. Screenshots: `docs/screenshots/v3/phase-9-fix/`. Rollback: `git revert` of this commit
+returns to `793b266`.
+
 ### V3 Phase 9 — Knowledge, Agent, evidence, system
 
 `/knowledge` reviews candidates with their reasons, `/evidence` is its own page, the Agent uses the shared composer,
@@ -92,10 +133,8 @@ No existing check changed and no total dropped.
 | Polling (`check-polling.mjs`, 13 routes × 65 s) | same repeating requests as `777f03e` on every route; first-3 s duplicates differ only in the fixture SSE reconnect count |
 | Request set per route (`capture.mjs --views`) | the 46 routes and views of the Phase 8 log identical; the four new tab views add only their own reads (`docs/request-map.md`) |
 
-Known gaps: the Agent inspector has no link to the 运行 tab (non-admins would reach a permission page); the device
-list comes from the shell poll, which has no read state, so an empty list cannot tell “no device” from “not read”
-(the empty state says both); `useAgentSession` gained two read-state fields (requests unchanged); the Phase 7
-virtual scrolling debt is still open.
+Known gaps (closed by the acceptance fix above): no Agent inspector link to 运行; no device list read state;
+`useAgentSession` gained two read-state fields (requests unchanged). The Phase 7 virtual scrolling debt is still open.
 
 Screenshots and reports: `docs/screenshots/v3/phase-9/`.
 
