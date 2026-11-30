@@ -14,8 +14,16 @@
 //                it and returns focus to its toggle
 //   SL slow reads  a first read over 2 s names what is pending (正在读取：项目列表) and the notice leaves when the
 //                  data arrives; a slow background poll after the page has loaded shows no notice
+//   P  polish      the phone drawer is as tall as its content (≤ 1 px of panel below the footer) and, in a 520 px
+//                  window, its footer (and the desktop rail's) covers no nav row; Escape closes the drawer and focus
+//                  returns to the menu button; long project names (injected) show in full in the 1440 / 1280 table
+//                  and the 1024 / 760 / 390 cards without widening the table; the filter counts never read 0 before
+//                  the list is read (读取中… / 无权限 on 403, no retry / 未读取 on another failure) and the session
+//                  classes read 未读取 when the sessions read failed; the /reports table fits its box at 1024 (all
+//                  three scopes) with every row action in view, the report type still in each row and the time on one
+//                  line; no page-level horizontal overflow
 // Self-test: --inject <fault> plants a defect (FAULTS) and must turn its group red; docs/v3-acceptance.md records it.
-// Usage: node scripts/check-visual.mjs [--base http://localhost:4180/v2/] [--only F,N,G,W,MF,SL] [--inject fault] [--pages a,b]
+// Usage: node scripts/check-visual.mjs [--base http://localhost:4180/v2/] [--only F,N,G,W,MF,SL,P] [--inject fault] [--pages a,b]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { resolve as fixture } from './fixtures/api.mjs';
@@ -34,6 +42,8 @@ const FAULTS = {
   hover: { js: 'const r=document.querySelector("main tbody tr td");if(r){const b=document.createElement("button");b.className="hidden group-hover:grid";b.textContent="删除";r.appendChild(b);}' },
   rail: { css: '[data-nav-rail]{width:220px!important}' },
   spill: { css: '[data-filter-more] [role=dialog]{left:0!important;right:auto!important}' },
+  drawer: { css: '[data-nav-drawer] [data-nav-rail]{height:100%!important}' },
+  clip: { css: '[data-name]{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}' },
   slow: { js: 'window.__jzNoSlowNotice=1;const s=document.createElement("style");s.textContent="[data-slow-global]{display:none!important}";document.head.appendChild(s);' },
 };
 // --pages a,b limits F, G and W to those pages (used by the self-test runs; the acceptance pass runs all 14).
@@ -42,6 +52,7 @@ const ROUTES = pages.length ? ALL_ROUTES.filter(([n]) => pages.includes(n)) : AL
 const fault = inject ? FAULTS[inject] : null;
 if (inject && !fault) { console.error('unknown fault ' + inject); process.exit(2); }
 
+const LONG_NAMES = ['Example Holdings 2026 年度移动应用安全评估（集团总部与华东区子公司合并项目）', 'ExampleHoldingsMobileBankingSecurityAssessment2026Q4'];
 const results = [];
 const ok = (group, name, pass, detail = '') => { results.push({ group, name, pass: !!pass, detail }); if (!pass) console.log(`✗ ${group} ${name} :: ${String(detail).slice(0, 300)}`); };
 const browser = await chromium.launch();
@@ -70,7 +81,10 @@ async function open(theme, width, height = 900, opts = {}) {
   await page.route('**/api/**', async (route) => {
     const req = route.request(); const url = new URL(req.url());
     if (/\/stream$|send_stream$/.test(url.pathname)) return route.fulfill({ status: 200, contentType: 'text/event-stream', body: '' });
-    const body = fixture(req.method(), url);
+    let body = fixture(req.method(), url);
+    if (opts.longNames && url.pathname === '/api/pentest/projects' && req.method() === 'GET' && Array.isArray(body)) body = body.map((x, i) => (i < LONG_NAMES.length ? { ...x, name: LONG_NAMES[i] } : x));
+    const st = opts.status && opts.status(url, req.method());
+    if (st) return route.fulfill({ status: st, contentType: 'application/json', body: JSON.stringify({ detail: st === 403 ? 'forbidden' : 'error' }) });
     const send = () => (typeof body === 'string'
       ? route.fulfill({ status: 200, contentType: 'text/plain; charset=utf-8', body })
       : route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }));
@@ -274,6 +288,130 @@ if (want('SL')) {
       armed = true; await page.waitForTimeout(12000);
       const any = await page.evaluate(() => !!document.querySelector('[data-slow-global]'));
       ok('SL', `${theme} slow background poll shows no notice`, !any, '');
+      await ctx.close();
+    }
+  }
+}
+
+// ── P: visual polish ─────────────────────────────────────────────────────────────────────────────────────────────
+const DRAWER_PROBE = () => {
+  const rail = document.querySelector('[data-nav-drawer] [data-nav-rail]') || document.querySelector('[data-nav-rail]');
+  if (!rail) return null;
+  const sc = rail.querySelector('[data-rail-scroll]'); const f = rail.querySelector('[data-rail-footer]');
+  const nr = rail.getBoundingClientRect(), fr = f.getBoundingClientRect(), sr = sc.getBoundingClientRect();
+  // A nav row is covered when the part of it shown by the scroll area reaches under the footer.
+  const covered = [...sc.querySelectorAll('[data-nav-item]')].filter((e) => { const r = e.getBoundingClientRect(); const bottom = Math.min(r.bottom, sr.bottom); return bottom > r.top && bottom > fr.top + 0.5; }).map((e) => e.getAttribute('data-nav-item'));
+  return { navBottom: Math.round(nr.bottom), footerTop: Math.round(fr.top), footerBottom: Math.round(fr.bottom), below: Math.round(nr.bottom - fr.bottom), vh: innerHeight, scrolls: sc.scrollHeight > sc.clientHeight + 1, covered, overflowX: document.documentElement.scrollWidth - innerWidth };
+};
+const NAME_PROBE = (longs) => {
+  const els = [...document.querySelectorAll('main [data-name]')].filter((e) => longs.some((n) => (e.textContent || '').includes(n)));
+  const cut = els.filter((e) => { const inner = e.querySelector('a[data-name]') || e; return inner.scrollWidth > inner.clientWidth + 1 || inner.scrollHeight > inner.clientHeight + 1 || getComputedStyle(inner).textOverflow === 'ellipsis' && getComputedStyle(inner).whiteSpace === 'nowrap'; }).map((e) => (e.textContent || '').trim().slice(0, 24));
+  const t = document.querySelector('main table'); const box = t?.closest('[data-table-layout]');
+  return { found: els.length, cut, layout: t ? 'table' : 'cards', table: t ? Math.round(t.offsetWidth) : 0, box: box ? box.clientWidth : 0, hint: !!document.querySelector('main [data-table-scroll-hint]'), overflowX: document.documentElement.scrollWidth - innerWidth };
+};
+const COUNT_PROBE = () => {
+  const chips = [...document.querySelectorAll('[data-toolbar-filter]')].map((e) => (e.textContent || '').trim());
+  const opts = [...document.querySelectorAll('[data-packer-select] option, [data-status-select] option')].map((o) => o.textContent.trim());
+  const state = document.querySelector('[data-project-count-state]');
+  const list = document.querySelector('main [data-state="permission"]');
+  const retry = [...document.querySelectorAll('main button')].some((b) => /重试/.test(b.textContent || ''));
+  return { chips, opts, state: state?.getAttribute('data-project-count-state') || '', stateText: (state?.textContent || '').trim(), permission: !!list, retry };
+};
+const REPORT_PROBE = () => {
+  const t = document.querySelector('main [data-report-table] table'); if (!t) return null;
+  const box = t.closest('[data-table-layout]'); const br = box.getBoundingClientRect();
+  const rows = [...t.querySelectorAll('tbody tr')];
+  const noAction = rows.filter((tr) => { const a = tr.querySelector('[data-hub-open], [data-report-download]'); if (!a) return true; const r = a.getBoundingClientRect(); return !(r.width > 0 && r.right <= br.right + 1 && r.left >= br.left - 1); }).length;
+  const noType = rows.filter((tr) => !tr.querySelector('[data-report-type]')).length;
+  const ti = [...t.querySelectorAll('thead th')].findIndex((th) => th.textContent.trim() === '时间');
+  const wrapped = ti < 0 ? -1 : rows.filter((tr) => { const c = tr.children[ti]?.firstElementChild; return c && c.getBoundingClientRect().height > parseFloat(getComputedStyle(c).lineHeight) * 1.5; }).length;
+  return { rows: rows.length, table: Math.round(t.offsetWidth), box: box.clientWidth, noAction, noType, wrapped, overflowX: document.documentElement.scrollWidth - innerWidth };
+};
+
+if (want('P')) {
+  for (const theme of ['light', 'dark']) {
+    for (const [w, h] of [[390, 844], [760, 1024], [390, 520], [760, 520]]) {
+      const { ctx, page, errors } = await open(theme, w, h);
+      await page.goto(base + '#/tasks'); await page.waitForTimeout(1500);
+      await page.locator('[data-nav-open]').first().click().catch(() => {}); await page.waitForTimeout(500);
+      const a = await page.evaluate(DRAWER_PROBE);
+      const tag = `${theme} drawer ${w}×${h}`;
+      if (h > 600) ok('P', `${tag} panel ends at its content (≤ 1 px below the footer, shorter than the window)`, a && a.below <= 1 && a.navBottom < a.vh, JSON.stringify(a));
+      else ok('P', `${tag} groups scroll, footer in view`, a && a.scrolls && a.footerBottom <= a.vh, JSON.stringify(a));
+      ok('P', `${tag} footer covers no nav row`, a && a.covered.length === 0, JSON.stringify(a));
+      await page.evaluate(() => { const sc = document.querySelector('[data-nav-drawer] [data-rail-scroll]'); if (sc) sc.scrollTop = sc.scrollHeight; }); await page.waitForTimeout(150);
+      const b = await page.evaluate(DRAWER_PROBE);
+      ok('P', `${tag} scrolled to the end, still nothing covered`, b && b.covered.length === 0, JSON.stringify(b));
+      await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+      const fo = await page.evaluate(() => ({ open: !!document.querySelector('[data-nav-drawer]'), focus: document.activeElement?.hasAttribute('data-nav-open') }));
+      ok('P', `${tag} Escape closes, focus back on the menu button`, !fo.open && fo.focus, JSON.stringify(fo));
+      ok('P', `${tag} no page errors, no horizontal overflow`, errors.length === 0 && a && a.overflowX <= 0, errors.join(' | ') + ' ' + a?.overflowX);
+      await ctx.close();
+    }
+    {
+      const { ctx, page } = await open(theme, 1440, 520, { collapsed: false });
+      await page.goto(base + '#/projects'); await page.waitForTimeout(1500);
+      const a = await page.evaluate(DRAWER_PROBE);
+      ok('P', `${theme} desktop rail 520: footer in view, covers no nav row`, a && a.footerBottom <= a.vh && a.covered.length === 0, JSON.stringify(a));
+      await page.evaluate(() => { const sc = document.querySelector('[data-rail-scroll]'); if (sc) sc.scrollTop = sc.scrollHeight; }); await page.waitForTimeout(150);
+      const b = await page.evaluate(DRAWER_PROBE);
+      ok('P', `${theme} desktop rail 520 scrolled to the end: nothing covered`, b && b.covered.length === 0, JSON.stringify(b));
+      await ctx.close();
+    }
+    for (const w of [1440, 1280, 1024, 760, 390]) {
+      const { ctx, page, errors } = await open(theme, w, w === 390 ? 844 : 900, { longNames: true });
+      await page.goto(base + '#/projects'); await page.waitForTimeout(1800);
+      const a = await page.evaluate(NAME_PROBE, LONG_NAMES);
+      const tag = `${theme} long names ${w}`;
+      ok('P', `${tag} both names shown in full (${a.layout})`, a.found >= 2 && a.cut.length === 0, JSON.stringify(a));
+      if (a.layout === 'table') ok('P', `${tag} table fits its box (${a.table} ≤ ${a.box}), no scroll hint`, a.table <= a.box && !a.hint, JSON.stringify(a));
+      ok('P', `${tag} no page errors, no horizontal overflow`, errors.length === 0 && a.overflowX <= 0, errors.join(' | ') + ' ' + a.overflowX);
+      await ctx.close();
+    }
+    for (const w of [1440, 390]) {
+      const h = w === 390 ? 844 : 900; const tag = `${theme} counts ${w}`;
+      const digits = (xs) => xs.filter((x) => /\d/.test(x));
+      let o = await open(theme, w, h, { hold: (u, m) => m === 'GET' && u.pathname === '/api/pentest/projects', delay: 4000 });
+      await o.page.goto(base + '#/projects'); await o.page.waitForTimeout(1300);
+      let a = await o.page.evaluate(COUNT_PROBE);
+      ok('P', `${tag} loading: no numbers on chips or options, 读取中…`, a.chips.length === 4 && digits(a.chips).length === 0 && digits(a.opts).length === 0 && a.state === 'loading' && /读取中/.test(a.stateText), JSON.stringify(a));
+      await o.ctx.close();
+      o = await open(theme, w, h, { status: (u, m) => (m === 'GET' && u.pathname === '/api/pentest/projects' ? 403 : null) });
+      await o.page.goto(base + '#/projects'); await o.page.waitForTimeout(1800);
+      a = await o.page.evaluate(COUNT_PROBE);
+      ok('P', `${tag} 403: no numbers, 无权限, permission state without retry`, digits(a.chips).length === 0 && digits(a.opts).length === 0 && a.state === 'denied' && a.stateText.includes('无权限') && a.permission && !a.retry, JSON.stringify(a));
+      await o.ctx.close();
+      o = await open(theme, w, h, { status: (u, m) => (m === 'GET' && u.pathname === '/api/pentest/projects' ? 500 : null) });
+      await o.page.goto(base + '#/projects'); await o.page.waitForTimeout(1800);
+      a = await o.page.evaluate(COUNT_PROBE);
+      ok('P', `${tag} other failure: no numbers, 未读取, retry kept`, digits(a.chips).length === 0 && digits(a.opts).length === 0 && a.state === 'unread' && a.stateText.includes('未读取') && a.retry, JSON.stringify(a));
+      await o.ctx.close();
+      o = await open(theme, w, h);
+      await o.page.goto(base + '#/projects'); await o.page.waitForTimeout(1800);
+      a = await o.page.evaluate(COUNT_PROBE);
+      ok('P', `${tag} read: real counts`, digits(a.chips).length === 4 && /^全部（\d+）$/.test(a.opts[0] || '') && !a.state, JSON.stringify(a));
+      await o.ctx.close();
+      o = await open(theme, w, h, { status: (u, m) => (m === 'GET' && u.pathname === '/api/pentest/sessions' ? 500 : null) });
+      await o.page.goto(base + '#/projects'); await o.page.waitForTimeout(1800);
+      a = await o.page.evaluate(COUNT_PROBE);
+      ok('P', `${tag} sessions unread: no 没有会话（N） / 未识别（N）, classes not counted`, !a.opts.some((x) => /^(没有会话|未识别)（\d/.test(x)) && /^全部（\d+）$/.test(a.opts[0] || '') && digits(a.chips.slice(1)).length === 0, JSON.stringify(a));
+      await o.ctx.close();
+    }
+    for (const [w, q] of [[1024, ''], [1024, '?scope=project'], [1024, '?scope=single'], [1440, ''], [1280, '']]) {
+      const { ctx, page, errors } = await open(theme, w);
+      await page.goto(base + '#/reports' + q); await page.waitForTimeout(1800);
+      const a = await page.evaluate(REPORT_PROBE);
+      const tag = `${theme} reports${q || ' 全部'} ${w}`;
+      ok('P', `${tag} table fits its box (${a?.table} ≤ ${a?.box})`, a && a.rows > 0 && a.table <= a.box, JSON.stringify(a));
+      ok('P', `${tag} every row action in view, type in every row, time on one line`, a && a.noAction === 0 && a.noType === 0 && a.wrapped === 0, JSON.stringify(a));
+      ok('P', `${tag} no page errors, no horizontal overflow`, errors.length === 0 && a && a.overflowX <= 0, errors.join(' | ') + ' ' + a?.overflowX);
+      await ctx.close();
+    }
+    {
+      const { ctx, page, errors } = await open(theme, 390, 844);
+      await page.goto(base + '#/reports'); await page.waitForTimeout(1800);
+      const a = await page.evaluate(() => ({ cards: document.querySelectorAll('main [data-report-item]').length, typed: document.querySelectorAll('main [data-report-item] [data-report-type]').length, overflowX: document.documentElement.scrollWidth - innerWidth }));
+      ok('P', `${theme} reports 390 cards keep the type, no horizontal overflow`, a.cards > 0 && a.typed === a.cards && a.overflowX <= 0 && errors.length === 0, JSON.stringify(a) + errors.join(' | '));
       await ctx.close();
     }
   }

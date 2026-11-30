@@ -77,6 +77,27 @@ export function DataTable<T>({ columns, rows, rowKey, label, density = 'compact'
     ro.observe(el);
     return () => ro.disconnect();
   }, [minTableWidth]);
+  // Fallback for a table still wider than its box: it scrolls inside its own box (never the page), with a hint and
+  // a fade on the edge that has more columns. Off (and no extra scroll container) whenever the table fits.
+  const tableRef = useRef<HTMLTableElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [spill, setSpill] = useState<{ on: boolean; end: boolean }>({ on: false, end: false });
+  useEffect(() => {
+    const box = boxRef.current, tbl = tableRef.current;
+    if (!box || !tbl || typeof ResizeObserver === 'undefined') return;
+    const apply = () => {
+      const sc = scrollRef.current;
+      const on = tbl.offsetWidth > box.clientWidth + 1;
+      const end = !!sc && sc.scrollLeft + sc.clientWidth >= sc.scrollWidth - 1;
+      setSpill((cur) => (cur.on === on && cur.end === end ? cur : { on, end }));
+    };
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(box); ro.observe(tbl);
+    const sc = scrollRef.current;
+    sc?.addEventListener('scroll', apply, { passive: true });
+    return () => { ro.disconnect(); sc?.removeEventListener('scroll', apply); };
+  });
   const narrow = viewportNarrow || boxNarrow;
   const compact = narrow || layout === 'cards';
   const selectable = !!(selected && onToggle);
@@ -131,42 +152,52 @@ export function DataTable<T>({ columns, rows, rowKey, label, density = 'compact'
 
   return (
     <div ref={boxRef} className={cx('min-w-0', className)} data-table-layout="table">
-      <table aria-label={label} className="w-full border-collapse text-data">
-        <thead className={cx(stickyHeader && 'sticky top-0 z-[1]')}>
-          <tr className="h-jz-table-head bg-jz-inset text-meta text-jz-ink-2">
-            {selectable && (
-              <th scope="col" className="w-9 pl-4 text-left">
-                <input type="checkbox" className="h-4 w-4 rounded-tag accent-jz-brand align-middle" checked={allSelected}
-                  ref={(el) => { if (el) el.indeterminate = !allSelected && someSelected; }}
-                  onChange={() => onToggleAll?.(keys, allSelected)} aria-label="选择本页全部" {...selectAttrs?.all} />
-              </th>
+      {spill.on && (
+        <div className="flex items-center justify-end gap-1 px-4 py-1 text-meta text-jz-muted" data-table-scroll-hint>
+          左右滑动查看更多列<ChevronRight size={14} aria-hidden />
+        </div>
+      )}
+      <div className="relative">
+        <div ref={scrollRef} className={cx(spill.on && 'overflow-x-auto')} data-table-scroll={spill.on ? 'on' : undefined}>
+          <table ref={tableRef} aria-label={label} className="w-full border-collapse text-data">
+            <thead className={cx(stickyHeader && 'sticky top-0 z-[1]')}>
+              <tr className="h-jz-table-head bg-jz-inset text-meta text-jz-ink-2">
+                {selectable && (
+                  <th scope="col" className="w-9 pl-4 text-left">
+                    <input type="checkbox" className="h-4 w-4 rounded-tag accent-jz-brand align-middle" checked={allSelected}
+                      ref={(el) => { if (el) el.indeterminate = !allSelected && someSelected; }}
+                      onChange={() => onToggleAll?.(keys, allSelected)} aria-label="选择本页全部" {...selectAttrs?.all} />
+                  </th>
+                )}
+                {columns.map((c) => <th key={c.key} scope="col" className={cx('px-3 first:pl-4 last:pr-4 font-semibold whitespace-nowrap', alignCls(c.align), c.width)}>{c.header}</th>)}
+              </tr>
+            </thead>
+            {!state && (
+              <tbody>
+                {rows.map((row, i) => {
+                  const k = keys[i];
+                  const on = selectable && selected!.has(k);
+                  return (
+                    <tr key={k} {...rowDataAttrs?.(row)} aria-selected={selectable ? on : undefined} tabIndex={onRowClick ? 0 : undefined}
+                      onClick={onRowClick ? () => onRowClick(row) : undefined} onKeyDown={activate(row)}
+                      className={cx(rowH, 'border-t border-jz-border text-jz-ink transition-colors duration-fast hover:bg-jz-hover', on && 'bg-jz-selected hover:bg-jz-selected', onRowClick && 'cursor-pointer', rowClassName?.(row))}>
+                      {selectable && (
+                        <td className="w-9 pl-4" onClick={(e) => e.stopPropagation()}>
+                          <input type="checkbox" className="h-4 w-4 rounded-tag accent-jz-brand align-middle" checked={on} onChange={() => onToggle!(k, row)} aria-label="选择此行" {...selectAttrs?.row?.(row)} />
+                        </td>
+                      )}
+                      {columns.map((c) => (
+                        <td key={c.key} {...(c.name ? { 'data-name': '' } : {})} className={cx('px-3 py-2 first:pl-4 last:pr-4 align-middle', alignCls(c.align), cellCls(c))}>{c.cell(row, i)}</td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
             )}
-            {columns.map((c) => <th key={c.key} scope="col" className={cx('px-3 first:pl-4 last:pr-4 font-semibold whitespace-nowrap', alignCls(c.align), c.width)}>{c.header}</th>)}
-          </tr>
-        </thead>
-        {!state && (
-          <tbody>
-            {rows.map((row, i) => {
-              const k = keys[i];
-              const on = selectable && selected!.has(k);
-              return (
-                <tr key={k} {...rowDataAttrs?.(row)} aria-selected={selectable ? on : undefined} tabIndex={onRowClick ? 0 : undefined}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined} onKeyDown={activate(row)}
-                  className={cx(rowH, 'border-t border-jz-border text-jz-ink transition-colors duration-fast hover:bg-jz-hover', on && 'bg-jz-selected hover:bg-jz-selected', onRowClick && 'cursor-pointer', rowClassName?.(row))}>
-                  {selectable && (
-                    <td className="w-9 pl-4" onClick={(e) => e.stopPropagation()}>
-                      <input type="checkbox" className="h-4 w-4 rounded-tag accent-jz-brand align-middle" checked={on} onChange={() => onToggle!(k, row)} aria-label="选择此行" {...selectAttrs?.row?.(row)} />
-                    </td>
-                  )}
-                  {columns.map((c) => (
-                    <td key={c.key} {...(c.name ? { 'data-name': '' } : {})} className={cx('px-3 py-2 first:pl-4 last:pr-4 align-middle', alignCls(c.align), cellCls(c))}>{c.cell(row, i)}</td>
-                  ))}
-                </tr>
-              );
-            })}
-          </tbody>
-        )}
-      </table>
+          </table>
+        </div>
+        {spill.on && !spill.end && <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-jz-surface" data-table-scroll-fade />}
+      </div>
       {state}
       {footer}
     </div>

@@ -217,6 +217,8 @@ body { font-family: var(--jz-font-body); font-size: var(--jz-text-body); line-he
 .jz-page-title { font-family: var(--jz-font-display); font-size: var(--jz-text-page); line-height: var(--jz-leading-page); font-weight: var(--jz-weight-strong); letter-spacing: var(--jz-tracking-page); }
 .jz-section { font-size: var(--jz-text-section); line-height: var(--jz-leading-section); font-weight: var(--jz-weight-strong); }
 .jz-name { font-size: var(--jz-text-name); line-height: var(--jz-leading-name); font-weight: var(--jz-weight-strong); color: rgb(var(--jz-ink)); }
+/* A full object name that wraps instead of truncating: breaks long unspaced names too, so it never widens its table. */
+.jz-wrap { overflow-wrap: anywhere; }
 .jz-metric { font-family: var(--jz-font-display); font-size: var(--jz-text-metric); line-height: var(--jz-leading-metric); font-weight: var(--jz-weight-strong); font-variant-numeric: tabular-nums; }
 .jz-tiny { font-size: var(--jz-text-tiny); line-height: var(--jz-leading-tiny); }
 .jz-meta { font-size: var(--jz-text-meta); line-height: var(--jz-leading-meta); color: rgb(var(--jz-muted)); }

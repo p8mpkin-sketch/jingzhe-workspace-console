@@ -50,22 +50,32 @@ export const ReportTable: React.FC<{
       ]} />
   );
   const cols: Column<ReportItem>[] = [
+    // /reports: the report type sits in the meta line under the name (no column of its own), so the table fits 1024.
+    // The one-track grid lets this column give up width first (name wraps, meta truncates) instead of widening the table.
     { key: 'name', header: '报告', card: 'title', cell: (it) => it.type === 'session' ? (
-      <span className="flex min-w-0 max-w-72 flex-col">
-        <span className="jz-name truncate" data-name title={it.entry.task.app_name || ''}>{it.entry.task.app_name || it.entry.task.package || `任务 #${it.entry.task.id}`}</span>
-        <span className="mt-0.5 truncate font-mono text-meta text-jz-muted" title={it.entry.task.package}>#{it.entry.task.id} · {it.entry.task.package || '未返回包名'}</span>
+      <span className="grid min-w-0 max-w-60 grid-cols-[minmax(0,1fr)]">
+        <span className="jz-name jz-wrap line-clamp-2" data-name title={it.entry.task.app_name || ''}>{it.entry.task.app_name || it.entry.task.package || `任务 #${it.entry.task.id}`}</span>
+        <span className="mt-0.5 truncate text-meta text-jz-muted" title={it.entry.task.package}>
+          {global && <><span className="text-jz-ink-2" data-report-type={it.type}>{SCOPE_LABEL[it.type]}</span> · </>}
+          <span className="font-mono">#{it.entry.task.id} · {it.entry.task.package || '未返回包名'}</span>
+        </span>
       </span>
     ) : (
-      <span className="flex min-w-0 max-w-72 flex-col">
+      <span className="grid min-w-0 max-w-60 grid-cols-[minmax(0,1fr)]">
         <span className="jz-name" data-name>{projectReportName(it.report)}</span>
-        {global && <Link to={`/projects/${it.report.pid}`} className="mt-0.5 truncate rounded-control text-meta text-jz-ink-2 underline-offset-2 hover:underline" title={it.report.projectName} data-report-project={it.report.pid}>{it.report.projectName}</Link>}
+        {global && (
+          <span className="mt-0.5 flex min-w-0 items-baseline gap-1 text-meta text-jz-muted">
+            <span className="flex-none text-jz-ink-2" data-report-type={it.type}>{SCOPE_LABEL[it.type]}</span>
+            <span aria-hidden className="flex-none">·</span>
+            <Link to={`/projects/${it.report.pid}`} className="min-w-0 truncate rounded-control text-jz-ink-2 underline-offset-2 hover:underline" title={it.report.projectName} data-report-project={it.report.pid}>{it.report.projectName}</Link>
+          </span>
+        )}
       </span>
     ) },
-    ...(global ? [{ key: 'type', header: '类型', cell: (it: ReportItem) => <span className="text-jz-ink-2" data-report-type={it.type}>{SCOPE_LABEL[it.type]}</span> } as Column<ReportItem>] : []),
-    { key: 'template', header: '模板', cell: (it) => (it.type === 'session' ? <span className="text-jz-muted">—</span> : templateText(it.report.template)) },
+    { key: 'template', header: '模板', cell: (it) => (it.type === 'session' ? <span className="text-jz-muted">—</span> : <span className="whitespace-nowrap">{templateText(it.report.template)}</span>) },
     { key: 'pages', header: '页数', align: 'right', width: 'w-20', cell: (it) => (it.type === 'session' ? <span className="text-jz-muted">—</span> : it.report.pages ?? '—') },
     { key: 'status', header: '状态', cell: (it) => (it.type === 'session' ? <SessionState item={it} /> : <StatusBadge tone={tone(it.report.status)}>{reportStatus(it.report.status)}</StatusBadge>) },
-    ...(global ? [{ key: 'when', header: '时间', mono: true, cell: (it: ReportItem) => fmtWhen(it.when) } as Column<ReportItem>] : []),
+    ...(global ? [{ key: 'when', header: '时间', mono: true, cell: (it: ReportItem) => <span className="whitespace-nowrap">{fmtWhen(it.when)}</span> } as Column<ReportItem>] : []),
     { key: 'actions', header: <span className="sr-only">{global ? '操作' : '下载'}</span>, label: global ? '操作' : '下载', align: 'right', card: 'action', cell: (it) => (it.type === 'session' ? (
       <span className="inline-flex whitespace-nowrap">
         <RowActions label={`任务 #${it.entry.task.id} 的更多操作`}

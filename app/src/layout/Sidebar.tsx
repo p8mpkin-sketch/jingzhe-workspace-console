@@ -51,9 +51,10 @@ export const Sidebar: React.FC<{ mobileOpen?: boolean; onMobileClose?: () => voi
     <nav ref={mobile ? drawerRef : undefined} tabIndex={mobile ? -1 : undefined} aria-label="主导航"
       data-nav-rail={collapsed ? 'collapsed' : 'full'}
       onMouseDown={mobile ? (e) => e.stopPropagation() : undefined}
-      className={cx('relative z-30 flex h-full flex-none flex-col border-r border-jz-border bg-jz-rail outline-none',
+      className={cx('relative z-30 flex flex-none flex-col border-r border-jz-border bg-jz-rail outline-none',
         'transition-[width] duration-base ease-jz',
-        mobile ? 'w-jz-sidebar max-w-[86vw] shadow-dialog' : collapsed ? 'w-jz-sidebar-collapsed' : 'w-jz-sidebar')}>
+        // The phone drawer is as tall as its content and capped at the window; the desktop rail is a full-height column.
+        mobile ? 'h-auto max-h-full w-jz-sidebar max-w-[86vw] self-start border-b shadow-dialog' : collapsed ? 'h-full w-jz-sidebar-collapsed' : 'h-full w-jz-sidebar')}>
 
       <div className={cx('flex h-jz-sidebar-brand flex-none items-center gap-3 border-b border-jz-border', collapsed ? 'justify-center px-2' : 'px-4')} data-rail-brand>
         <img src="/v2/brand/icon.svg" alt="" className="h-7 w-7 flex-none rounded-tag" />
@@ -73,9 +74,10 @@ export const Sidebar: React.FC<{ mobileOpen?: boolean; onMobileClose?: () => voi
         </button>
       </div>
 
-      {/* Groups and the footer scroll together: the footer follows the last group and sticks to the bottom only when
-          the rail is too short for everything. */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden" data-rail-scroll>
+      {/* Three parts: brand and action (fixed), the groups (shrink and scroll when the window is short, never grow), the
+          footer (outside the scroll, right after the groups). Nothing is drawn below the content, and the footer never
+          covers a group row. */}
+      <div className="flex min-h-0 flex-initial flex-col overflow-y-auto overflow-x-hidden" data-rail-scroll>
         {NAV_GROUPS.map((g, gi) => (
           <div key={g.key} role="group" aria-labelledby={collapsed ? undefined : `rail-group-${g.key}`} aria-label={collapsed ? g.label : undefined}
             className={cx('px-3', gi === 0 ? 'pt-3' : 'pt-4')} data-rail-group={g.key}>
@@ -101,20 +103,20 @@ export const Sidebar: React.FC<{ mobileOpen?: boolean; onMobileClose?: () => voi
             </ul>
           </div>
         ))}
+      </div>
 
-        <div className={cx('sticky bottom-0 mt-4 flex-none space-y-0.5 border-t border-jz-border bg-jz-rail pb-2 pt-2', collapsed ? 'px-3' : 'px-3')} data-rail-footer>
-          <QueueDeviceEntry collapsed={collapsed} />
-          {!mobile && (
-            <button type="button" onClick={toggle} data-nav-collapse={collapsed ? 'expand' : 'collapse'}
-              aria-label={collapsed ? '展开导航' : '收起导航'} title={collapsed ? '展开导航' : '收起导航'}
-              className={cx('flex h-jz-nav-action w-full items-center gap-3 rounded-control text-label text-jz-ink-2 transition-colors duration-fast hover:bg-jz-hover hover:text-jz-ink',
-                collapsed ? 'justify-center px-0' : 'px-3')}>
-              {collapsed ? <ChevronsRight size={20} aria-hidden /> : <ChevronsLeft size={20} aria-hidden />}
-              {!collapsed && <span>收起导航</span>}
-            </button>
-          )}
-          {mobile && <div className="truncate px-3 pt-1 font-mono text-meta text-jz-muted" data-app-version title="版本">{__APP_VERSION__}</div>}
-        </div>
+      <div className="mt-4 flex-none space-y-0.5 border-t border-jz-border bg-jz-rail px-3 pb-2 pt-2" data-rail-footer>
+        <QueueDeviceEntry collapsed={collapsed} />
+        {!mobile && (
+          <button type="button" onClick={toggle} data-nav-collapse={collapsed ? 'expand' : 'collapse'}
+            aria-label={collapsed ? '展开导航' : '收起导航'} title={collapsed ? '展开导航' : '收起导航'}
+            className={cx('flex h-jz-nav-action w-full items-center gap-3 rounded-control text-label text-jz-ink-2 transition-colors duration-fast hover:bg-jz-hover hover:text-jz-ink',
+              collapsed ? 'justify-center px-0' : 'px-3')}>
+            {collapsed ? <ChevronsRight size={20} aria-hidden /> : <ChevronsLeft size={20} aria-hidden />}
+            {!collapsed && <span>收起导航</span>}
+          </button>
+        )}
+        {mobile && <div className="truncate px-3 pt-1 font-mono text-meta text-jz-muted" data-app-version title="版本">{__APP_VERSION__}</div>}
       </div>
     </nav>
   );

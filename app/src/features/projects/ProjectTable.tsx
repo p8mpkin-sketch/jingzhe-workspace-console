@@ -128,11 +128,13 @@ export const ProjectTable: React.FC<{
 }> = ({ rows, view, leadId, onOpenSession, onReport, onNewSession }) => {
   const columns: Column<ProjectRow>[] = [
     { key: 'name', header: '项目', card: 'title', cell: (r) => (
-      <div className="min-w-0">
-        <div className="flex min-w-0 items-center gap-2">
-          <Link to={PATHS.project(r.p.id)} className="jz-name min-w-0 truncate underline-offset-2 hover:underline" data-name title={r.p.name}
+      // The full name always shows: it wraps (two lines for a long name, more only for an extreme one) inside a capped
+      // column, so it never widens the table; the meta line below stays one truncated line.
+      <div className="grid min-w-0 max-w-[26rem] grid-cols-[minmax(0,1fr)]">
+        <div className="flex min-w-0 items-start gap-2">
+          <Link to={PATHS.project(r.p.id)} className="jz-name jz-wrap min-w-0 underline-offset-2 hover:underline" data-name title={r.p.name}
             data-project-open={r.p.id} {...(r.p.id === leadId ? { 'data-company-primary-open': '' } : {})}>{r.p.name}</Link>
-          <Tag className="flex-none">{SCOPE_LABEL[r.scope]}</Tag>
+          <Tag className="mt-0.5 flex-none">{SCOPE_LABEL[r.scope]}</Tag>
         </div>
         <div className="mt-1 truncate text-meta font-normal text-jz-muted">
           <span className="font-mono">#{r.p.id}</span>

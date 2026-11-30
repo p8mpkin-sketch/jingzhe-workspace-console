@@ -313,7 +313,9 @@ await group('F', async () => {
   ok('F3 项目报告 count equals project + portfolio reports of every project', (await cnt('project')) === String(N_PROJECT), await cnt('project'));
   ok('F4 单应用报告 count equals app reports', (await cnt('app')) === String(N_APP), await cnt('app'));
   ok('F5 全部 is the sum', (await cnt('all')) === String(DONE_AUDIT.length + N_PROJECT + N_APP), await cnt('all'));
-  ok('F6 全部 shows 12 rows on its first page, newest first', (await items(page)).length === 12 && (await page.$$eval('[data-report-item] td:nth-child(6)', (els) => els.map((e) => e.textContent))).every((v, i, a) => i === 0 || a[i - 1] >= v));
+  // The time column is found by its header (the report type moved into the name's meta line in the visual polish).
+  const f6 = await page.$$eval('[data-report-table] table', ([t]) => { const i = [...t.querySelectorAll('thead th')].findIndex((th) => th.textContent.trim() === '时间'); return i < 0 ? [] : [...t.querySelectorAll('[data-report-item]')].map((tr) => tr.children[i]?.textContent ?? ''); });
+  ok('F6 全部 shows 12 rows on its first page, newest first', (await items(page)).length === 12 && f6.length === 12 && f6.every((v, i, a) => v && (i === 0 || a[i - 1] >= v)), f6.join(' | '));
   ok('F7 全部 says how many projects were read', (await text(page, '[data-project-progress]')).includes(`${PROJ.length}/${PROJ.length} 个项目已读取`), await text(page, '[data-project-progress]'));
   ok('F8 each project was read once, four at most at a time', PROJ.every((p) => state.reqs.filter((r) => r === `GET /api/pentest/projects/${p.id}/reports`).length === 1));
   await page.click('[data-hub-page-next]'); await page.waitForTimeout(200);

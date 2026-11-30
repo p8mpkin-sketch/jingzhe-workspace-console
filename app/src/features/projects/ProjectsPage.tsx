@@ -3,19 +3,20 @@
 import { deviceCountText, deviceReadState } from '@/layout/useDevicePoll';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AppWindow, ArrowRight, Boxes, Download, FileJson, FileSpreadsheet, FileText, FileUp, FolderKanban, LayoutGrid, Plus, RefreshCw, SearchX, ShieldAlert, Smartphone, Table2, Waypoints } from 'lucide-react';
+import { AppWindow, ArrowRight, Boxes, Download, FileJson, FileSpreadsheet, FileText, FileUp, FolderKanban, LayoutGrid, Lock, Plus, RefreshCw, SearchX, ShieldAlert, Smartphone, Table2, Waypoints } from 'lucide-react';
 import { api } from '@/services/api';
 import { listProjects } from '@/services/pentestService';
 import { usePentest } from '@/stores/pentest';
 import {
   AsyncBoundary, Button, DataToolbar, EmptyState, FilterBar, FilterChips, MenuItem, Page, PageHeader, Popover, Readout, SearchField, SegmentedControl, Select,
-  StaleNotice, StatusBadge, Tabs, UniversalImportModal, cx, exportDataFile, stateOf, toast, useViewPreference,
+  StaleNotice, StatusBadge, StatusGlyph, Tabs, UniversalImportModal, cx, exportDataFile, stateOf, toast, useViewPreference,
 } from '@/components/ui';
 import type { ExportFormat, UniversalImportResult } from '@/components/ui';
 import { PATHS, moduleLabel } from '@/layout/navigation';
 import { NewProjectWizard } from '@/features/pentest/NewProjectWizard';
 import { ProjectCreateDialog } from './ProjectCreateDialog';
 import { ProjectTable } from './ProjectTable';
+import { isDenied } from '@/features/dashboard/readout';
 import {
   ACTIVE_STATES, SCOPES, SCOPE_LABEL, buildRows, fmtTime, isLive, isPacked, packerLabel, packerText, pickPrimary, progOf,
 } from './projectModel';
@@ -49,6 +50,9 @@ export const ProjectsPage: React.FC = () => {
   const [projects, setProjects] = useState<ProjectEntity[] | null>(null);
   const [sessions, setSessions] = useState<FlatSession[] | null>(null);
   const [sev, setSev] = useState<SevSummary | null>(null);
+  // Display only: the last sessions read failed, so the per-session classes (packer, state, risk) are not known.
+  const [sessUnread, setSessUnread] = useState(false);
+  const sessRead = useRef(false);
   const [apTruth, setApTruth] = useState<Record<number, ApTruth | undefined>>({});
   const [loadErr, setLoadErr] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -74,7 +78,7 @@ export const ProjectsPage: React.FC = () => {
   const load = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     // Sessions and open-finding counts enrich the rows; when either fails the list still renders without them.
-    api<FlatSession[]>('/api/pentest/sessions?limit=500').then((d) => setSessions(d || [])).catch(() => setSessions((cur) => cur ?? []));
+    api<FlatSession[]>('/api/pentest/sessions?limit=500').then((d) => { sessRead.current = true; setSessions(d || []); setSessUnread(false); }).catch(() => { setSessions((cur) => cur ?? []); setSessUnread(!sessRead.current); });
     api<SevSummary>('/api/pentest/vulns/severity-summary').then(setSev).catch(() => setSev((cur) => cur));
     try {
       setProjects((await listProjects()) as ProjectEntity[]);
@@ -218,6 +222,12 @@ export const ProjectsPage: React.FC = () => {
   const dash = !!loadErr && !loaded;
   const filtering = !!q.trim() || !!packerF || !!statusF || riskF !== 'all';
   const resetFilters = () => { setQ(''); setPackerF(''); setStatusF(''); setRiskF('all'); };
+  // Filter counts: none until the list is read (never 0 for an unread list); 403 reads 无权限, any other first-read
+  // failure 未读取. After a read the real counts show; a later failed refresh keeps the last ones.
+  const denied = !loaded && isDenied(loadErr);
+  const countState: 'read' | 'loading' | 'denied' | 'unread' = ready ? 'read' : !loadErr ? 'loading' : denied ? 'denied' : 'unread';
+  const classCount = (n: number) => (countState === 'read' && !sessUnread ? n : null);
+  const optCount = (n: number) => (countState !== 'read' ? '' : sessUnread ? '（未读取）' : `（${n}）`);
   const num = (v: React.ReactNode, probe?: string) => <span data-probe={probe}>{!ready ? (dash ? '—' : '…') : v}</span>;
   const none = loaded && !loadErr && (projects?.length ?? 0) === 0;
 
@@ -260,24 +270,27 @@ export const ProjectsPage: React.FC = () => {
           filters={[
             { key: 'risk', label: '风险发现', dataAttrs: { 'data-toolbar-filters': '' }, active: riskF !== 'all' && RISKS.find((f) => f.key === riskF)?.label, onClear: () => setRiskF('all'),
               control: <FilterChips label="按风险发现筛选" value={riskF} onChange={setRiskF}
-                items={RISKS.map((f) => ({ key: f.key, label: f.label, title: f.title, count: riskCounts[f.key], dataAttrs: { 'data-toolbar-filter': f.key } }))} /> },
+                items={RISKS.map((f) => ({ key: f.key, label: f.label, title: f.title, count: f.key === 'all' ? (countState === 'read' ? riskCounts.all : null) : classCount(riskCounts[f.key]), dataAttrs: { 'data-toolbar-filter': f.key } }))} /> },
             { key: 'packer', label: '加固', className: 'w-40', active: !!packerF && packerText(packerF), onClear: () => setPackerF(''),
               control: (
                 <Select aria-label="按加固类型筛选" value={packerF} onChange={(e) => setPackerF(e.target.value)} data-packer-select>
-                  <option value="">全部（{scoped.length}）</option>
-                  {packerOptions.map(([k, n]) => <option key={k} value={k} title={`最近会话的加固类型：${k}`} data-probe={`packer-chip-${k}`}>{packerText(k)}（{n}）</option>)}
+                  <option value="">全部{countState === 'read' ? `（${scoped.length}）` : ''}</option>
+                  {packerOptions.filter(([k]) => !sessUnread || k === packerF).map(([k, n]) => <option key={k} value={k} title={`最近会话的加固类型：${k}`} data-probe={`packer-chip-${k}`}>{packerText(k)}{optCount(n)}</option>)}
                 </Select>
               ) },
             { key: 'status', label: '状态', className: 'w-40', active: !!statusF && (statusF === 'unknown' ? '没有会话' : stateOf(statusF).label), onClear: () => setStatusF(''),
               control: (
                 <Select aria-label="按会话状态筛选" value={statusF} onChange={(e) => setStatusF(e.target.value)} data-status-select>
-                  <option value="">全部（{scoped.length}）</option>
-                  {statusOptions.map(([k, n]) => <option key={k} value={k} title={`最近会话的状态：${k}`} data-probe={`status-chip-${k}`}>{k === 'unknown' ? '没有会话' : stateOf(k).label}（{n}）</option>)}
+                  <option value="">全部{countState === 'read' ? `（${scoped.length}）` : ''}</option>
+                  {statusOptions.filter(([k]) => !sessUnread || k === statusF).map(([k, n]) => <option key={k} value={k} title={`最近会话的状态：${k}`} data-probe={`status-chip-${k}`}>{k === 'unknown' ? '没有会话' : stateOf(k).label}{optCount(n)}</option>)}
                 </Select>
               ) },
           ]}
           onClearAll={resetFilters}
-          result={ready ? <><span className="font-mono tnum font-semibold text-jz-ink">{total}</span> 个项目</> : undefined}
+          result={countState === 'read' ? <><span className="font-mono tnum font-semibold text-jz-ink">{total}</span> 个项目</>
+            : countState === 'loading' ? <span data-project-count-state="loading">读取中…</span>
+            : countState === 'denied' ? <span className="inline-flex items-center gap-1 text-jz-ink-2" data-project-count-state="denied"><Lock size={14} aria-hidden />无权限</span>
+            : <span className="inline-flex items-center gap-1 text-jz-ink-2" data-project-count-state="unread"><StatusGlyph kind="failed" />未读取</span>}
           trailing={(
             <>
               <div className="w-32 flex-none">

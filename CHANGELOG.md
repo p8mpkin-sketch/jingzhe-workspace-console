@@ -7,6 +7,27 @@ endpoint is added. Every result below was measured on fixtures (`app/scripts/fix
 preview build in a cloud container. Nothing has been deployed: the canary on port 8108 and production on port 8099
 are untouched.
 
+### V3 visual polish (on the visual-system rework)
+
+Presentation only, from `234ed35`; plan https://claude.ai/artifact/B4AQUNsnjVTAzsq5toM8ZF, confirmed by cz on
+2026-11-30. Full report (Chinese): `docs/v3-acceptance.md` §14.
+
+- **Rail.** Three parts (brand and action, groups, footer). The groups shrink and scroll, never grow; the footer sits
+  outside the scroll. The phone drawer is as tall as its content (no empty panel below the footer, which was 201 px
+  at 390×844) and capped at the window. In a 520 px window the footer no longer covers the last two nav rows.
+- **Project names.** Wrap in full (`.jz-wrap` in `design/tokens.css`) inside a 26rem column, instead of truncating.
+  A long name no longer widens the table (1440: 1248 → 1142 in a 1192 box). Cards show the whole name.
+- **Project filter counts.** No numbers before the list is read: 读取中… while loading, 无权限 on 403 (permission
+  state, no retry), 未读取 on another failure. When the sessions read failed, no 没有会话 / 未识别 (N).
+- **Reports table.** The type moves into the meta line under the name. The name column is capped at `max-w-60`;
+  template and time do not wrap. At 1024 the table is 742 in a 742 box (was 853) and rows are 64 again. `DataTable`
+  falls back to in-table scrolling with a hint and an edge fade, never page scrolling.
+- **Checks.** `check-visual.mjs` group P (120): 120 / 120 here, 72 / 120 on `234ed35`. `capture-visual.mjs --polish`.
+  One read in `check-dashboard-reports.mjs` F6 now finds the time column by its header. Regression unchanged in
+  number; check-v3 2,032 / 2,032 + 14 N/A.
+- **Size.** First-load JS 319,501 → 319,530 B (+2.99 % against `8472c39`), CSS 90,902 → 91,431 B.
+- **Screenshots.** `docs/screenshots/v3/visual-polish/` (before / after 44 each).
+
 ### V3 visual-system rework (on Phase 10)
 
 Presentation only, from `8472c39`: no route, endpoint, field, permission, storage key, filter field, URL parameter,
