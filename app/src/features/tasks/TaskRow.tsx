@@ -19,7 +19,7 @@ export const CopyText: React.FC<{ text: string; label: string; className?: strin
   };
   return (
     <button type="button" onClick={copy} aria-label={label} title={label} data-copied={done || undefined} {...rest}
-      className={cx('inline-flex h-7 flex-none items-center gap-1 rounded-control px-1.5 text-meta text-jz-ink-2 hover:bg-jz-surface-2 hover:text-jz-ink max-[760px]:h-jz-touch max-[760px]:px-2.5', className)}>
+      className={cx('inline-flex h-jz-control-sm flex-none items-center gap-1 rounded-control px-1.5 text-label text-jz-ink-2 hover:bg-jz-surface-2 hover:text-jz-ink max-[760px]:h-jz-touch max-[760px]:px-2.5', className)}>
       {done === 'ok' ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
       <span aria-live="polite">{done === 'ok' ? '已复制' : done === 'no' ? '复制失败' : '复制'}</span>
     </button>
@@ -31,7 +31,7 @@ const packerWord = (p?: string | null) => (!p ? '' : p === 'none' ? '无加固' 
 /** First line: the application; second line: id, type, package and packer as plain text. */
 export const TaskIdentity: React.FC<{ t: TaskItem }> = ({ t }) => (
   <span className="flex min-w-0 flex-col">
-    <span className="truncate text-label font-semibold text-jz-ink" title={t.app_name || t.package || ''}>{t.app_name || t.package || '—'}</span>
+    <span className="jz-name truncate" data-name title={t.app_name || t.package || ''}>{t.app_name || t.package || '—'}</span>
     <span className="mt-0.5 flex min-w-0 flex-wrap items-baseline gap-x-2 text-meta text-jz-muted">
       <span className="flex-none font-mono tnum text-jz-ink-2" data-task-id>#{t.id}</span>
       <span className="flex-none" data-task-kind={kindOf(t)}>{kindWord(t)}</span>
@@ -72,8 +72,8 @@ export const TaskSubline: React.FC<{ t: TaskItem }> = ({ t }) => {
     const reason = failureReason(t);
     return (
       <div className="flex min-w-0 items-start gap-2" data-task-reason={t.id} data-has-reason={reason ? '1' : '0'}>
-        <span className="mt-0.5 flex-none text-meta font-medium text-jz-ink-2">失败原因</span>
-        <p className="min-w-0 flex-1 cursor-text select-text whitespace-pre-wrap break-words font-mono text-meta text-jz-ink [overflow-wrap:anywhere]" data-task-reason-text>{reason || NO_REASON}</p>
+        <span className="mt-0.5 flex-none text-label font-medium text-jz-ink-2">失败原因</span>
+        <p className="min-w-0 flex-1 cursor-text select-text whitespace-pre-wrap break-words font-mono text-mono text-jz-ink [overflow-wrap:anywhere]" data-task-reason-text>{reason || NO_REASON}</p>
         {reason && <CopyText text={reason} label={`复制任务 #${t.id} 的失败原因`} data-task-reason-copy={t.id} />}
       </div>
     );
@@ -127,7 +127,7 @@ export const TaskCounts: React.FC<{ t: TaskItem; counts: CountsState }> = ({ t, 
   }
   if (!(c.total > 0)) return <span data-vuln-counts data-counts-state="ok" className="text-meta text-jz-muted" title="评估和渗透两边都没有发现记录">没有发现</span>;
   return (
-    <span data-vuln-counts data-counts-state="ok" className="inline-grid grid-cols-4 gap-x-1 font-mono text-meta tnum"
+    <span data-vuln-counts data-counts-state="ok" className="inline-grid grid-cols-4 gap-x-1.5 font-mono text-data tnum"
       title={`来源:${(c.sources || []).join(' + ') || '无'}。渗透部分只计待确认和已确认。`
         + (c.contract ? `\n原始命中 ${c.contract.raw ?? '—'},去重后 ${c.contract.kept ?? '—'},已确认 ${c.contract.confirmed ?? '—'},候选 ${c.contract.candidate ?? '—'},已排除 ${c.contract.suppressed ?? '—'},写入报告 ${c.contract.report_total ?? '—'}(模型复核 ${c.contract.reviewed ?? '—'})` : '')}>
       {SEV.map(([k, short, name]) => (

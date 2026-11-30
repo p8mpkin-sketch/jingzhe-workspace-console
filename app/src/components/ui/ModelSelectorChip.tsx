@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Zap } from 'lucide-react';
 
 /**
  * R104-1 ③: 模型路由胶囊下拉(纯前端组件)。
@@ -91,7 +91,7 @@ export const ModelSelectorChip: React.FC<{
         <VendorBadge vendor={current?.vendor} label={current?.label} />
         <span className="truncate max-w-[180px]">{current?.label ?? placeholder}</span>
         {current?.lowLatency && (
-          <span data-low-latency-dot title="低延迟" className="w-1.5 h-1.5 rounded-pill bg-jz-teal flex-none" />
+          <Zap data-low-latency-dot size={14} aria-label="低延迟" role="img" className="flex-none text-jz-teal"><title>低延迟</title></Zap>
         )}
         <ChevronDown size={11} className={`flex-none transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -118,7 +118,7 @@ export const ModelSelectorChip: React.FC<{
  >
               <VendorBadge vendor={o.vendor} label={o.label} />
               <span className="truncate flex-1" title={o.vendor ? `${o.vendor} · ${o.label}` : o.label}>{o.label}</span>
-              {o.lowLatency && <span title="低延迟" className="w-1.5 h-1.5 rounded-pill bg-jz-teal flex-none" />}
+              {o.lowLatency && <span className="inline-flex flex-none items-center gap-0.5 text-meta text-jz-teal"><Zap size={12} aria-hidden />低延迟</span>}
             </button>
           ))}
         </div>

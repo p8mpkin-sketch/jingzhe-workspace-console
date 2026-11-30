@@ -6,8 +6,9 @@ import {
   Package, RefreshCw, Activity, Wrench, Download, Check, FileUp, FileDown,
 } from 'lucide-react';
 import {
-  Button, IconButton, Badge, StatusBadge, Tag, Panel, Input, Textarea, Checkbox, Radio, SearchField, InlineAlert, EmptyState, ErrorState, PermissionState, cx,
+  Button, IconButton, Badge, StatusBadge, Tag, Panel, Input, Textarea, Checkbox, Radio, SearchField, InlineAlert, EmptyState, ErrorState, PermissionState, SkeletonLoader, StatusGlyph, cx,
 } from '@/components/ui';
+import type { GlyphKind } from '@/components/ui';
 
 export type Channel = 'upload' | 'path' | 'search' | 'batch';
 export type BatchItem = { name: string; size: number; status: 'uploading' | 'done' | 'failed'; apkPath?: string; err?: string };
@@ -29,7 +30,7 @@ const choice = (on: boolean) => cx(
 const SubHead: React.FC<{ title: string; hint?: React.ReactNode; aside?: React.ReactNode }> = ({ title, hint, aside }) => (
   <div>
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h4 className="text-label font-semibold text-jz-ink">{title}</h4>
+      <h4 className="text-body font-semibold text-jz-ink">{title}</h4>
       {aside}
     </div>
     {hint && <p className="mt-0.5 text-meta text-jz-muted">{hint}</p>}
@@ -163,7 +164,7 @@ export const AssetSection: React.FC<{
                 <div className="flex flex-wrap items-center gap-1.5" data-src-filter>
                   {(['all', ...srcs] as string[]).map((s) => (
                     <button key={s} type="button" onClick={() => p.setSrcFilter(s)} data-src-chip={s} data-active={p.srcFilter === s ? '1' : ''} aria-pressed={p.srcFilter === s}
-                      className={cx('h-8 rounded-pill border px-3 text-meta transition-colors duration-hover', p.srcFilter === s ? 'border-jz-brand bg-jz-brand-soft font-medium text-jz-brand' : 'border-jz-border text-jz-ink-2 hover:bg-jz-surface-2')}>
+                      className={cx('h-jz-control rounded-control border px-2.5 text-label transition-colors duration-fast max-[760px]:h-jz-touch', p.srcFilter === s ? 'border-jz-brand bg-jz-brand-soft font-semibold text-jz-ink' : 'border-jz-border-strong/60 bg-jz-raised text-jz-ink-2 hover:border-jz-border-strong hover:text-jz-ink')}>
                       {s === 'all' ? `全部 ${p.results.length}` : `${SRC_LABELS[s] || s} ${p.results.filter((r: any) => r?.source === s).length}`}
                     </button>
                   ))}
@@ -400,11 +401,11 @@ export const ScopeModeSection: React.FC<{
 // ─── 3 Device ───
 
 const WRAP_CHECK: Record<string, string> = { zygisk_off: 'Zygisk 关闭', debuggable: 'debuggable', permissive: 'SELinux', libzzp: 'libzzp' };
-const Dot: React.FC<{ cls: string }> = ({ cls }) => <span aria-hidden className={cx('h-1.5 w-1.5 flex-none rounded-pill', cls)} />;
+const Dot: React.FC<{ kind: GlyphKind }> = ({ kind }) => <StatusGlyph kind={kind} />;
 
 export const DeviceSection: React.FC<{
   devices: any[]; device: string; setDevice: (s: string) => void;
-  devErr: string; devStale?: boolean; staticOnly: boolean;
+  devErr: string; devStale?: boolean; devLoading?: boolean; devSlow?: boolean; staticOnly: boolean;
   devBusy: boolean; onRefresh: () => void; onFridaCheck: () => void;
   wrapFixMsg?: string; onFixWrap?: () => void;
 }> = (p) => (
@@ -423,7 +424,12 @@ export const DeviceSection: React.FC<{
         <InlineAlert tone="attention" data-dynamic-device-hint>当前模式包含动态阶段,建议选择一台在线设备。不选时只执行静态部分。</InlineAlert>
       )}
 
-      {p.devErr ? (
+      {p.devLoading && !p.devErr ? (
+        <div data-devices-loading className="space-y-2">
+          <SkeletonLoader variant="card" rows={2} />
+          {p.devSlow && <p role="status" data-slow className="text-label text-jz-ink-2">正在读取：设备列表（接口超过 2 秒没有响应），读到后会自动显示。静态评估不需要设备，可以先填写其他部分。</p>}
+        </div>
+      ) : p.devErr ? (
         <div data-devices-error className="rounded-card border border-jz-border">
           {p.devErr === '403'
             ? <PermissionState compact title="无权限" message="当前账号不能读取设备列表(接口返回 403)。静态评估可以直接进行;需要使用设备时,请联系管理员开通权限。" />
@@ -439,13 +445,13 @@ export const DeviceSection: React.FC<{
         <div className="grid grid-cols-1 gap-2 desktop:grid-cols-2" data-device-rail>
           {p.devices.map((d: any) => {
             const on = p.device === d.serial;
-            const health = d.health?.level === 'red' ? ['差', 'bg-jz-red'] : d.health?.level === 'yellow' ? ['波动', 'bg-jz-amber'] : ['正常', 'bg-jz-teal'];
+            const health: [string, GlyphKind] = d.health?.level === 'red' ? ['差', 'failed'] : d.health?.level === 'yellow' ? ['波动', 'attention'] : ['正常', 'done'];
             return (
               <button key={d.serial} type="button" aria-pressed={on} onClick={() => p.setDevice(on ? '' : d.serial)} data-device-card={d.serial}
                 className={cx(choice(on), 'space-y-1.5 px-3.5 py-3')}>
                 <span className="flex flex-wrap items-center gap-2">
-                  <Smartphone size={15} aria-hidden className={cx('flex-none', on ? 'text-jz-brand' : 'text-jz-muted')} />
-                  <span className="break-all text-label font-semibold text-jz-ink">{d.model || d.serial}</span>
+                  <Smartphone size={20} aria-hidden className={cx('flex-none', on ? 'text-jz-brand' : 'text-jz-muted')} />
+                  <span className="jz-name break-all" data-name>{d.model || d.serial}</span>
                   {d.root ? <Badge level="medium">Root</Badge> : <Badge level="info">未 Root</Badge>}
                   {d.is_auto_pick && <Tag title="不指定设备时,动态脱壳会自动选择这台(优先有 Root 的设备)">自动选择</Tag>}
                 </span>
@@ -456,10 +462,10 @@ export const DeviceSection: React.FC<{
                   <span>{d.abi || '—'}</span>
                 </span>
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-meta text-jz-ink-2" data-dev-wrap>
-                  <span className="inline-flex items-center gap-1.5"><Dot cls={d.frida ? 'bg-jz-teal' : 'bg-jz-border-strong'} />Frida {d.frida ? '就绪' : '未安装'}</span>
+                  <span className="inline-flex items-center gap-1.5"><Dot kind={d.frida ? 'done' : 'neutral'} />Frida {d.frida ? '就绪' : '未安装'}</span>
                   <span className="inline-flex items-center gap-1.5"
                     title={`脱壳通道前置条件(只读探测): ${Object.entries(d.wrap_ready?.checks || {}).map(([k, v]) => `${k}=${v ? '是' : '否'}`).join(' ') || '探测不可用'}`}>
-                    <Dot cls={d.wrap_ready?.ok ? 'bg-jz-teal' : 'bg-jz-amber'} />脱壳通道{d.wrap_ready?.ok ? '就绪' : '未就绪'}
+                    <Dot kind={d.wrap_ready?.ok ? 'done' : 'attention'} />脱壳通道{d.wrap_ready?.ok ? '就绪' : '未就绪'}
                   </span>
                   {d.wrap_ready?.checks && (
                     <span data-wrap-checks className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono">
@@ -471,7 +477,7 @@ export const DeviceSection: React.FC<{
                 </span>
                 <span className="flex items-center gap-1.5 text-meta text-jz-muted" data-dev-health
                   title={`24 小时内状态翻转 ${d.health?.flap_24h ?? 0} 次 · 未授权窗口 ${d.health?.unauth_24h ?? 0} · 连续半失联 ${d.health?.half_dead_streak ?? 0}${d.health?.last_shell_latency_ms != null ? ` · shell 时延 ${d.health.last_shell_latency_ms} ms` : ''}`}>
-                  <Dot cls={health[1]} />健康 {health[0]} · 24 小时翻转 {d.health?.flap_24h ?? 0} 次
+                  <Dot kind={health[1]} />健康 {health[0]} · 24 小时翻转 {d.health?.flap_24h ?? 0} 次
                 </span>
               </button>
             );

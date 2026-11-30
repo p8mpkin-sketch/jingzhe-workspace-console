@@ -4,7 +4,7 @@
 // A non-admin opening ?tab=review lands on the library, the parameter is removed, and no candidate read is sent.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronDown, ChevronUp, Download, FilePlus2, FlaskConical, FolderInput, RefreshCw, Upload } from 'lucide-react';
+import { Activity, ChevronDown, ChevronUp, ClipboardCheck, Download, FilePlus2, FlaskConical, FolderInput, HardDrive, Library, RefreshCw, Upload } from 'lucide-react';
 import { api } from '@/services/api';
 import { useAuth } from '@/stores/auth';
 import { ActionMenu, Button, Dialog, Field, Input, Page, PageHeader, Readout, Select, Tabs, Textarea, UniversalImportModal, exportDataFile, toast, ConfirmDialog } from '@/components/ui';
@@ -52,11 +52,11 @@ export const KnowledgePage: React.FC = () => {
   const skillsRead = hasValue(skills);
   const pending = hasValue(cands) ? cands.value.filter((c) => c.status === 'pending').length : null;
   const cells: ReadoutCell[] = [
-    { label: '条目', value: skillsRead ? all.length : word(skills.state), text: !skillsRead, dataAttrs: { 'data-read': skills.state, 'data-knowledge-total': '' }, title: '/api/skills 列表加本地条目' },
-    { label: '蒸馏草案', value: skillsRead ? all.filter((s) => kindOf(s).label === '蒸馏').length : word(skills.state), text: !skillsRead, dataAttrs: { 'data-read': skills.state }, title: 'status=draft 或 source_path 以 task: 开头' },
-    { label: '本地条目', value: local.length, dataAttrs: { 'data-read': 'value' }, title: '只保存在这个浏览器里,不写入后端' },
-    { label: '实战记录', value: skillsRead ? backend.reduce((n, s) => n + (s.uses || 0), 0) : word(skills.state), text: !skillsRead, dataAttrs: { 'data-read': skills.state }, title: '任务结束时回写的结果记录总数' },
-    ...(isAdmin ? [{ label: '待审候选', value: pending != null ? pending : word(cands.state), text: pending == null, dataAttrs: { 'data-read': cands.state, 'data-knowledge-pending': '' } } as ReadoutCell] : []),
+    { label: '条目', icon: <Library aria-hidden />, value: skillsRead ? all.length : word(skills.state), text: !skillsRead, dataAttrs: { 'data-read': skills.state, 'data-knowledge-total': '' }, title: '/api/skills 列表加本地条目' },
+    { label: '蒸馏草案', icon: <FlaskConical aria-hidden />, value: skillsRead ? all.filter((s) => kindOf(s).label === '蒸馏').length : word(skills.state), text: !skillsRead, dataAttrs: { 'data-read': skills.state }, title: 'status=draft 或 source_path 以 task: 开头' },
+    { label: '本地条目', icon: <HardDrive aria-hidden />, value: local.length, dataAttrs: { 'data-read': 'value' }, title: '只保存在这个浏览器里,不写入后端' },
+    { label: '实战记录', icon: <Activity aria-hidden />, value: skillsRead ? backend.reduce((n, s) => n + (s.uses || 0), 0) : word(skills.state), text: !skillsRead, dataAttrs: { 'data-read': skills.state }, title: '任务结束时回写的结果记录总数' },
+    ...(isAdmin ? [{ label: '待审候选', icon: <ClipboardCheck aria-hidden />, value: pending != null ? pending : word(cands.state), text: pending == null, dataAttrs: { 'data-read': cands.state, 'data-knowledge-pending': '' } } as ReadoutCell] : []),
   ];
 
   // Status change and delete (requests unchanged).

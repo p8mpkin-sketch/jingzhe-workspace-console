@@ -10,8 +10,9 @@ import { NotificationBell } from '@/layout/NotificationBell';
 import { openCommandPalette } from '@/components/CmdPalette';
 
 /**
- * Top bar (V3), 48 px. Left: navigation button (phone) and the breadcrumb, which names the place and nothing else.
- * Right: command button, the primary action on phones, notifications, theme, account.
+ * Top bar (V3), 48 px. Left: navigation button (phone) and the levels above the page (the page title is the H1 and is
+ * not repeated). Right: version (12 muted),
+ * command button, the primary action on phones, notifications, theme, account.
  * It shows no device, queue or session facts: those belong to the rail entries and to the page that owns them.
  * It issues no request (the device poll moved to the shell, layout/useDevicePoll).
  */
@@ -31,18 +32,21 @@ export const TopBar: React.FC<{ onOpenNav?: () => void }> = ({ onOpenNav }) => {
         <IconButton label="打开导航" onClick={onOpenNav} data-nav-open className="-ml-2 tablet:hidden"><Menu size={18} aria-hidden /></IconButton>
       )}
 
+      {/* Only the levels above the page: the page's own title is its H1 and is not repeated here. The current place stays
+          in the trail for assistive tech. */}
       <nav aria-label="位置" className="flex min-w-0 flex-1 items-center gap-1 text-label" data-breadcrumb>
         {crumbs.map((c, i) => {
           const last = i === crumbs.length - 1;
-          const cls = cx('truncate', c.mono && 'font-mono', last ? 'font-semibold text-jz-ink' : 'text-jz-ink-2',
-            // On phones only the last two levels are shown, so the current place always fits.
+          if (last) return <span key={i} className="sr-only" aria-current="page" data-crumb-current>{c.label}</span>;
+          const cls = cx('truncate text-jz-ink-2', c.mono && 'font-mono',
+            // On phones only the level right above the page is shown.
             i < crumbs.length - 2 && 'max-[760px]:hidden');
           return (
             <React.Fragment key={i}>
-              {i > 0 && <ChevronRight size={14} className={cx('flex-none text-jz-muted', i < crumbs.length - 1 && i < 2 && crumbs.length > 2 && 'max-[760px]:hidden')} aria-hidden />}
-              {c.to && !last
-                ? <Link to={c.to} className={cx(cls, 'rounded-tag hover:text-jz-ink')}>{c.label}</Link>
-                : <span className={cls} aria-current={last ? 'page' : undefined}>{c.label}</span>}
+              {i > 0 && <ChevronRight size={14} className={cx('flex-none text-jz-muted', i < crumbs.length - 2 && 'max-[760px]:hidden')} aria-hidden />}
+              {c.to
+                ? <Link to={c.to} className={cx(cls, 'rounded-tag hover:text-jz-ink hover:underline underline-offset-2')} data-crumb>{c.label}</Link>
+                : <span className={cls} data-crumb>{c.label}</span>}
             </React.Fragment>
           );
         })}
@@ -55,6 +59,7 @@ export const TopBar: React.FC<{ onOpenNav?: () => void }> = ({ onOpenNav }) => {
         <kbd className="flex-none rounded-tag border border-jz-border bg-jz-inset px-1 font-mono text-meta text-jz-muted">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
 
+      <span className="hidden flex-none font-mono text-meta text-jz-muted tablet:inline" data-app-version-top title="版本">{__APP_VERSION__}</span>
       <div className="flex flex-none items-center gap-0.5">
         <IconButton label="搜索或跳转" onClick={openCommandPalette} className="lg:hidden" data-cmdk-open-compact><Search size={16} aria-hidden /></IconButton>
         {pathname !== NAV_ACTION.to && (

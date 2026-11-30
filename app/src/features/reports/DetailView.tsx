@@ -145,14 +145,14 @@ export const DetailView: React.FC<{
     <>
       <div className="flex flex-col gap-3" data-detail-header>
         <div>
-          <Button variant="ghost" size="sm" className="-ml-2" icon={<ArrowLeft size={14} aria-hidden />} onClick={p.onBack} data-detail-back>返回报告列表</Button>
+          <Button variant="ghost" size="sm" className="-ml-2" icon={<ArrowLeft size={16} aria-hidden />} onClick={p.onBack} data-detail-back>返回报告列表</Button>
         </div>
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0 flex-1 basis-80">
             {t ? (
               <>
                 <h1 className="jz-page-title break-words text-jz-ink" data-detail-title>{t.app_name || t.package || `任务 #${t.id}`}</h1>
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-label text-jz-muted">
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-body text-jz-ink-2">
                   <span className="font-mono tnum">任务 #{t.id}</span>
                   <CodePill value={t.package || '未返回包名'} maxW="max-w-[280px]" />
                   {t.packer && t.packer !== 'none' && <StatusBadge tone="neutral">加固 {t.packer}</StatusBadge>}
@@ -162,13 +162,13 @@ export const DetailView: React.FC<{
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <TaskSwitcher entries={p.entries} currentTaskId={t?.id ?? null} onPick={p.onPickTask} />
-            <Button variant="secondary" icon={<Upload size={14} aria-hidden />} onClick={() => setImportOpen(true)} data-detail-import>导入数据</Button>
+            <Button variant="secondary" icon={<Upload size={16} aria-hidden />} onClick={() => setImportOpen(true)} data-detail-import>导入数据</Button>
             <ExportMenu groups={exportGroups} itemAttr="data-detail-export" triggerAttrs={{ 'data-menu-btn': '' }} panelAttrs={{ 'data-menu-panel': '' }} />
           </div>
         </div>
         {p.taskSessions.length > 1 && (
-          <div className="flex flex-wrap items-center gap-2 text-label text-jz-muted" data-session-pills>
-            <span>会话</span>
+          <div className="flex flex-wrap items-center gap-2 text-label text-jz-ink-2" data-session-pills>
+            <span className="text-meta font-semibold">会话</span>
             <SegmentedControl items={sessionItems} value={String(p.selected ?? '')} onChange={(k) => p.onPickSession(Number(k))} label="选择会话" className="max-w-full overflow-x-auto" />
             {p.taskSessions.length > 8 && <span className="tnum">另有 {p.taskSessions.length - 8} 个</span>}
           </div>

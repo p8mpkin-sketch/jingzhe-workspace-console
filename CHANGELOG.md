@@ -7,6 +7,30 @@ endpoint is added. Every result below was measured on fixtures (`app/scripts/fix
 preview build in a cloud container. Nothing has been deployed: the canary on port 8108 and production on port 8099
 are untouched.
 
+### V3 visual-system rework (on Phase 10)
+
+Presentation only, from `8472c39`: no route, endpoint, field, permission, storage key, filter field, URL parameter,
+polling or delete flow was added or changed. Decided with cz on 2026-11-30 (audit and plan:
+https://claude.ai/artifact/TksDGWw1zEKB6tVrfKc9hk). Full report (Chinese): `docs/v3-acceptance.md` §13.
+
+- **Tokens.** Names kept, values changed, hue unchanged; added nav 14, name 15, tiny 11, metric 28 / 32, rail 248 / 64,
+  nav row 44, controls 28 / 32 / 40, table head 36, rows 40 / 56 / 64, icons 16 / 18 / 20, glyph 14. `ink-2` and `muted`
+  one step stronger so 12 px meta keeps AA.
+- **Shell.** Rail 248 (collapsed 64) with groups 工作区 / 智能, 44 px rows, 20 px icons, a 3 px bar on the current page,
+  the footer right after the groups (sticky only on overflow), the version in the top bar. The top bar shows parent
+  breadcrumbs only. The slow-read notice counts the page's first reads, names them (正在读取：项目列表) and leaves when
+  they answer; polls and streams are not counted.
+- **Components.** `FilterBar` (tabs, search, ≤ 3 filters, 更多筛选 popover, removable chips, 清除全部) shared by projects,
+  tasks, reports, evidence and knowledge; one pager (第 x–y 条，共 n 条 · 每页 · 页码 · 跳至); `Metric` with a 20 px
+  icon and a 28 / 32 value; buttons 28 / 32 / 40, disabled without opacity; status as glyph + word everywhere (no bare
+  dots, no tinted capsules); table head 12 semibold, names 15, meta 12 mono, rows 56 / 64 (evidence and workbench 40).
+- **Checks.** New `app/scripts/check-visual.mjs` (F type, N rail, G glyphs, W row actions, MF more-filters popover, SL
+  slow reads): 800 / 800 here, 682 / 784 on `8472c39`; each group turns red under its `--inject` fault. Existing checks
+  adapted in 4 places (rail widths, two task toggles now in 更多筛选, new overview labels); `check-v3.mjs` unchanged and
+  2,032 / 2,032 + 14 N/A. Full regression unchanged in number.
+- **Size.** First-load JS 310,258 → 319,501 B (+2.98 %), CSS 90,350 → 90,902 B (+0.61 %).
+- **Screenshots.** `docs/screenshots/v3/visual-rework/` (before / after 112 each, 42 scenes).
+
 ### V3 Phase 10 — Site-wide acceptance, accessibility, responsive, performance, cleanup
 
 No feature, route, endpoint, field, permission or storage key was added or changed. E1–E6 of the plan were confirmed

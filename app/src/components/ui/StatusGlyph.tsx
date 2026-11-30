@@ -36,10 +36,11 @@ const SHAPE: Record<GlyphKind, React.ReactNode> = {
   neutral: <path d="M3 6h6" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />,
 };
 
-export const StatusGlyph: React.FC<{ kind: GlyphKind; label?: string; className?: string; size?: 12 | 14 }> = ({ kind, label, className, size = 12 }) => (
+/** 14 px by default (the glyph next to its word); 12 only where a glyph is a small corner mark on an icon. */
+export const StatusGlyph: React.FC<{ kind: GlyphKind; label?: string; className?: string; size?: 12 | 14 | 16 }> = ({ kind, label, className, size = 14 }) => (
   <svg viewBox="0 0 12 12" width={size} height={size} data-glyph={kind}
     {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
-    className={cx('flex-none', COLOR[kind], className)}>
+    className={cx('flex-none', !className?.includes('text-jz-') && COLOR[kind], className)}>
     {SHAPE[kind]}
   </svg>
 );

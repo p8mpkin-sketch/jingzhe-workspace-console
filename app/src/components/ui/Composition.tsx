@@ -6,6 +6,7 @@ import { Popover, MenuItem } from './Popover';
 import { Drawer } from './Drawer';
 import { useMediaQuery, BREAKPOINT } from './useMediaQuery';
 import { pressable } from './pressable';
+import { StatusGlyph, type GlyphKind } from './StatusGlyph';
 
 /* Phase 11 composition primitives: one dominant object or signal per page, secondary facts as quiet lists,
    master-detail on wide screens, grouped actions instead of repeated buttons. */
@@ -46,8 +47,8 @@ export const FactRow: React.FC<{ facts: Fact[]; className?: string }> = ({ facts
   <dl className={cx('grid grid-cols-2 gap-x-6 gap-y-4 tablet:flex tablet:flex-wrap tablet:gap-x-0', className)}>
     {facts.map((f, i) => (
       <div key={i} className={cx('min-w-0 tablet:pr-6', i > 0 && 'tablet:border-l tablet:border-jz-border tablet:pl-6')}>
-        <dt className="text-meta text-jz-muted">{f.label}</dt>
-        <dd className={cx('mt-1 font-display text-title font-semibold tnum', toneText(f.tone))}>{f.value}</dd>
+        <dt className="text-meta font-medium text-jz-ink-2">{f.label}</dt>
+        <dd className={cx('mt-1 font-display text-headline font-semibold tnum', toneText(f.tone))}>{f.value}</dd>
         {f.hint && <dd className="mt-0.5 text-meta text-jz-muted">{f.hint}</dd>}
       </div>
     ))}
@@ -81,7 +82,7 @@ export const FeatureBand: React.FC<{
               <dl className="grid grid-cols-2 gap-x-6 gap-y-4 tablet:grid-cols-3 desktop:grid-cols-3">
                 {facts.map((f, i) => (
                   <div key={i} className="min-w-0">
-                    <dt className="text-meta text-jz-muted">{f.label}</dt>
+                    <dt className="text-meta font-medium text-jz-ink-2">{f.label}</dt>
                     <dd className={cx('mt-1 font-semibold', typeof f.value === 'number' ? 'font-display text-headline tnum' : 'pt-1.5 text-body', toneText(f.tone))}>{f.value}</dd>
                     {f.hint && <dd className="mt-0.5 text-meta text-jz-muted">{f.hint}</dd>}
                   </div>
@@ -150,7 +151,7 @@ export const StackedBar: React.FC<{ parts: { key: string; label: string; value: 
       <div className="flex h-2 overflow-hidden rounded-pill bg-jz-surface-2" role="img" aria-label={label + '：' + parts.map((p) => `${p.label} ${p.value}`).join('，')}>
         {parts.map((p) => p.value > 0 && <span key={p.key} className={cx('h-full', fill(p.tone))} style={{ width: (p.value / total) * 100 + '%' }} />)}
       </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-meta text-jz-ink-2" aria-hidden>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-meta text-jz-ink-2" aria-hidden data-legend>
         {parts.map((p) => <li key={p.key} className="flex items-center gap-1.5"><span className={cx('h-2 w-2 rounded-pill', fill(p.tone))} />{p.label} <span className="tnum">{Math.round((p.value / total) * 100)}%</span></li>)}
       </ul>
     </div>
@@ -189,14 +190,14 @@ export type MenuAction = { key: string; label: React.ReactNode; icon?: React.Rea
 
 /** One labelled button that opens a grouped list of related actions (export formats, downloads). */
 export const ActionMenu: React.FC<{
-  label: React.ReactNode; menuLabel: string; items: MenuAction[]; icon?: React.ReactNode; variant?: 'secondary' | 'ghost';
+  label: React.ReactNode; menuLabel: string; items: MenuAction[]; icon?: React.ReactNode; variant?: 'secondary' | 'ghost' | 'inline';
   align?: 'start' | 'end'; disabled?: boolean; className?: string; triggerAttrs?: Record<string, string | number | undefined>;
 }> = ({ label, menuLabel, items, icon, variant = 'secondary', align = 'end', disabled, className, triggerAttrs }) => (
   <Popover label={menuLabel} role="menu" align={align}
     trigger={(p) => (
       <button type="button" {...p} disabled={disabled} {...triggerAttrs}
-        className={cx('inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-label font-medium transition-colors duration-hover disabled:opacity-45 max-[760px]:h-jz-touch',
-          variant === 'secondary' ? 'border border-jz-border bg-jz-surface text-jz-ink hover:bg-jz-surface-2' : 'text-jz-ink-2 hover:bg-jz-surface-2 hover:text-jz-ink', className)}>
+        className={cx('inline-flex h-jz-control-sm items-center gap-1.5 whitespace-nowrap rounded-control px-2.5 text-label font-medium transition-colors duration-hover disabled:text-jz-muted disabled:cursor-not-allowed max-[760px]:h-jz-touch',
+          variant === 'secondary' ? 'border border-jz-border-strong/60 bg-jz-raised text-jz-ink hover:border-jz-border-strong hover:bg-jz-hover' : 'text-jz-ink-2 hover:bg-jz-hover hover:text-jz-ink', className)}>
         {icon}{label}<ChevronDown size={14} aria-hidden className="text-jz-muted" />
       </button>
     )}>
@@ -219,7 +220,7 @@ export const RowActions: React.FC<{
       <Popover label={label} role="menu"
         trigger={(p) => (
           <button type="button" {...p} aria-label={label} title={label} {...triggerAttrs}
-            className="grid h-8 w-8 place-items-center rounded-control text-jz-muted hover:bg-jz-surface-2 hover:text-jz-ink max-[760px]:h-jz-touch max-[760px]:w-jz-touch">
+            className="grid h-jz-control-sm w-jz-control-sm place-items-center rounded-control text-jz-ink-2 hover:bg-jz-hover hover:text-jz-ink max-[760px]:h-jz-touch max-[760px]:w-jz-touch">
             <MoreHorizontal size={16} aria-hidden />
           </button>
         )}>
@@ -260,11 +261,11 @@ export const SplitView: React.FC<{
 // ---------- Disclosure ----------
 
 export type CoverageSource = { key: string; label: React.ReactNode; state: 'used' | 'failed' | 'unavailable' | 'unused'; detail?: React.ReactNode; count?: React.ReactNode };
-const SOURCE_STATE: Record<CoverageSource['state'], { label: string; dot: string }> = {
-  used: { label: '已使用', dot: 'bg-jz-teal' },
-  failed: { label: '失败', dot: 'bg-jz-red' },
-  unavailable: { label: '不可用', dot: 'bg-jz-amber' },
-  unused: { label: '未使用', dot: 'bg-jz-border-strong' },
+const SOURCE_STATE: Record<CoverageSource['state'], { label: string; glyph: GlyphKind }> = {
+  used: { label: '已使用', glyph: 'done' },
+  failed: { label: '失败', glyph: 'failed' },
+  unavailable: { label: '不可用', glyph: 'attention' },
+  unused: { label: '未使用', glyph: 'neutral' },
 };
 
 /** Which sources a number came from, which failed, and the standing caveat that public sources are incomplete. */
@@ -275,7 +276,7 @@ export const CoverageDisclosure: React.FC<{ title?: React.ReactNode; sources: Co
       <ul className="divide-y divide-jz-border">
         {sources.map((s) => (
           <li key={s.key} className="flex items-start gap-3 px-5 py-3">
-            <span aria-hidden className={cx('mt-1.5 h-2 w-2 flex-none rounded-pill', SOURCE_STATE[s.state].dot)} />
+            <span className="mt-0.5 flex-none"><StatusGlyph kind={SOURCE_STATE[s.state].glyph} /></span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <span className="text-label font-medium text-jz-ink">{s.label}</span>

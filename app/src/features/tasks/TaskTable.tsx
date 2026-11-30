@@ -7,7 +7,7 @@
 // and requests work on the full `rows` list as before.
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
-import { cx } from '@/components/ui';
+import { cx, tokenLen } from '@/components/ui';
 import { TaskActions, TaskCounts, TaskDuration, TaskIdentity, TaskStatus, TaskSubline, hasSubline, type RowHandlers } from './TaskRow';
 import type { SessionMap, TaskItem } from './taskModel';
 import type { CountsState } from './useTasks';
@@ -58,7 +58,8 @@ export const TaskTable: React.FC<TaskTableProps> = ({ rows, sess, counts, users,
   const virt = useVirtualizer({
     count: virtual ? rows.length : 0,
     getScrollElement: () => scroller,
-    estimateSize: () => (table ? 72 : 200),
+    // Row height comes from the layout token (--jz-row-h-lg: name + meta line); rows are measured once rendered.
+    estimateSize: () => (table ? tokenLen('row-h-lg', 64) : 200),
     getItemKey: (i) => rows[i]?.id ?? i,
     overscan: 8,
     scrollMargin: margin,
@@ -153,17 +154,17 @@ export const TaskTable: React.FC<TaskTableProps> = ({ rows, sess, counts, users,
           <col className="w-9" /><col /><col className="w-28 xl:w-36" /><col className="w-24 xl:w-28" /><col className="w-32 xl:w-36" />{showOwner && <col className="w-28" />}<col className={wide ? 'w-72' : 'w-48 xl:w-56'} />
         </colgroup>
         <thead>
-          <tr className="h-jz-table-head bg-jz-inset text-meta text-jz-muted">
+          <tr className="h-jz-table-head bg-jz-inset text-meta text-jz-ink-2">
             <th scope="col" className="pl-4 text-left">
               <input type="checkbox" className="h-4 w-4 rounded-tag accent-jz-brand align-middle" checked={allSel} ref={(el) => { if (el) el.indeterminate = !allSel && someSel; }}
                 onChange={onToggleAll} aria-label="选择本页全部" data-sel-all />
             </th>
-            <th scope="col" className="px-3 text-left font-medium">任务</th>
-            <th scope="col" className="px-3 text-left font-medium">状态</th>
-            <th scope="col" className="px-3 text-left font-medium">耗时</th>
-            <th scope="col" className="px-3 text-left font-medium" title="评估和渗透两部分的发现数。C/H/M/L 为严重、高、中、低。">结果</th>
-            {showOwner && <th scope="col" className="px-3 text-left font-medium">负责人</th>}
-            <th scope="col" className="px-3 pr-4 text-right font-medium">操作</th>
+            <th scope="col" className="px-3 text-left font-semibold">任务</th>
+            <th scope="col" className="px-3 text-left font-semibold">状态</th>
+            <th scope="col" className="px-3 text-left font-semibold">耗时</th>
+            <th scope="col" className="px-3 text-left font-semibold" title="评估和渗透两部分的发现数。C/H/M/L 为严重、高、中、低。">结果</th>
+            {showOwner && <th scope="col" className="px-3 text-left font-semibold">负责人</th>}
+            <th scope="col" className="px-3 pr-4 text-right font-semibold">操作</th>
           </tr>
         </thead>
         {!state && shown.map(({ t, i, gap }) => {
@@ -176,7 +177,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({ rows, sess, counts, users,
                 {gap > 0 && <tbody aria-hidden data-virtual-spacer><tr style={{ height: gap }}><td colSpan={cols + 1} /></tr></tbody>}
                 <tbody data-index={i} ref={measure}>
                   <tr {...rowAttrs(t)} aria-selected={sel} tabIndex={0} onClick={open(t)} onKeyDown={key(t, i)} onFocus={() => setFocusIdx(i)}
-                    className={cx('cursor-pointer border-t border-jz-border text-jz-ink transition-colors duration-fast', tone || 'hover:bg-jz-hover')}>
+                    className={cx('h-jz-row-lg cursor-pointer border-t border-jz-border text-data text-jz-ink transition-colors duration-fast', tone || 'hover:bg-jz-hover')}>
                     <td className="pl-4 align-top pt-3" onClick={(e) => e.stopPropagation()}>
                       <input type="checkbox" className="h-4 w-4 rounded-tag accent-jz-brand align-middle" checked={sel} onChange={() => onToggle(t.id)} aria-label={`选择任务 #${t.id}`} data-sel-row={t.id} />
                     </td>
@@ -184,7 +185,7 @@ export const TaskTable: React.FC<TaskTableProps> = ({ rows, sess, counts, users,
                     <td className="px-3 py-2 align-top"><TaskStatus t={t} /></td>
                     <td className="px-3 py-2 align-top"><TaskDuration t={t} now={now} /></td>
                     <td className="px-3 py-2 align-top"><TaskCounts t={t} counts={counts} /></td>
-                    {showOwner && <td className="px-3 py-2 align-top"><span className="block truncate font-mono text-meta text-jz-ink-2" data-operator title={t.user_id != null ? `uid=${t.user_id}` : ''}>{owner(t)}</span></td>}
+                    {showOwner && <td className="px-3 py-2 align-top"><span className="block truncate font-mono text-mono text-jz-ink-2" data-operator title={t.user_id != null ? `uid=${t.user_id}` : ''}>{owner(t)}</span></td>}
                     <td className="px-3 py-2 pr-4 align-top"><TaskActions t={t} sess={sess} wide={wide} dense on={on} /></td>
                   </tr>
                   {sub && (

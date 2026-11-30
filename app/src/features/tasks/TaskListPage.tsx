@@ -7,7 +7,7 @@ import { ClipboardList, Download, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { api } from '@/services/api';
 import { usePentest } from '@/stores/pentest';
 import {
-  Page, PageHeader, Pagination, BulkBar, Tabs, Button, IconButton, Select, Checkbox, SearchField, Dialog, ConfirmDialog, Popover, MenuItem,
+  Page, PageHeader, Pagination, BulkBar, Tabs, Button, IconButton, Select, Checkbox, SearchField, Dialog, ConfirmDialog, Popover, MenuItem, FilterBar,
   EmptyState, ErrorState, PermissionState, StaleNotice, InlineAlert, SkeletonLoader, exportDataFile, useMediaQuery, toast,
 } from '@/components/ui';
 import type { TabItem } from '@/components/ui';
@@ -303,39 +303,53 @@ export const TaskListPage: React.FC = () => {
       )}
 
       <section aria-label="任务" className="min-w-0 border border-jz-border bg-jz-surface" data-tasks-list>
-        <div className="flex items-end gap-2 px-4 pt-2" data-toolbar-filters {...(scope ? { 'data-filter-chip-row': `status=${partial ? 'degraded' : scope}` } : {})}>
-          <Tabs<Scope> className="min-w-0 flex-1" label="按状态筛选" items={tabs} value={scope} onChange={setScope} />
-        </div>
-        <div className="flex flex-wrap items-center gap-2 border-b border-jz-border px-4 py-3" data-toolbar="tasks" data-toolbar-main>
-          <SearchField className="min-w-56 flex-1 max-[760px]:basis-full" value={search} onValueChange={setSearch} label="搜索任务"
-            placeholder="搜索应用名、包名、任务 ID、负责人或失败原因" data-task-search="" data-toolbar-search />
-          <div className="w-32 flex-none max-[760px]:w-auto max-[760px]:min-w-32 max-[760px]:flex-1">
-            <Select value={kindF} onChange={(e) => setKindF(e.target.value)} data-kind-filter aria-label="按任务类型筛选">
-              <option value="">全部类型</option>
-              {kinds.map((k) => <option key={k} value={k}>{KIND_CN[k] || k}</option>)}
-            </Select>
-          </div>
-          <div className="w-40 flex-none max-[760px]:w-auto max-[760px]:min-w-32 max-[760px]:flex-1">
-            <Select value={packerF} onChange={(e) => setPackerF(e.target.value)} data-packer-filter aria-label="按加固类型筛选">
-              <option value="all">全部加固类型</option>
-              {packerOptions.length > 0 && <option value="__packed">有加固</option>}
-              {all.some((t) => t.packer === 'none') && <option value="none">无加固</option>}
-              {packerOptions.map(([v, n]) => <option key={v} value={v}>{PACKER_NAMES[v] || v} ({n})</option>)}
-            </Select>
-          </div>
-          <div className="w-40 flex-none max-[760px]:w-auto max-[760px]:min-w-32 max-[760px]:flex-1">
-            <Select value={operatorF} onChange={(e) => setOperatorF(e.target.value)} data-operator-filter aria-label="按负责人筛选">
-              <option value="">全部负责人</option>
-              {operatorOptions.map(([uid, n]) => <option key={uid} value={uid}>{usersSeen[uid] ? `${usersSeen[uid]} (#${uid})` : `#${uid}`} · {n}</option>)}
-            </Select>
-          </div>
-          <span data-partial-toggle data-active={partial ? '1' : ''} title="只看已完成但有加固且业务代码没有脱出的任务">
-            <Checkbox checked={partial} onChange={() => setPartial(!partial)} label={<>仅部分完成{read && <> (<span className="font-mono tnum">{partialCount}</span>)</>}</>} />
-          </span>
-          <span data-smoke-toggle data-active={hideSmoke ? '1' : ''} title={`隐藏在 ${SMOKE_FAIL_S} 秒内就失败的任务。这类任务通常没有真正开始。`}>
-            <Checkbox checked={hideSmoke} onChange={() => setHideSmoke((v) => !v)} label={<>隐藏即时失败{read && <> (<span className="font-mono tnum">{smokeCount}</span>)</>}</>} />
-          </span>
-        </div>
+        <FilterBar label="筛选任务" className="border-b border-jz-border"
+          tabs={<Tabs<Scope> className="min-w-0" label="按状态筛选" items={tabs} value={scope} onChange={setScope} />}
+          tabsAttrs={{ 'data-toolbar-filters': '', ...(scope ? { 'data-filter-chip-row': `status=${partial ? 'degraded' : scope}` } : {}) }}
+          mainAttrs={{ 'data-toolbar': 'tasks', 'data-toolbar-main': '' }}
+          search={<SearchField value={search} onValueChange={setSearch} label="搜索任务"
+            placeholder="搜索应用名、包名、任务 ID、负责人或失败原因" data-task-search="" data-toolbar-search />}
+          filters={[
+            { key: 'kind', label: '类型', className: 'w-32', active: !!kindF && (KIND_CN[kindF] || kindF), onClear: () => setKindF(''),
+              control: (
+                <Select value={kindF} onChange={(e) => setKindF(e.target.value)} data-kind-filter aria-label="按任务类型筛选">
+                  <option value="">全部类型</option>
+                  {kinds.map((k) => <option key={k} value={k}>{KIND_CN[k] || k}</option>)}
+                </Select>
+              ) },
+            { key: 'packer', label: '加固', className: 'w-44', active: packerF !== 'all' && (packerF === '__packed' ? '有加固' : packerF === 'none' ? '无加固' : PACKER_NAMES[packerF] || packerF), onClear: () => setPackerF('all'),
+              control: (
+                <Select value={packerF} onChange={(e) => setPackerF(e.target.value)} data-packer-filter aria-label="按加固类型筛选">
+                  <option value="all">全部加固类型</option>
+                  {packerOptions.length > 0 && <option value="__packed">有加固</option>}
+                  {all.some((t) => t.packer === 'none') && <option value="none">无加固</option>}
+                  {packerOptions.map(([v, n]) => <option key={v} value={v}>{PACKER_NAMES[v] || v} ({n})</option>)}
+                </Select>
+              ) },
+            { key: 'owner', label: '负责人', className: 'w-44', active: !!operatorF && (usersSeen[operatorF] ? `${usersSeen[operatorF]} (#${operatorF})` : `#${operatorF}`), onClear: () => setOperatorF(''),
+              control: (
+                <Select value={operatorF} onChange={(e) => setOperatorF(e.target.value)} data-operator-filter aria-label="按负责人筛选">
+                  <option value="">全部负责人</option>
+                  {operatorOptions.map(([uid, n]) => <option key={uid} value={uid}>{usersSeen[uid] ? `${usersSeen[uid]} (#${uid})` : `#${uid}`} · {n}</option>)}
+                </Select>
+              ) },
+          ]}
+          more={[
+            { key: 'partial', label: '完成程度', active: partial && '仅部分完成', onClear: () => setPartial(false),
+              control: (
+                <span data-partial-toggle data-active={partial ? '1' : ''} title="只看已完成但有加固且业务代码没有脱出的任务">
+                  <Checkbox checked={partial} onChange={() => setPartial(!partial)} label={<>仅部分完成{read && <> (<span className="font-mono tnum">{partialCount}</span>)</>}</>} />
+                </span>
+              ) },
+            { key: 'smoke', label: '即时失败', active: hideSmoke && '已隐藏', onClear: () => setHideSmoke(false),
+              control: (
+                <span data-smoke-toggle data-active={hideSmoke ? '1' : ''} title={`隐藏在 ${SMOKE_FAIL_S} 秒内就失败的任务。这类任务通常没有真正开始。`}>
+                  <Checkbox checked={hideSmoke} onChange={() => setHideSmoke((v) => !v)} label={<>隐藏即时失败{read && <> (<span className="font-mono tnum">{smokeCount}</span>)</>}</>} />
+                </span>
+              ) },
+          ]}
+          onClearAll={filtersOn ? clearFilters : undefined}
+          result={read ? <><span className="font-mono tnum font-semibold text-jz-ink">{filtered.length}</span> 个任务</> : undefined} />
 
         <div data-batch-bar={sel.size > 0 ? '' : undefined}>
           <BulkBar count={sel.size} onClear={() => setSel(new Set())}>

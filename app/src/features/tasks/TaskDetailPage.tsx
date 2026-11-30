@@ -143,7 +143,7 @@ export const TaskDetailPage: React.FC = () => {
         <Tabs<TabKey> className="min-w-0 flex-1 !border-b-0" label="任务内容" items={tabs} value={tab} onChange={setTab} />
         {report
           ? <Link to={`${PATHS.reports}?taskId=${task.id}`} data-task-report-link
-              className="mb-1 inline-flex h-8 flex-none items-center gap-1 rounded-control px-2 text-label font-medium text-jz-brand hover:bg-jz-brand-soft max-[760px]:h-jz-touch">
+              className="mb-1 inline-flex h-jz-control flex-none items-center gap-1 rounded-control px-2 text-label font-medium text-jz-brand hover:bg-jz-brand-soft max-[760px]:h-jz-touch">
               <FileText size={14} aria-hidden /> 报告 <ArrowRight size={14} aria-hidden />
             </Link>
           : <span className="mb-2 flex-none text-meta text-jz-ink-2" data-task-report-none title="只有已完成并有结果的评估任务有报告">没有报告</span>}

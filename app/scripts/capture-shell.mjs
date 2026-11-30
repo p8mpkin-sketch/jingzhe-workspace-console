@@ -65,10 +65,10 @@ for (const theme of ['light', 'dark']) {
   { const { ctx, page } = await open(theme, 1440);
     const w = await page.locator('[data-nav-rail]').evaluate((el) => el.getBoundingClientRect().width);
     const h = await page.locator('[data-topbar]').evaluate((el) => el.getBoundingClientRect().height);
-    expect(w === 220 && h === 48, `rail ${w}px / top bar ${h}px, expected 220 / 48`);
+    expect(w === 248 && h === 48, `rail ${w}px / top bar ${h}px, expected 248 / 48 (visual rework: rail 248)`);
     await page.click('[data-nav-collapse]'); await page.waitForTimeout(350);
     const wc = await page.locator('[data-nav-rail]').evaluate((el) => el.getBoundingClientRect().width);
-    expect(wc === 56, `collapsed rail ${wc}px, expected 56`);
+    expect(wc === 64, `collapsed rail ${wc}px, expected 64 (visual rework)`);
     await page.click('[data-nav-collapse]'); await page.waitForTimeout(350);
     await page.click('[data-notif-toggle]'); await page.waitForTimeout(200); await shot(page, `notifications-1440-${theme}`);
     await page.keyboard.press('Escape');

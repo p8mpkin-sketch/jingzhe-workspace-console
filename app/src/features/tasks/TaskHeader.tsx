@@ -12,13 +12,13 @@ import type { CountsState } from './useTasks';
 
 export const TaskBack: React.FC<{ id: string | number }> = ({ id }) => (
   <Link to={`${PATHS.tasks}?focus=${id}`} data-task-back title="返回任务列表（Esc）"
-    className="inline-flex h-8 items-center gap-1 rounded-control pr-2 text-label font-medium text-jz-ink-2 hover:text-jz-ink max-[760px]:h-jz-touch">
+    className="inline-flex h-jz-control items-center gap-1 rounded-control pr-2 text-label font-medium text-jz-ink-2 hover:text-jz-ink max-[760px]:h-jz-touch">
     <ArrowLeft size={16} aria-hidden /> 任务
   </Link>
 );
 
 const Fact: React.FC<{ label: string; children: React.ReactNode } & Record<`data-${string}`, string | number | undefined>> = ({ label, children, ...rest }) => (
-  <span className="inline-flex min-w-0 items-baseline gap-1.5" {...rest}><span className="flex-none text-jz-muted">{label}</span><span className="min-w-0 text-jz-ink">{children}</span></span>
+  <span className="inline-flex min-w-0 items-baseline gap-1.5" {...rest}><span className="flex-none text-meta font-semibold text-jz-ink-2">{label}</span><span className="min-w-0 text-jz-ink">{children}</span></span>
 );
 
 export const TaskHeader: React.FC<{
@@ -35,7 +35,7 @@ export const TaskHeader: React.FC<{
         <div className="min-w-0 flex-1 basis-72">
           <TaskBack id={task.id} />
           <h1 className="jz-page-title mt-1 break-words text-jz-ink" data-task-title>{nameOf(task)}</h1>
-          <p className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-label text-jz-ink-2">
+          <p className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 text-body text-jz-ink-2">
             <span className="font-mono tnum" data-task-id>#{task.id}</span>
             <span>{kindWord(task)}</span>
             {task.package && <span className="min-w-0 break-all font-mono text-mono">{task.package}</span>}
@@ -58,7 +58,7 @@ export const TaskHeader: React.FC<{
           </Popover>
         </div>
       </div>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-jz-border pt-2 text-label" data-task-facts>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-jz-border pt-2 text-body" data-task-facts>
         <Fact label="状态" data-task-status={task.status}><StatusText kind={v.glyph} strong>{v.word}</StatusText></Fact>
         <Fact label="阶段" data-task-stage>{currentStageText(task, parsed)}</Fact>
         <Fact label="耗时" data-task-dur>

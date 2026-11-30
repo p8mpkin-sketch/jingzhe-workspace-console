@@ -9,7 +9,7 @@ import { AnswerCard } from './components_agent/AnswerCard';
 import { TurnView } from './components_agent/TurnView';
 import { useAgentSession } from './useAgentSession';
 import { api } from '@/services/api';
-import { Button, ConfirmDialog, PermissionState, RowActions, SkeletonLoader, StaleNotice, useMediaQuery, useViewPreference } from '@/components/ui';
+import { Button, ConfirmDialog, PermissionState, RowActions, SkeletonLoader, StatusGlyph, StaleNotice, useMediaQuery, useViewPreference } from '@/components/ui';
 import { useSlow } from '@/features/dashboard/readout';
 import { projectTurns } from './model/turnProjection';
 import type { EvidenceView } from './content/types';
@@ -234,7 +234,7 @@ export const AgentPage: React.FC = () => {
             <PanelLeft size={15} />
           </button>
           <Bot size={15} className="text-jz-brand flex-none" />
-          <span className="text-label font-semibold text-jz-ink truncate max-w-[180px] sm:max-w-[360px]">
+          <span className="text-body font-semibold text-jz-ink truncate max-w-[180px] sm:max-w-[360px]">
             {currentSession?.title || 'Agent 工作台'}
           </span>
           <span className={`hidden sm:inline px-1.5 py-0.5 rounded-control text-meta font-semibold ${a.mode === 'quick' ? 'bg-jz-teal/10 text-jz-teal' : 'bg-jz-brand/10 text-jz-brand'}`} data-agent-mode-badge>
@@ -245,16 +245,16 @@ export const AgentPage: React.FC = () => {
           )}
           <span className="flex-1" />
           <span data-agent-status className={`hidden md:flex items-center gap-1 px-2 py-0.5 rounded-pill text-meta ${a.running ? 'bg-jz-brand/10 text-jz-brand' : 'bg-jz-surface-2/60 text-jz-muted'}`}>
-            <span className={`w-1.5 h-1.5 rounded-pill ${a.running ? 'bg-jz-brand' : 'bg-jz-muted/50'}`} />
+            <StatusGlyph kind={a.running ? 'running' : 'paused'} />
             {a.running ? 'running' : (currentSession?.status || 'idle')}
           </span>
           <span data-agent-connected className={`hidden md:flex items-center gap-1 text-meta ${a.connected ? 'text-jz-teal' : 'text-jz-muted'}`}>
-            <Radio size={10} /> {a.connected ? '已连接' : '回放'}
+            <Radio size={14} aria-hidden /> {a.connected ? '已连接' : '回放'}
           </span>
           <button ref={toggleRef} onClick={toggleInspector} data-agent-inspector-toggle={pinMode ? (pinned ? 'pinned' : 'collapsed') : 'drawer'} aria-pressed={pinMode ? pinned : undefined}
             title={pinMode ? (pinned ? '收起运行详情栏（会记住）' : '固定运行详情栏（会记住）') : wide ? '当前宽度放不下固定栏，运行详情以抽屉打开' : '打开运行详情'}
             className={`flex items-center gap-1 px-2 py-1 rounded-control text-meta hover:text-jz-brand hover:bg-jz-surface-2/60 ${pinMode && pinned ? 'text-jz-brand' : 'text-jz-muted'}`}>
-            <PanelRight size={12} /> <span className="hidden sm:inline">运行详情</span>
+            <PanelRight size={16} aria-hidden /> <span className="hidden sm:inline">运行详情</span>
           </button>
           <Button size="sm" variant="ghost" onClick={() => { void a.loadSessions(); }} data-agent-refresh title="重新读取会话列表">刷新</Button>
           <RowActions label="会话操作" triggerAttrs={{ 'data-agent-more': '' }} menuAttrs={{ 'data-agent-more-menu': '' }}

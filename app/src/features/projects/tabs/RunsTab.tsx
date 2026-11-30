@@ -58,7 +58,7 @@ export const RunsTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
   const cols: Column<Row>[] = [
     { key: 'app', header: '应用', card: 'title', cell: ({ s, pkg }) => (
       <div className="min-w-0">
-        <div className="truncate font-mono text-label font-medium text-jz-ink">{pkg || '—'}</div>
+        <div className="jz-name truncate font-mono" data-name>{pkg || '—'}</div>
         <div className="truncate text-meta font-normal text-jz-muted">{s.step ?? 0}/{s.total_steps ?? '?'} 步{s.created ? ` · ${s.created}` : ''}</div>
       </div>
     ) },
@@ -131,7 +131,7 @@ export const RunsTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
         actions={<Button size="sm" variant="secondary" icon={<RefreshCw size={14} aria-hidden />} loading={runs.refreshing} onClick={runs.reload}>刷新</Button>}>
         <AsyncBoundary loading={runs.loading} error={runs.error} stale={runs.stale} onRetry={runs.reload} compact
           empty={!batches.length} emptyState={<EmptyState compact icon={Activity} title="还没有批量执行" cause="清单里有应用后，使用页头的“批量执行”。" />}>
-          <Readout className="rounded-none border-x-0 border-t-0" label="批次合计" cells={[
+          <Readout dense className="rounded-none border-x-0 border-t-0" label="批次合计" cells={[
             { label: '批次', value: batches.length }, { label: '成功应用', value: sum('succeeded') }, { label: '失败应用', value: sum('failed') }, { label: '跳过', value: sum('skipped') },
           ]} />
           <ul className="divide-y divide-jz-border">

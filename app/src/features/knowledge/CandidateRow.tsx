@@ -78,7 +78,7 @@ export const CandidateRow: React.FC<{
             <span className="font-mono text-mono tnum text-jz-muted">#{c.id}</span>
             <span className="inline-flex items-center gap-1.5 text-meta text-jz-ink-2"><span aria-hidden className={cx('h-2 w-2 flex-none rounded-pill', catDotCls(c))} />{KB_CAT_LABEL[c.category] || c.category || '未分类'}</span>
             <button type="button" onClick={() => onInspect(c)} data-kb-cand-inspect={c.id} data-kb-cand-title
-              className="min-w-0 max-w-full truncate rounded-control text-left font-medium text-jz-ink underline-offset-2 hover:underline" title={p.title || c.content}>
+              data-name className="jz-name min-w-0 max-w-full truncate rounded-control text-left underline-offset-2 hover:underline" title={p.title || c.content}>
               {p.title || '(候选没有正文)'}
             </button>
             <span className="ml-auto font-mono text-meta tnum text-jz-muted">提出 {fmtTime(c.created_at)}</span>

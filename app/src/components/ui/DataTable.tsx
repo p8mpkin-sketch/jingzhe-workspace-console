@@ -18,6 +18,8 @@ export interface Column<T> {
   card?: 'title' | 'field' | 'action' | 'hidden';
   /** Label used in the card layout when the header is not plain text. */
   label?: string;
+  /** The object's name (project, report, app): 15/20 semibold ink, in the table and as the card title. */
+  name?: boolean;
 }
 
 export interface DataTableProps<T> {
@@ -26,7 +28,7 @@ export interface DataTableProps<T> {
   rowKey: (row: T, index: number) => string | number;
   /** Accessible name of the table. */
   label: string;
-  /** compact = 44 px rows, comfortable = 52 px. */
+  /** compact = 56 px rows (one line), comfortable = 64 px (name + a meta line). */
   density?: 'compact' | 'comfortable';
   onRowClick?: (row: T) => void;
   /** Selection. All three are required together; the page keeps the selected set. */
@@ -53,10 +55,12 @@ export interface DataTableProps<T> {
 }
 
 const alignCls = (a?: 'left' | 'right' | 'center') => (a === 'right' ? 'text-right' : a === 'center' ? 'text-center' : 'text-left');
+const cellCls = <T,>(c: Column<T>) => (c.name ? 'jz-name' : c.align === 'right' ? 'font-mono text-data tnum text-jz-ink' : c.mono ? 'font-mono text-mono text-jz-muted' : '');
 
 /**
- * The one table. Header 32 px on the inset level, rows 44 / 52 px divided by hairlines, hover and selection as state
- * layers, semantic <th>, numeric columns right-aligned in mono with tabular figures.
+ * The one table. Header 36 px on the inset level (12/16 semibold ink-2), rows 56 / 64 px divided by hairlines, names
+ * 15/20 semibold, meta 12/16 mono muted, hover and selection as state layers, semantic <th>, numeric columns
+ * right-aligned in mono with tabular figures. Row actions stay visible (never hover-only).
  * Below 900 px it renders the same columns as stacked record cards; never a horizontally scrolling table.
  */
 export function DataTable<T>({ columns, rows, rowKey, label, density = 'compact', onRowClick, selected, onToggle, onToggleAll,
@@ -101,15 +105,15 @@ export function DataTable<T>({ columns, rows, rowKey, label, density = 'compact'
                     </label>
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className={cx('text-body font-medium text-jz-ink break-words', onRowClick && 'cursor-pointer')} role={onRowClick ? 'button' : undefined}
+                    <div className={cx('jz-name break-words', onRowClick && 'cursor-pointer')} data-name role={onRowClick ? 'button' : undefined}
                       tabIndex={onRowClick ? 0 : undefined} onClick={onRowClick ? () => onRowClick(row) : undefined} onKeyDown={activate(row)}>
                       {title.cell(row, i)}
                     </div>
-                    <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-label">
+                    <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-data">
                       {fields.map((c) => (
                         <React.Fragment key={c.key}>
                           <dt className="text-jz-muted">{c.label ?? c.header}</dt>
-                          <dd className={cx('min-w-0 break-words text-jz-ink-2', c.mono && 'font-mono', c.align === 'right' && 'tnum')}>{c.cell(row, i)}</dd>
+                          <dd className={cx('min-w-0 break-words text-jz-ink-2', c.mono && 'font-mono', c.align === 'right' && 'font-mono tnum')}>{c.cell(row, i)}</dd>
                         </React.Fragment>
                       ))}
                     </dl>
@@ -127,9 +131,9 @@ export function DataTable<T>({ columns, rows, rowKey, label, density = 'compact'
 
   return (
     <div ref={boxRef} className={cx('min-w-0', className)} data-table-layout="table">
-      <table aria-label={label} className="w-full border-collapse text-label">
+      <table aria-label={label} className="w-full border-collapse text-data">
         <thead className={cx(stickyHeader && 'sticky top-0 z-[1]')}>
-          <tr className="h-jz-table-head bg-jz-inset text-meta text-jz-muted">
+          <tr className="h-jz-table-head bg-jz-inset text-meta text-jz-ink-2">
             {selectable && (
               <th scope="col" className="w-9 pl-4 text-left">
                 <input type="checkbox" className="h-4 w-4 rounded-tag accent-jz-brand align-middle" checked={allSelected}
@@ -137,7 +141,7 @@ export function DataTable<T>({ columns, rows, rowKey, label, density = 'compact'
                   onChange={() => onToggleAll?.(keys, allSelected)} aria-label="选择本页全部" {...selectAttrs?.all} />
               </th>
             )}
-            {columns.map((c) => <th key={c.key} scope="col" className={cx('px-3 first:pl-4 last:pr-4 font-medium whitespace-nowrap', alignCls(c.align), c.width)}>{c.header}</th>)}
+            {columns.map((c) => <th key={c.key} scope="col" className={cx('px-3 first:pl-4 last:pr-4 font-semibold whitespace-nowrap', alignCls(c.align), c.width)}>{c.header}</th>)}
           </tr>
         </thead>
         {!state && (
@@ -155,7 +159,7 @@ export function DataTable<T>({ columns, rows, rowKey, label, density = 'compact'
                     </td>
                   )}
                   {columns.map((c) => (
-                    <td key={c.key} className={cx('px-3 py-1.5 first:pl-4 last:pr-4 align-middle', alignCls(c.align), c.mono && 'font-mono text-mono', c.align === 'right' && 'font-mono text-data tnum')}>{c.cell(row, i)}</td>
+                    <td key={c.key} {...(c.name ? { 'data-name': '' } : {})} className={cx('px-3 py-2 first:pl-4 last:pr-4 align-middle', alignCls(c.align), cellCls(c))}>{c.cell(row, i)}</td>
                   ))}
                 </tr>
               );
@@ -169,49 +173,68 @@ export function DataTable<T>({ columns, rows, rowKey, label, density = 'compact'
   );
 }
 
-/** Shared table footer: total, page size, previous / next, optional jump-to-page. The page owns the numbers. */
+/** Page numbers around the current one: 1 … p-1 p p+1 … last (at most 7 slots). */
+const pageWindow = (page: number, pages: number): Array<number | '…'> => {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const lo = Math.max(2, Math.min(page - 1, pages - 4)), hi = Math.min(pages - 1, Math.max(page + 1, 5));
+  return [1, ...(lo > 2 ? ['…' as const] : []), ...Array.from({ length: hi - lo + 1 }, (_, i) => lo + i), ...(hi < pages - 1 ? ['…' as const] : []), pages];
+};
+
+/**
+ * The one pager (projects, tasks, reports and every other list): "第 x–y 条，共 n 条 · 每页 n · 页码 · 跳至".
+ * The page owns the numbers; page sizes and their storage stay with the page.
+ */
 export const Pagination: React.FC<{
   page: number; pageSize: number; total: number; onPage: (p: number) => void;
   onPageSize?: (n: number) => void; pageSizes?: number[]; className?: string; dataAttrs?: Record<string, string | number | undefined>;
-  /** Adds a page-number input (Enter to go). Use on long client-side lists. */
+  /** Adds a page-number input (Enter to go). */
   jump?: boolean;
   /** data-* hooks for the inner controls, so existing probes keep their targets. */
   controlAttrs?: {
     prev?: Record<string, string | number | undefined>; next?: Record<string, string | number | undefined>;
     jump?: Record<string, string | number | undefined>; size?: (n: number) => Record<string, string | number | undefined>;
+    sizeSelect?: Record<string, string | number | undefined>; page?: (p: number) => Record<string, string | number | undefined>;
   };
-  /** Replaces the default "共 N 条" summary. */
+  /** Replaces the default "第 x–y 条，共 N 条" summary. */
   summary?: React.ReactNode;
-}> = ({ page, pageSize, total, onPage, onPageSize, pageSizes = [12, 24, 50, 100], className, dataAttrs, jump, controlAttrs, summary }) => {
+}> = ({ page, pageSize, total, onPage, onPageSize, pageSizes = [12, 24, 50, 100], className, dataAttrs, jump = true, controlAttrs, summary }) => {
   const pages = Math.max(1, Math.ceil(total / pageSize));
+  const cur = Math.min(Math.max(1, page), pages);
   const [to, setTo] = React.useState('');
-  const nav = 'grid h-8 w-8 place-items-center rounded-control border border-jz-border text-jz-ink-2 hover:bg-jz-surface-2 disabled:opacity-45 disabled:pointer-events-none max-[760px]:h-jz-touch max-[760px]:w-jz-touch';
+  const from = total ? (cur - 1) * pageSize + 1 : 0, upto = Math.min(total, cur * pageSize);
+  const nav = 'grid h-jz-control min-w-jz-control place-items-center rounded-control px-1.5 text-label text-jz-ink-2 hover:bg-jz-hover hover:text-jz-ink disabled:text-jz-muted disabled:pointer-events-none max-[760px]:h-jz-touch max-[760px]:min-w-jz-touch';
   return (
-    <nav aria-label="分页" className={cx('flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-jz-border px-4 py-2 text-label text-jz-muted', className)} {...dataAttrs}>
-      <span>{summary ?? <>共 <span className="tnum text-jz-ink-2">{total}</span> 条</>}</span>
-      <div className="flex flex-wrap items-center gap-2">
+    <nav aria-label="分页" className={cx('flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-jz-border px-4 py-2.5 text-label text-jz-ink-2', className)} {...dataAttrs} data-pager>
+      <span data-pager-summary>{summary ?? <>第 <span className="font-mono tnum text-jz-ink">{from}–{upto}</span> 条，共 <span className="font-mono tnum font-semibold text-jz-ink">{total}</span> 条</>}</span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {onPageSize && (
           <label className="flex items-center gap-2">
-            <span className="max-[760px]:sr-only">每页</span>
+            <span>每页</span>
             <span className="w-24 flex-none">
-              <Select value={pageSize} onChange={(e) => onPageSize(Number(e.target.value))} className="!h-8 text-label" aria-label="每页条数">
+              <Select value={pageSize} onChange={(e) => onPageSize(Number(e.target.value))} className="font-mono tnum" aria-label="每页条数" {...controlAttrs?.sizeSelect}>
                 {pageSizes.map((n) => <option key={n} value={n} {...controlAttrs?.size?.(n)}>{n}</option>)}
               </Select>
             </span>
           </label>
         )}
+        <div className="flex items-center gap-0.5">
+          <button type="button" className={nav} disabled={cur <= 1} onClick={() => onPage(cur - 1)} aria-label="上一页" title="上一页" {...controlAttrs?.prev}><ChevronLeft size={16} aria-hidden /></button>
+          {pageWindow(cur, pages).map((p, i) => p === '…'
+            ? <span key={`gap${i}`} aria-hidden className="grid h-jz-control w-6 place-items-center text-jz-muted">…</span>
+            : <button key={p} type="button" onClick={() => onPage(p)} aria-label={`第 ${p} 页`} aria-current={p === cur ? 'page' : undefined} {...controlAttrs?.page?.(p)}
+                className={cx(nav, 'font-mono tnum', p === cur && 'bg-jz-brand-soft font-semibold text-jz-ink hover:bg-jz-brand-soft', p !== cur && Math.abs(p - cur) > 1 && p !== 1 && p !== pages && 'max-[760px]:hidden')}>{p}</button>)}
+          <button type="button" className={nav} disabled={cur >= pages} onClick={() => onPage(cur + 1)} aria-label="下一页" title="下一页" {...controlAttrs?.next}><ChevronRight size={16} aria-hidden /></button>
+          <span className="sr-only" aria-live="polite">第 {cur} / {pages} 页</span>
+        </div>
         {jump && pages > 1 && (
           <label className="flex items-center gap-2">
-            <span className="max-[760px]:sr-only">跳至</span>
+            <span>跳至</span>
             <input value={to} inputMode="numeric" aria-label="跳至页码" placeholder="页码" {...controlAttrs?.jump}
               onChange={(e) => setTo(e.target.value.replace(/\D/g, ''))}
               onKeyDown={(e) => { if (e.key === 'Enter') { const p = Number(to); if (p >= 1 && p <= pages) onPage(p); setTo(''); } }}
-              className="h-8 w-16 rounded-control border border-jz-border-strong bg-jz-surface px-2 text-center font-mono text-label tnum text-jz-ink placeholder:text-jz-muted" />
+              className="h-jz-control w-16 rounded-control border border-jz-border-strong bg-jz-surface px-2 text-center font-mono text-label tnum text-jz-ink placeholder:text-jz-muted max-[760px]:h-jz-touch" />
           </label>
         )}
-        <button type="button" className={nav} disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="上一页" title="上一页" {...controlAttrs?.prev}><ChevronLeft size={16} aria-hidden /></button>
-        <span className="tnum text-jz-ink-2" aria-live="polite">{page} / {pages}</span>
-        <button type="button" className={nav} disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="下一页" title="下一页" {...controlAttrs?.next}><ChevronRight size={16} aria-hidden /></button>
       </div>
     </nav>
   );
@@ -224,7 +247,7 @@ export const BulkBar: React.FC<{ count: number; onClear: () => void; children: R
     <div role="region" aria-label="批量操作" data-bulk-bar className={cx('flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-jz-border bg-jz-brand-soft px-5 py-2 text-label text-jz-ink', className)}>
       <span>已选 <span className="tnum font-semibold">{count}</span> 项</span>
       <div className="flex flex-1 flex-wrap items-center gap-2">{children}</div>
-      <button type="button" onClick={onClear} className="rounded-control px-2 h-8 text-jz-ink-2 hover:bg-jz-surface hover:text-jz-ink">取消选择</button>
+      <button type="button" onClick={onClear} className="rounded-control px-2 h-jz-control text-jz-ink-2 hover:bg-jz-surface hover:text-jz-ink">取消选择</button>
     </div>
   );
 };

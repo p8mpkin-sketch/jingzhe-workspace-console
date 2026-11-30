@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Bug, DoorOpen, KeyRound, Link2, PanelLeft, ShieldOff, X } from 'lucide-react';
+import { Bug, DoorOpen, KeyRound, Link2, PanelLeft, SendHorizontal, ShieldOff, X } from 'lucide-react';
 import { api } from '@/services/api';
 import { Badge, ModelSelectorChip, ExportMenu, SearchableTaskCombobox, UniversalImportModal } from '@/components/ui';
 // The confirm and rename dialogs load when one of them opens (the page chunk does not grow).
@@ -455,8 +455,8 @@ export const AiAssistantPage: React.FC = () => {
           回答基于本地知识库检索增强,出处以 citations 为准
         </span>
         <button onClick={doSend} disabled={busy || !input.trim()}
- className="flex-none w-9 h-9 rounded-pill bg-jz-brand text-jz-on-brand flex items-center justify-center text-section font-semibold disabled:opacity-30 hover: transition-shadow"
- data-send-btn title="发送(Enter / Shift+Enter 换行)">➤</button>
+ className="flex-none h-jz-control-lg w-jz-control-lg rounded-control border border-transparent bg-jz-brand text-jz-on-brand grid place-items-center hover:bg-jz-brand/90 disabled:border-jz-border disabled:bg-jz-surface-2 disabled:text-jz-muted transition-colors duration-fast"
+ data-send-btn aria-label="发送" title="发送(Enter / Shift+Enter 换行)"><SendHorizontal size={18} aria-hidden /></button>
       </div>
     </div>
   );
@@ -488,7 +488,7 @@ export const AiAssistantPage: React.FC = () => {
         {/* 顶栏: 遥测胶囊 + 关联任务 + 开发者模式 */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-jz-border px-4 py-1.5 [&>*]:whitespace-nowrap">
           <button type="button" onClick={() => setSessOpen(true)} data-ai-session-toggle aria-label="打开会话列表" title="会话列表"
-            className="grid h-8 w-8 place-items-center rounded-control text-jz-muted hover:bg-jz-surface-2 hover:text-jz-ink lg:hidden max-[760px]:h-jz-touch max-[760px]:w-jz-touch">
+            className="grid h-jz-control w-jz-control place-items-center rounded-control text-jz-ink-2 hover:bg-jz-surface-2 hover:text-jz-ink lg:hidden max-[760px]:h-jz-touch max-[760px]:w-jz-touch">
             <PanelLeft size={16} aria-hidden />
           </button>
           <span className="min-w-0 truncate text-meta text-jz-muted">{auditTids.length ? `任务追问模式 #${auditTids.join('+')}` : 'APK 安全审计助手'}</span>
@@ -503,7 +503,7 @@ export const AiAssistantPage: React.FC = () => {
               全平台升级 Step4②: 下拉换 SearchableTaskCombobox(#ID/包名/应用名模糊+快速筛选) */}
           <div className="relative">
             <button onClick={() => setLinkOpen((v) => !v)} disabled={!current} data-link-btn
- className="flex items-center gap-0.5 text-meta text-jz-muted hover:text-jz-brand disabled:opacity-40"
+ className="flex items-center gap-0.5 text-label text-jz-ink-2 hover:text-jz-brand disabled:text-jz-muted disabled:cursor-not-allowed"
  title="关联已完成审计任务(会话按任务归类)">
               <Link2 size={12} /> 关联任务
             </button>
@@ -570,21 +570,21 @@ export const AiAssistantPage: React.FC = () => {
             <div className="min-h-full flex flex-col justify-center max-w-[760px] mx-auto px-4 py-8 w-full">
               <div className="text-center mb-5">
                 <div className="text-title font-semibold text-jz-ink mb-1">APK 安全审计助手</div>
-                <div className="text-meta text-jz-muted">基于本地知识库的检索增强问答——回答带出处</div>
+                <div className="text-body text-jz-ink-2">基于本地知识库的检索增强问答——回答带出处</div>
               </div>
               {composer}
               <div className="grid grid-cols-2 gap-3 mt-5">
  {SUGGESTS.map((s, i) => (
                   <button key={i} onClick={() => askSuggest(s.q)} data-suggest-card={i}
- className="text-left px-3.5 py-3 rounded-panel bg-jz-surface shadow-card
- hover:-translate-y-0.5 hover:shadow-card transition-all duration-150">
+ className="text-left px-3.5 py-3 rounded-card border border-jz-border bg-jz-surface
+ hover:border-jz-border-strong hover:bg-jz-hover transition-colors duration-fast">
                     <div className="flex items-center gap-2 mb-1.5">
                       <span aria-hidden className={`w-7 h-7 rounded-control bg-jz-surface-2 ${s.tint} inline-flex items-center justify-center flex-none`}>
-                        <s.icon size={15} />
+                        <s.icon size={20} aria-hidden />
                       </span>
                       <span className="text-body font-semibold text-jz-ink" data-suggest-title>{s.title}</span>
                     </div>
-                    <div className="text-meta text-jz-muted leading-relaxed line-clamp-2" data-suggest-preview>{s.q}</div>
+                    <div className="text-label text-jz-ink-2 line-clamp-2" data-suggest-preview>{s.q}</div>
                   </button>
                 ))}
               </div>
@@ -685,7 +685,7 @@ export const AiAssistantPage: React.FC = () => {
             <span className="text-meta font-semibold text-jz-ink truncate flex-1" title={chunkPreview.title}>{chunkPreview.title}</span>
             <span className="text-meta font-mono text-jz-muted whitespace-nowrap">task{chunkPreview.task_id}</span>
             <button type="button" onClick={() => setChunkPreview(null)} data-chunk-close title="关闭对照" aria-label="关闭引用原文"
- className="grid h-8 w-8 place-items-center rounded-control text-jz-muted hover:bg-jz-surface-2 hover:text-jz-ink"><X size={14} aria-hidden /></button>
+ className="grid h-jz-control w-jz-control place-items-center rounded-control text-jz-ink-2 hover:bg-jz-surface-2 hover:text-jz-ink"><X size={16} aria-hidden /></button>
           </div>
           <div className="flex-1 overflow-auto px-2.5 py-2">
             <div className="text-meta font-mono text-jz-muted mb-1.5 truncate">{chunkPreview.ref}</div>

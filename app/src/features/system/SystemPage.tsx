@@ -10,7 +10,7 @@ import {
   StatusBadge, Tag, Dialog, ConfirmDialog, Drawer, EmptyState, ErrorState, PermissionState, InlineAlert, SkeletonLoader, cx,
 } from '@/components/ui';
 import type { Column, TabItem } from '@/components/ui';
-import { Copy, KeyRound, Plus, RefreshCw, ScrollText, Trash2, Users, Webhook } from 'lucide-react';
+import { Copy, KeyRound, Plus, RefreshCw, ScrollText, ShieldCheck, Trash2, UserCheck, Users, Webhook } from 'lucide-react';
 import { moduleLabel } from '@/layout/navigation';
 import { ModelConsole } from './ModelConsole';
 import { useRead } from '@/features/dashboard/readout';
@@ -230,7 +230,7 @@ function UsersTab() {
     { key: 'role', header: '角色', cell: (u) => (
       <span className="w-36 inline-block">
         <Select value={ALL_ROLES.includes(u.role) ? u.role : ''} onChange={(e) => setRole(u.id, e.target.value)} aria-label={`${u.username} 的角色`}
-          title={u.role === 'disabled' ? '账号已停用,请先启用再调整角色' : '调整角色'} disabled={u.role === 'disabled'} className="!h-8 font-mono text-label">
+          title={u.role === 'disabled' ? '账号已停用,请先启用再调整角色' : '调整角色'} disabled={u.role === 'disabled'} className="!h-jz-control-sm font-mono text-label">
           <option value="">已停用</option>
           {ALL_ROLES.map((r) => <option key={r}>{r}</option>)}
         </Select>
@@ -257,9 +257,9 @@ function UsersTab() {
     <div className="space-y-6">
       <div data-user-stats>
         <MetricGrid>
-          <Metric label="用户" value={users ? list.length : ''} loading={!users} />
-          <Metric label="启用 / 停用" value={users ? <>{activeCnt}<span className="text-section text-jz-muted"> / {list.length - activeCnt}</span></> : ''} loading={!users} />
-          <Metric label="管理员" value={users ? adminCnt : ''} loading={!users} />
+          <Metric icon={<Users aria-hidden />} label="用户" value={users ? list.length : ''} loading={!users} />
+          <Metric icon={<UserCheck aria-hidden />} label="启用 / 停用" value={users ? <>{activeCnt}<span className="text-section text-jz-muted"> / {list.length - activeCnt}</span></> : ''} loading={!users} />
+          <Metric icon={<ShieldCheck aria-hidden />} label="管理员" value={users ? adminCnt : ''} loading={!users} />
         </MetricGrid>
       </div>
 
@@ -401,8 +401,8 @@ function AuditTab() {
     try { const v = JSON.parse(s); return typeof v === 'string' ? s : JSON.stringify(v, null, 2); } catch { return s; }
   };
   const fmtTs = (ts: number) => new Date(ts * 1000).toLocaleString('zh-CN', { hour12: false });
-  const presetBtn = (on: boolean) => cx('h-8 rounded-pill border px-3 text-label transition-colors duration-hover',
-    on ? 'border-jz-brand bg-jz-brand-soft font-semibold text-jz-ink' : 'border-jz-border text-jz-ink-2 hover:bg-jz-surface-2');
+  const presetBtn = (on: boolean) => cx('h-jz-control rounded-control border px-2.5 text-label transition-colors duration-fast max-[760px]:h-jz-touch',
+    on ? 'border-jz-brand bg-jz-brand-soft font-semibold text-jz-ink' : 'border-jz-border-strong/60 bg-jz-raised text-jz-ink-2 hover:border-jz-border-strong hover:text-jz-ink');
   const filtersOn = !!(q || action || username || from || to);
 
   const cols: Column<any>[] = [

@@ -52,8 +52,8 @@ export const CandidatesTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
   const cols: Column<CandidateRow>[] = [
     { key: 'app', header: '应用', card: 'title', cell: (c) => (
       <div className="min-w-0">
-        <div className="truncate font-medium text-jz-ink">{c.app_name || '—'}</div>
-        <div className="break-all font-mono text-meta font-normal text-jz-muted">{c.package}</div>
+        <div className="jz-name truncate" data-name>{c.app_name || '—'}</div>
+        <div className="break-all font-mono text-mono font-normal text-jz-muted">{c.package}</div>
       </div>
     ) },
     { key: 'developer', header: '开发者', cell: (c) => c.developer || '—' },
@@ -62,7 +62,7 @@ export const CandidatesTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
     { key: 'confidence', header: '置信度', align: 'right', cell: (c) => Math.round((c.confidence || 0) * 100) + '%' },
     { key: 'status', header: '状态', cell: (c) => <StatusBadge tone={tone(c.status)}>{candText(c.status)}</StatusBadge> },
     { key: 'link', header: '来源页', align: 'right', card: 'action', cell: (c) => (c.source_url
-      ? <a href={c.source_url} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1 rounded-control px-2 text-label text-jz-brand hover:bg-jz-brand-soft">打开 <ExternalLink size={14} aria-hidden /></a>
+      ? <a href={c.source_url} target="_blank" rel="noreferrer" className="inline-flex h-jz-control-sm items-center gap-1 rounded-control px-2 text-label font-medium text-jz-brand hover:bg-jz-brand-soft">打开 <ExternalLink size={14} aria-hidden /></a>
       : '—') },
   ];
 

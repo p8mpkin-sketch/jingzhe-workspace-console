@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
-import { pressable } from '@/components/ui';
+import { pressable, StatusGlyph } from '@/components/ui';
+import type { GlyphKind } from '@/components/ui';
 import { Bot, Check, CheckSquare, ChevronDown, ChevronRight, MessageSquarePlus, Search, Trash2 } from 'lucide-react';
 import type { AgentSession } from '../types';
 import { sessionMeta } from '../model/sessionMeta';
@@ -38,13 +39,7 @@ const statusTone = (s: AgentSession) => (
 const statusBar = (s: AgentSession) => (
   s.status === 'done' ? 'bg-jz-teal/70' : s.status === 'running' ? 'bg-jz-brand/80' : 'bg-jz-muted/30'
 );
-const statusPill = (s: AgentSession) => (
-  s.status === 'done'
-    ? 'bg-jz-teal/10 text-jz-teal'
-    : s.status === 'running'
-      ? 'bg-jz-brand/10 text-jz-brand'
-      : 'bg-jz-muted/10 text-jz-muted'
-);
+const statusGlyph = (s: AgentSession): GlyphKind => (s.status === 'done' ? 'done' : s.status === 'running' ? 'running' : 'paused');
 
 export const AgentSidebar: React.FC<{
   sessions: AgentSession[];
@@ -167,7 +162,7 @@ export const AgentSidebar: React.FC<{
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
             <span className="flex-none text-meta font-mono text-jz-muted">#{String(si + 1).padStart(2, '0')}</span>
-            <span className={`flex-1 min-w-0 text-meta font-semibold truncate leading-5 ${active ? 'text-jz-ink' : 'text-jz-ink-2'}`}>
+            <span className={`flex-1 min-w-0 text-body font-semibold truncate leading-5 ${active ? 'text-jz-ink' : 'text-jz-ink-2'}`}>
               {s.title || '(未命名)'}
             </span>
           </div>
@@ -175,7 +170,7 @@ export const AgentSidebar: React.FC<{
             <div className="text-meta leading-4 text-jz-muted truncate mt-0.5" data-agent-session-preview>{s.preview}</div>
           )}
           <div className="flex items-center gap-1.5 mt-1 text-meta min-w-0">
-            <span className={`px-1.5 py-0.5 rounded-control flex-none font-semibold ${statusPill(s)}`}>{statusLabel(s)}</span>
+            <span className="inline-flex flex-none items-center gap-1 font-medium text-jz-ink-2" data-agent-session-status><StatusGlyph kind={statusGlyph(s)} />{statusLabel(s)}</span>
             <span className="font-mono text-jz-muted flex-none">{fmt(s.updated_at)}</span>
             {s.task_id != null && !isTask && <><span className="text-jz-muted">·</span><span className="font-mono text-jz-muted truncate">#{s.task_id}</span></>}
           </div>
@@ -238,25 +233,25 @@ export const AgentSidebar: React.FC<{
       </div>
 
       <button onClick={onNew} data-agent-new
-        className="w-full flex items-center justify-center gap-1.5 mb-2.5 px-2 py-2 rounded-card bg-jz-brand text-jz-on-brand text-meta font-semibold shadow-card hover:opacity-90 transition-opacity">
-        <MessageSquarePlus size={14} /> 新建 Agent 会话
+        className="w-full flex h-jz-nav-action items-center justify-center gap-2 mb-2.5 px-3 rounded-control bg-jz-brand text-jz-on-brand text-body font-semibold hover:bg-jz-brand/90 transition-colors duration-fast">
+        <MessageSquarePlus size={18} aria-hidden /> 新建 Agent 会话
       </button>
 
       <div className="relative mb-2">
-        <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-jz-muted" />
+        <Search size={16} aria-hidden className="absolute left-2.5 top-1/2 -translate-y-1/2 text-jz-muted" />
         <input value={q} onChange={(e) => setQ(e.target.value)} data-agent-search
           placeholder="搜索会话 / 标题 / 任务"
-          className="w-full pl-8 pr-2.5 py-1.5 rounded-card bg-jz-surface/70 border border-jz-border/40 text-meta text-jz-ink placeholder:text-jz-muted outline-none focus:ring-1 focus:ring-jz-brand/40" />
+          aria-label="搜索 Agent 会话" className="w-full h-jz-control pl-8 pr-2.5 rounded-control bg-jz-raised border border-jz-border-strong/60 text-label text-jz-ink placeholder:text-jz-muted" />
       </div>
 
       <div className="flex items-center gap-0.5 mb-2 p-0.5 rounded-card bg-jz-surface/70 border border-jz-border/40" data-agent-session-tabs>
         <button onClick={() => setTab('tasks')} data-agent-tab="tasks"
-          className={`flex-1 px-2 py-1 rounded-control text-meta font-semibold transition-colors ${tab === 'tasks' ? 'bg-jz-surface text-jz-ink shadow-card' : 'text-jz-muted hover:text-jz-ink-2'}`}>
-          任务 {!listWord && <span className="font-mono opacity-60">{real.length}</span>}
+          className={`flex-1 px-2 py-1 rounded-control text-label font-semibold transition-colors ${tab === 'tasks' ? 'bg-jz-surface text-jz-ink shadow-card' : 'text-jz-muted hover:text-jz-ink-2'}`}>
+          任务 {!listWord && <span className="font-mono text-mono tnum text-jz-muted">{real.length}</span>}
         </button>
         <button onClick={() => setTab('tests')} data-agent-tab="tests"
-          className={`flex-1 px-2 py-1 rounded-control text-meta font-semibold transition-colors ${tab === 'tests' ? 'bg-jz-surface text-jz-ink shadow-card' : 'text-jz-muted hover:text-jz-ink-2'}`}>
-          测试 {!listWord && <span className="font-mono opacity-60">{tests.length}</span>}
+          className={`flex-1 px-2 py-1 rounded-control text-label font-semibold transition-colors ${tab === 'tests' ? 'bg-jz-surface text-jz-ink shadow-card' : 'text-jz-muted hover:text-jz-ink-2'}`}>
+          测试 {!listWord && <span className="font-mono text-mono tnum text-jz-muted">{tests.length}</span>}
         </button>
       </div>
 

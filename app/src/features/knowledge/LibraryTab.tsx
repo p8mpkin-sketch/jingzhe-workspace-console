@@ -2,7 +2,7 @@
 // entry detail on the right. Local entries (apksec-skills-local) are listed with the backend rows and marked.
 import React, { useEffect, useMemo, useState } from 'react';
 import { Braces, FolderOpen, RefreshCw } from 'lucide-react';
-import { Button, DataTable, DataToolbar, Drawer, EmptyState, ErrorState, PermissionState, SkeletonLoader, StaleNotice, StatusBadge, cx } from '@/components/ui';
+import { Button, DataTable, DataToolbar, Drawer, EmptyState, ErrorState, FilterBar, FilterChips, PermissionState, SearchField, Select, SkeletonLoader, StaleNotice, StatusBadge } from '@/components/ui';
 import type { Column } from '@/components/ui';
 import { STALE_WORD, useSlow } from '@/features/dashboard/readout';
 import type { Read } from '@/features/dashboard/readout';
@@ -37,17 +37,17 @@ export const LibraryTab: React.FC<{
   const slow = useSlow(read.state === 'loading');
 
   const cols: Column<SkillRow>[] = [
-    { key: 'name', header: '名称', card: 'title', cell: (s) => (
+    { key: 'name', header: '名称', card: 'title', name: true, cell: (s) => (
       <span className="flex min-w-0 flex-col">
-        <span className="truncate font-medium text-jz-ink" title={s.name}>{s.name}</span>
-        {s.description && <span className="truncate text-meta text-jz-muted" title={s.description}>{s.description}</span>}
+        <span className="jz-name truncate" title={s.name} data-name>{s.name}</span>
+        {s.description && <span className="truncate text-meta font-normal text-jz-muted" title={s.description}>{s.description}</span>}
       </span>
     ) },
     { key: 'kind', header: '来源分类', cell: (s) => <span className="text-jz-ink-2">{kindOf(s).tab}{isLocal(s) && <span className="ml-1 text-jz-muted">· 本地</span>}</span> },
     { key: 'status', header: '状态', cell: (s) => <StatusBadge tone={s.status === 'disabled' ? 'neutral' : s.status === 'draft' ? 'attention' : 'success'}>{STATUS_LABEL[s.status || 'active'] || s.status}</StatusBadge> },
     { key: 'uses', header: '实战', align: 'right', mono: true, width: 'w-20', cell: (s) => ((s.uses || 0) > 0 ? s.uses : <span className="text-jz-muted">—</span>) },
     { key: 'rate', header: '成功率', align: 'right', mono: true, width: 'w-24', cell: (s) => ((s.uses || 0) > 0 ? `${Math.round(((s.wins || 0) / (s.uses || 1)) * 100)}%` : <span className="text-jz-muted" title="没有任务结果记录,不按 0% 计">—</span>) },
-    { key: 'path', header: '注册路径', mono: true, cell: (s) => <span className="block max-w-[18rem] truncate text-jz-ink-2" title={s.source_path}>{formatSkillPath(s.source_path).label}</span> },
+    { key: 'path', header: '注册路径', mono: true, cell: (s) => <span className="block max-w-[12rem] truncate text-jz-ink-2" title={s.source_path}>{formatSkillPath(s.source_path).label}</span> },
     { key: 'verified', header: '最近验证', mono: true, width: 'w-28', cell: (s) => fmtTime(s.last_verified_at) },
   ];
 
@@ -91,26 +91,31 @@ export const LibraryTab: React.FC<{
   return (
     <div className="space-y-3" data-knowledge-library>
       {read.state === 'stale' && <StaleNotice reason={`${STALE_WORD},下面是上次读到的列表。`} onRefresh={read.reload} />}
-      {rows.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5" data-scene-tabs role="group" aria-label="来源分类">
-          {[['全部', rows.length] as [string, number], ...cats].map(([k, n]) => (
-            <button key={k} type="button" onClick={() => onCat(k)} data-scene-tab={k} aria-pressed={cat === k}
-              className={cx('inline-flex h-8 items-center gap-1.5 rounded-control border px-2.5 text-label transition-colors duration-hover max-[760px]:h-jz-touch',
-                cat === k ? 'border-jz-brand bg-jz-brand-soft font-medium text-jz-ink' : 'border-jz-border text-jz-ink-2 hover:bg-jz-hover')}>
-              {k}<span className="font-mono text-mono tnum text-jz-muted">{n}</span>
-            </button>
-          ))}
+      <section className="jz-pane rounded-card" aria-label="知识条目列表">
+        <FilterBar label="筛选知识条目" mainAttrs={{ 'data-toolbar-main': '' }}
+          search={<SearchField label="搜索知识条目" placeholder="搜索名称、说明、来源、标签…" value={q} onValueChange={onQ} data-skill-search data-toolbar-search className="w-full" />}
+          filters={rows.length > 0 ? [{
+            key: 'cat', label: '来源分类', dataAttrs: { 'data-scene-tabs': '' },
+            control: <FilterChips label="来源分类" value={cat} onChange={onCat}
+              items={[['全部', rows.length] as [string, number], ...cats].map(([k, n]) => ({ key: k, label: k, count: n, dataAttrs: { 'data-scene-tab': k } }))} />,
+            active: cat !== '全部' && cat, onClear: () => onCat('全部'),
+          }] : []}
+          result={read.state === 'value' || read.state === 'stale' ? <>{shown.length} 条</> : null}
+          trailing={<Select aria-label="排序" value={sort} onChange={(e) => onSort(e.target.value as SortKey)} data-skill-sort data-toolbar-sort className="w-36">
+            {SORTS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </Select>}
+          onClearAll={() => { onCat('全部'); onQ(''); }} />
+        <div onKeyDown={onKeyDown} data-skill-grid className="border-t border-jz-border">
+          <DataTable<SkillRow> stickyHeader={false} label="知识条目" columns={cols} rows={state ? [] : paged} rowKey={(s) => s.id} state={state}
+            onRowClick={(s) => setOpenId(s.id)}
+            rowDataAttrs={(s) => ({ 'data-skill-row': s.id, 'data-skill-card': s.name, 'data-skill-local': isLocal(s) ? '' : undefined })} />
         </div>
-      )}
-      <DataToolbar probe="skills"
-        search={q} onSearch={onQ} searchPlaceholder="搜索名称、说明、来源、标签…" searchDataAttrs={{ 'data-skill-search': '' }}
-        sortOptions={SORTS} sort={sort} onSort={(id) => onSort(id as SortKey)} sortDataAttrs={{ 'data-skill-sort': '' }}
-        pager={read.state === 'value' || read.state === 'stale' ? { total: shown.length, page: safePage, pageSize, onPage: setPage, onPageSize: setPageSize } : undefined} />
-      <div onKeyDown={onKeyDown} data-skill-grid>
-        <DataTable<SkillRow> stickyHeader={false} label="知识条目" columns={cols} rows={state ? [] : paged} rowKey={(s) => s.id} state={state}
-          onRowClick={(s) => setOpenId(s.id)}
-          rowDataAttrs={(s) => ({ 'data-skill-row': s.id, 'data-skill-card': s.name, 'data-skill-local': isLocal(s) ? '' : undefined })} />
-      </div>
+        {(read.state === 'value' || read.state === 'stale') && shown.length > 0 && (
+          <div className="border-t border-jz-border px-4 py-3">
+            <DataToolbar probe="skills" pager={{ total: shown.length, page: safePage, pageSize, onPage: setPage, onPageSize: setPageSize }} />
+          </div>
+        )}
+      </section>
       <Drawer open={!!open} width={640} title={open ? open.name : ''} onClose={() => setOpenId(null)}>
         {open && <SkillDetail s={open} isAdmin={isAdmin} tasks={tasks} mountTid={mountTid} onMountTid={setMountTid}
           onStatus={onStatus} onDelete={(s) => { onDelete(s); }} />}

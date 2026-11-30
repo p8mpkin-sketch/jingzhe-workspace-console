@@ -11,10 +11,15 @@ export const Popover: React.FC<{
   label: string;
   role?: 'dialog' | 'menu';
   className?: string;
-}> = ({ trigger, children, align = 'end', side = 'bottom', label, role = 'dialog', className }) => {
+  /** Keep the panel in the DOM while closed (hidden), so controls inside it keep their state and probes. */
+  keepMounted?: boolean;
+  /** Called whenever the panel opens or closes. */
+  onOpenChange?: (open: boolean) => void;
+}> = ({ trigger, children, align = 'end', side = 'bottom', label, role = 'dialog', className, keepMounted, onOpenChange }) => {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
   const id = useId();
+  useEffect(() => { onOpenChange?.(open); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   // On open, focus moves into the panel: the first enabled item of a menu, else the first focusable control.
   useEffect(() => {
     if (!open) return;
@@ -59,8 +64,8 @@ export const Popover: React.FC<{
   return (
     <span ref={wrap} className="relative inline-flex">
       {trigger({ onClick: () => setOpen((v) => !v), 'aria-expanded': open, 'aria-controls': id, 'aria-haspopup': role })}
-      {open && (
-        <div id={id} role={role} aria-label={label}
+      {(open || keepMounted) && (
+        <div id={id} role={open ? role : undefined} aria-label={open ? label : undefined} hidden={!open}
           className={cx('absolute z-30 min-w-48 max-w-[92vw] rounded-card border border-jz-border bg-jz-raised p-1 shadow-raised',
             side === 'bottom' ? 'top-full mt-1.5' : 'bottom-full mb-1.5', align === 'end' ? 'right-0' : 'left-0', className)}>
           {typeof children === 'function' ? children(close) : children}
@@ -73,7 +78,7 @@ export const Popover: React.FC<{
 /** One row of a Popover used as a menu. */
 export const MenuItem: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { icon?: React.ReactNode; danger?: boolean }> =
   ({ icon, danger, className, children, type = 'button', ...rest }) => (
-    <button type={type} role="menuitem" className={cx('flex w-full items-center gap-2 rounded-control px-2.5 h-jz-control max-[760px]:h-jz-touch text-label text-left whitespace-nowrap disabled:opacity-45',
+    <button type={type} role="menuitem" className={cx('flex w-full items-center gap-2 rounded-control px-2.5 h-jz-control max-[760px]:h-jz-touch text-label text-left whitespace-nowrap disabled:text-jz-muted disabled:cursor-not-allowed',
       danger ? 'text-jz-red hover:bg-jz-red/10' : 'text-jz-ink hover:bg-jz-hover', className)} {...rest}>
       {icon}{children}
     </button>

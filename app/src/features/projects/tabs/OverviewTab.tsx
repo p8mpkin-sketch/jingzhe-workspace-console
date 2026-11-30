@@ -1,6 +1,6 @@
 import React from 'react';
 import { Activity, ArrowRight, Check, FileText, Upload } from 'lucide-react';
-import { AsyncBoundary, Button, EmptyState, Panel, StackedBar, StatusBadge } from '@/components/ui';
+import { AsyncBoundary, Button, EmptyState, Panel, Readout, StackedBar, StatusBadge } from '@/components/ui';
 import type { ProjectCtx } from '../ProjectDetailPage';
 import { isLive, reportName, reportStatus, statusText, templateText, tone } from '../projectModel';
 
@@ -49,13 +49,10 @@ export const OverviewTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
                 { key: 'done', label: '完成', value: done, tone: 'success' }, { key: 'active', label: '执行中', value: active, tone: 'attention' },
                 { key: 'failed', label: '失败', value: failed, tone: 'danger' }, { key: 'pending', label: '未执行', value: pending, tone: 'neutral' },
               ]} />
-              <dl className="grid grid-cols-2 border-t border-jz-border tablet:grid-cols-4">
-                {[['完成', done], ['执行中', active], ['失败', failed], ['未执行', pending]].map(([l, v]) => (
-                  <div key={l as string} className="border-jz-border px-4 py-2.5 [&:not(:last-child)]:border-r max-[760px]:border-b">
-                    <dt className="text-meta text-jz-muted">{l}</dt><dd className="font-mono text-section font-medium tnum text-jz-ink">{v}</dd>
-                  </div>
-                ))}
-              </dl>
+              <Readout dense className="rounded-none border-x-0 border-b-0" label="应用状态" cells={[
+                { label: '完成', value: done }, { label: '执行中', value: active },
+                { label: '失败', value: failed, tone: failed > 0 ? 'danger' : undefined }, { label: '未执行', value: pending },
+              ]} />
             </>
           ) : <div className="h-4" />}
         </AsyncBoundary>

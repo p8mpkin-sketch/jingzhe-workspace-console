@@ -2,7 +2,7 @@ import React, { useId } from 'react';
 import { Search, X } from 'lucide-react';
 import { cx } from './cx';
 
-/** Shared control surface: 36 px, 8 px radius, strong outline (3:1), brand focus ring from the global layer. */
+/** Shared control surface: 32 px (36 on phones), 6 px radius, strong outline (3:1), brand focus ring from the global layer. */
 export const CONTROL = 'w-full rounded-control border border-jz-border-strong bg-jz-surface text-body text-jz-ink ' +
   'placeholder:text-jz-muted transition-colors duration-hover hover:border-jz-ink-2 ' +
   'disabled:bg-jz-surface-2 disabled:text-jz-muted disabled:cursor-not-allowed ' +
@@ -26,12 +26,12 @@ export const Field: React.FC<FieldProps> = ({ label, hint, error, required, clas
   const noteId = hint || error ? `${id}-note` : undefined;
   return (
     <div className={cx('flex flex-col gap-1.5 min-w-0', className)}>
-      <label htmlFor={id} className="text-label font-medium text-jz-ink-2">
+      <label htmlFor={id} className="text-meta font-semibold text-jz-ink-2">
         {label}{required && <span className="text-jz-red" aria-hidden> *</span>}
       </label>
       {children({ id, describedBy: noteId, invalid: !!error })}
       {(error || hint) && (
-        <p id={noteId} role={error ? 'alert' : undefined} className={cx('text-meta', error ? 'text-jz-red' : 'text-jz-muted')}>{error || hint}</p>
+        <p id={noteId} role={error ? 'alert' : undefined} className={cx('text-meta', error ? 'text-jz-red' : 'text-jz-ink-2')}>{error || hint}</p>
       )}
     </div>
   );

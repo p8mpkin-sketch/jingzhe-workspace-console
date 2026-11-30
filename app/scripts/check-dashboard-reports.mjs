@@ -261,7 +261,7 @@ await group('Z', async () => {
       const s = await open('/dashboard', { ...opt, wait: 2000 });
       const st = await attr(s.page, sel, a); const t = await text(s.page, sel);
       const retry = RETRY.test(t);
-      const digits = /\d/.test(t.replace(/^[^\n]*?(运行|排队|失败|已完成|评估总数|严重 \/ 高 风险发现|执行节点在线)/, ''));
+      const digits = /\d/.test(t.replace(/^[^\n]*?(运行|排队|失败|已完成|评估总数|严重 \/ 高 风险发现|执行节点在线|完成|总数|严重 \/ 高|节点在线)/, ''));
       ok(`Z ${name} ${kind}: ${word === 'permission' ? '无权限 without retry' : '未读取 with retry'}, no number`, st === word && (word === 'permission' ? !retry && t.includes('无权限') : retry && t.includes('未读取')) && (sel.includes('data-cell') ? !digits : true), `${st} · ${t.slice(0, 80)}`);
       await s.ctx.close();
     }

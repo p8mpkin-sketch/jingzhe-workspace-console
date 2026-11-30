@@ -15,8 +15,8 @@
   --jz-overlay: 254 253 251;     /* dialogs, drawers */
   --jz-surface-2: 238 237 232;   /* subtle fill: chips, hover on a pane */
   --jz-ink: 24 25 28;
-  --jz-ink-2: 62 66 74;
-  --jz-muted: 88 92 102;         /* >= 4.5:1 on every surface level, rail included */
+  --jz-ink-2: 52 56 64;          /* body text, table text, table and filter labels */
+  --jz-muted: 80 84 94;          /* auxiliary only (time, package, count notes); >= 4.5:1 on every surface level, rail included */
   --jz-border: 222 220 213;      /* hairlines */
   --jz-border-strong: 122 126 136; /* control outlines, >= 3:1 on every surface */
   --jz-brand: 48 76 204;
@@ -80,18 +80,23 @@
   --jz-font-display: "Instrument Sans", var(--jz-font-cjk), system-ui, sans-serif;
   --jz-font-body: "Inter", var(--jz-font-cjk), system-ui, sans-serif;
   --jz-font-mono: "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, var(--jz-font-cjk), monospace;
-  --jz-text-meta: 12px;      --jz-leading-meta: 1.45;
-  --jz-text-mono: 12px;      --jz-leading-mono: 1.5;     /* ids, hashes, timestamps */
+  /* Type scale (size / line height). Names are never set in meta; key numbers are >= 20; main information is >= 13;
+     11 (tiny) is only for chart ticks, print and the rail's group titles. */
+  --jz-text-tiny: 11px;      --jz-leading-tiny: 14px;    /* chart ticks, print footers, rail group titles */
+  --jz-text-meta: 12px;      --jz-leading-meta: 16px;    /* package, time, auxiliary notes; never a name */
+  --jz-text-mono: 12px;      --jz-leading-mono: 16px;    /* ids, hashes, timestamps */
   --jz-text-log: 12.5px;     --jz-leading-log: 1.6;      /* terminal and log output */
-  --jz-text-label: 13px;     --jz-leading-label: 1.4;
-  --jz-text-data: 13px;      --jz-leading-data: 1.4;     /* numeric table cells, mono + tabular */
-  --jz-text-body: 14px;      --jz-leading-body: 1.55;
-  --jz-text-section: 15px;   --jz-leading-section: 1.4;
-  --jz-text-title: 18px;     --jz-leading-title: 1.3;    /* dialog title, pane title */
-  --jz-text-headline: 22px;  --jz-leading-headline: 1.25; /* primary object on a page */
-  --jz-text-page: 24px;      --jz-leading-page: 1.25;
-  --jz-text-metric: 28px;    --jz-leading-metric: 1.1;
-  --jz-text-display: 40px;   --jz-leading-display: 1.05; /* the one dominant readout on a page */
+  --jz-text-label: 13px;     --jz-leading-label: 18px;   /* buttons, tabs, form labels, secondary lines */
+  --jz-text-data: 13px;      --jz-leading-data: 18px;    /* table body, numeric cells (mono + tabular) */
+  --jz-text-body: 14px;      --jz-leading-body: 20px;    /* body, descriptions, form controls */
+  --jz-text-nav: 14px;       --jz-leading-nav: 20px;     /* rail navigation */
+  --jz-text-name: 15px;      --jz-leading-name: 20px;    /* object names in tables and lists */
+  --jz-text-section: 16px;   --jz-leading-section: 22px; /* section and pane titles */
+  --jz-text-title: 18px;     --jz-leading-title: 24px;   /* dialog title */
+  --jz-text-headline: 22px;  --jz-leading-headline: 28px; /* primary object on a page */
+  --jz-text-page: 24px;      --jz-leading-page: 30px;
+  --jz-text-metric: 28px;    --jz-leading-metric: 32px;  /* key numbers; 32 / 36 from 1440 (below) */
+  --jz-text-display: 40px;   --jz-leading-display: 44px; /* the one dominant readout on a page */
   /* Text drawn by chart libraries on canvas (ECharts): read in JS through tokenPx(). */
   --jz-text-chart-label: 12px; /* axis names, radar indicators */
   --jz-text-chart-tick: 11px;  /* tick labels, legends, graph node labels */
@@ -112,27 +117,37 @@
   --jz-space-5: 20px;
   --jz-space-6: 24px;
   --jz-space-8: 32px;
+  --jz-space-10: 40px;
   --jz-space-12: 48px;
 
   /* ── Layout ── */
-  --jz-sidebar-w: 220px;
-  --jz-sidebar-w-collapsed: 56px;
+  --jz-sidebar-w: 248px;
+  --jz-sidebar-w-collapsed: 64px;
+  --jz-sidebar-brand-h: 56px;    /* mark and name */
+  --jz-nav-row-h: 44px;          /* one rail destination */
+  --jz-nav-action-h: 40px;       /* 新建评估 in the rail */
   --jz-topbar-h: 48px;
   --jz-content-max: 1680px;
   --jz-page-pad: 24px;
   --jz-prose-max: 760px;
   --jz-dialog-max: 640px;
+  --jz-control-h-sm: 28px;       /* row actions, dense toolbars */
   --jz-control-h: 32px;
-  --jz-control-h-lg: 36px;
+  --jz-control-h-lg: 40px;
   --jz-touch-min: 44px;
-  --jz-table-head-h: 32px;
-  --jz-row-h-dense: 36px;
-  --jz-row-h: 44px;
-  --jz-row-h-lg: 52px;
+  --jz-table-head-h: 36px;
+  --jz-row-h-dense: 40px;        /* evidence and workbench lists keep their density */
+  --jz-row-h: 56px;              /* one-line table row */
+  --jz-row-h-lg: 64px;           /* two-line row: name + package / time */
   --jz-inspector-min: 280px;
   --jz-inspector-max: 480px;
   --jz-inspector-w: 340px;
   --jz-icon-stroke: 1.5;
+  /* Icon sizes (lucide takes numbers: read through ICON in components/ui/tokens.ts). */
+  --jz-icon-sm: 16px;            /* inline, buttons */
+  --jz-icon-md: 18px;            /* toolbars, large buttons */
+  --jz-icon-lg: 20px;            /* rail, metrics, state blocks */
+  --jz-glyph: 14px;              /* status glyph next to its word */
 
   /* ── Elevation ── Separation is a hairline and spacing; a shadow means "floats above the page". */
   --jz-shadow-card: none;
@@ -168,8 +183,8 @@ html.dark {
   --jz-overlay: 34 37 43;
   --jz-surface-2: 33 36 42;
   --jz-ink: 236 237 240;
-  --jz-ink-2: 190 195 204;
-  --jz-muted: 158 164 175;
+  --jz-ink-2: 204 208 216;
+  --jz-muted: 166 172 183;
   --jz-border: 38 41 48;
   --jz-border-strong: 112 118 130;
   --jz-brand: 138 158 255;
@@ -190,6 +205,7 @@ html.dark {
   color-scheme: dark;
 }
 @media (max-width: 1100px) { :root { --jz-page-pad: 16px; } }
+@media (min-width: 1440px) { :root { --jz-text-metric: 32px; --jz-leading-metric: 36px; } }
 @media (max-width: 760px) { :root { --jz-page-pad: 12px; --jz-control-h: 36px; } }
 @media (prefers-reduced-motion: reduce) {
   :root { --jz-motion-instant: 0ms; --jz-motion-fast: 0ms; --jz-motion-base: 0ms; --jz-motion-slow: 0ms; --jz-motion-pulse: 0ms; --jz-rise: 0px; }
@@ -200,6 +216,9 @@ body { font-family: var(--jz-font-body); font-size: var(--jz-text-body); line-he
 .jz-display { font-family: var(--jz-font-display); font-size: var(--jz-text-display); line-height: var(--jz-leading-display); font-weight: var(--jz-weight-strong); letter-spacing: var(--jz-tracking-display); }
 .jz-page-title { font-family: var(--jz-font-display); font-size: var(--jz-text-page); line-height: var(--jz-leading-page); font-weight: var(--jz-weight-strong); letter-spacing: var(--jz-tracking-page); }
 .jz-section { font-size: var(--jz-text-section); line-height: var(--jz-leading-section); font-weight: var(--jz-weight-strong); }
+.jz-name { font-size: var(--jz-text-name); line-height: var(--jz-leading-name); font-weight: var(--jz-weight-strong); color: rgb(var(--jz-ink)); }
+.jz-metric { font-family: var(--jz-font-display); font-size: var(--jz-text-metric); line-height: var(--jz-leading-metric); font-weight: var(--jz-weight-strong); font-variant-numeric: tabular-nums; }
+.jz-tiny { font-size: var(--jz-text-tiny); line-height: var(--jz-leading-tiny); }
 .jz-meta { font-size: var(--jz-text-meta); line-height: var(--jz-leading-meta); color: rgb(var(--jz-muted)); }
 .jz-mono { font-family: var(--jz-font-mono); font-size: var(--jz-text-mono); line-height: var(--jz-leading-mono); font-variant-numeric: tabular-nums; }
 .jz-data { font-family: var(--jz-font-mono); font-size: var(--jz-text-data); line-height: var(--jz-leading-data); font-variant-numeric: tabular-nums; }

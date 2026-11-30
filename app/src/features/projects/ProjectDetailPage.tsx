@@ -4,7 +4,7 @@
 // that fails, from the project list.
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Play, Plus, RefreshCw, Upload } from 'lucide-react';
+import { Activity, AppWindow, ArrowLeft, CircleCheck, CircleX, FileText, Play, Plus, RefreshCw, Upload, Waypoints } from 'lucide-react';
 import { api, getToken } from '@/services/api';
 import {
   Button, ConfirmDialog, EmptyState, IconButton, ErrorState, InlineAlert, Page, PageHeader, Panel, PermissionState, Readout, SkeletonLoader,
@@ -196,12 +196,12 @@ export const ProjectDetailPage: React.FC = () => {
           </>} />
         <div data-company-context>
           <Readout label="项目状态" cells={[
-            { label: '应用', value: n(apps) },
-            { label: '评估完成', value: apps.data ? `${done}/${appRows.length}` : n(apps), hint: apps.data && appRows.length ? `${pct}%` : undefined },
-            { label: '执行中', value: apps.data ? active : n(apps) },
-            { label: '失败', value: apps.data ? failed : n(apps) },
-            { label: '报告', value: n(reports), hint: latest ? `最近 #${latest.id} ${reportStatus(latest.status)}` : undefined },
-            { label: '会话', value: n(sessions), hint: liveN ? `进行中 ${liveN}` : undefined },
+            { label: '应用', icon: <AppWindow aria-hidden />, value: n(apps) },
+            { label: '评估完成', icon: <CircleCheck aria-hidden />, value: apps.data ? `${done}/${appRows.length}` : n(apps), hint: apps.data && appRows.length ? `${pct}%` : undefined },
+            { label: '执行中', icon: <Activity aria-hidden />, value: apps.data ? active : n(apps) },
+            { label: '失败', icon: <CircleX aria-hidden />, value: apps.data ? failed : n(apps), tone: apps.data && failed > 0 ? 'danger' : undefined },
+            { label: '报告', icon: <FileText aria-hidden />, value: n(reports), hint: latest ? `最近 #${latest.id} ${reportStatus(latest.status)}` : undefined },
+            { label: '会话', icon: <Waypoints aria-hidden />, value: n(sessions), hint: liveN ? `进行中 ${liveN}` : undefined },
           ]} />
         </div>
       </div>

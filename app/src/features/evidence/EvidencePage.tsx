@@ -6,7 +6,7 @@ import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from '
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
 import { ChevronRight, FlaskConical, ListChecks, RefreshCw, ShieldCheck } from 'lucide-react';
 import {
-  Button, CoverageDisclosure, Drawer, EmptyState, ErrorState, Page, PageHeader, Panel, PermissionState, Readout, SearchField,
+  Button, CoverageDisclosure, Drawer, EmptyState, ErrorState, FilterBar, Page, PageHeader, Panel, PermissionState, Readout, SearchField,
   SegmentedControl, SkeletonLoader, StaleNotice, StatusBadge, Tag, cx, useMediaQuery, BREAKPOINT,
 } from '@/components/ui';
 import type { ReadoutCell, TabItem } from '@/components/ui';
@@ -146,11 +146,12 @@ export const EvidencePage: React.FC = () => {
   else if (rows.length === 0) listState = <div data-discovery-filter-empty><EmptyState compact title="没有符合条件的结果" cause={q ? `“${q}”在当前来源筛选下没有匹配项。` : '当前来源筛选下没有已确认的结果。'} action={<Button size="sm" variant="secondary" onClick={() => { setFilter('all'); setQ(''); }}>清除筛选</Button>} /></div>;
 
   const list = (
-    <Panel flush title="已确认的证据" description="点一行查看完整的假设、发现编号和核验来源。" data-discovery-confirmed
-      actions={<SegmentedControl items={filterItems} value={filter} onChange={setFilter} label="按证据来源筛选" />}>
-      <div className="border-b border-jz-border px-4 py-2">
-        <SearchField value={q} onValueChange={setQ} placeholder="搜索假设编号、应用、发现编号" label="搜索已确认的证据" className="max-w-md" data-evidence-search />
-      </div>
+    <Panel flush title="已确认的证据" description="点一行查看完整的假设、发现编号和核验来源。" data-discovery-confirmed className="overflow-visible">
+      <FilterBar label="筛选已确认的证据" className="border-b border-jz-border"
+        search={<SearchField value={q} onValueChange={setQ} placeholder="搜索假设编号、应用、发现编号" label="搜索已确认的证据" data-evidence-search />}
+        filters={[{ key: 'source', label: '来源', active: filter !== 'all' && (filterItems.find((f) => f.key === filter)?.label as React.ReactNode), onClear: () => setFilter('all' as typeof filter),
+          control: <SegmentedControl items={filterItems} value={filter} onChange={setFilter} label="按证据来源筛选" /> }]}
+        result={<><span className="font-mono tnum font-semibold text-jz-ink">{rows.length}</span> 条</>} />
       {listState ?? (
         <div data-evidence-list>
           <EvidenceHead cols={COLS}>

@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Info, Inbox, Lock, RefreshCw, XCircle, typ
 import { cx } from './cx';
 import { Button } from './Button';
 import { SkeletonLoader, type SkeletonVariant } from './SkeletonLoader';
+import { StatusGlyph } from './StatusGlyph';
 
 type AlertTone = 'info' | 'success' | 'attention' | 'danger';
 const ALERT: Record<AlertTone, { icon: LucideIcon; cls: string; ic: string }> = {
@@ -41,9 +42,9 @@ export const EmptyState: React.FC<{
   compact?: boolean; className?: string;
 }> = ({ icon: Icon = Inbox, title, cause, action, shortcut, compact, className }) => (
   <div data-state="empty" className={cx('flex flex-col items-center justify-center text-center', compact ? 'gap-1.5 px-4 py-6' : 'gap-2 px-6 py-12', className)}>
-    <div className="grid h-10 w-10 place-items-center rounded-card bg-jz-surface-2 text-jz-muted"><Icon size={compact ? 16 : 18} aria-hidden /></div>
-    <div className="text-body font-semibold text-jz-ink">{title}</div>
-    {cause && <p className="max-w-sm text-label text-jz-muted">{cause}</p>}
+    <div className="grid h-10 w-10 place-items-center rounded-card bg-jz-surface-2 text-jz-ink-2"><Icon size={20} aria-hidden /></div>
+    <div className="text-section font-semibold text-jz-ink">{title}</div>
+    {cause && <p className="max-w-md text-body text-jz-ink-2">{cause}</p>}
     {(action || shortcut) && <div className="mt-2 flex flex-wrap items-center justify-center gap-3">{action}{shortcut && <span className="text-label">{shortcut}</span>}</div>}
   </div>
 );
@@ -52,9 +53,9 @@ export const EmptyState: React.FC<{
 export const ErrorState: React.FC<{ title?: React.ReactNode; message?: React.ReactNode; onRetry?: () => void; compact?: boolean; className?: string }> =
   ({ title = '加载失败', message, onRetry, compact, className }) => (
     <div role="alert" data-state="error" className={cx('flex flex-col items-center justify-center text-center', compact ? 'gap-1.5 px-4 py-6' : 'gap-2 px-6 py-12', className)}>
-      <div className="grid h-10 w-10 place-items-center rounded-card bg-jz-red/10 text-jz-red"><XCircle size={18} aria-hidden /></div>
-      <div className="text-body font-semibold text-jz-ink">{title}</div>
-      {message && <p className="max-w-md break-words text-label text-jz-muted">{message}</p>}
+      <div className="grid h-10 w-10 place-items-center rounded-card bg-jz-red/10 text-jz-red"><XCircle size={20} aria-hidden /></div>
+      <div className="inline-flex items-center gap-1.5 text-section font-semibold text-jz-ink"><StatusGlyph kind="failed" />{title}</div>
+      {message && <p className="max-w-md break-words text-body text-jz-ink-2">{message}</p>}
       {onRetry && <Button variant="secondary" className="mt-2" icon={<RefreshCw size={16} aria-hidden />} onClick={onRetry}>重试</Button>}
     </div>
   );
@@ -63,9 +64,9 @@ export const ErrorState: React.FC<{ title?: React.ReactNode; message?: React.Rea
 export const PermissionState: React.FC<{ title?: React.ReactNode; message?: React.ReactNode; action?: React.ReactNode; compact?: boolean; className?: string }> =
   ({ title = '没有访问权限', message = '当前账号无权查看这部分内容。如需访问,请联系管理员。', action, compact, className }) => (
     <div data-state="permission" className={cx('flex flex-col items-center justify-center text-center', compact ? 'gap-1.5 px-4 py-6' : 'gap-2 px-6 py-12', className)}>
-      <div className="grid h-10 w-10 place-items-center rounded-card bg-jz-surface-2 text-jz-muted"><Lock size={18} aria-hidden /></div>
-      <div className="text-body font-semibold text-jz-ink">{title}</div>
-      {message && <p className="max-w-sm text-label text-jz-muted">{message}</p>}
+      <div className="grid h-10 w-10 place-items-center rounded-card bg-jz-surface-2 text-jz-ink-2"><Lock size={20} aria-hidden /></div>
+      <div className="inline-flex items-center gap-1.5 text-section font-semibold text-jz-ink"><StatusGlyph kind="blocked" />{title}</div>
+      {message && <p className="max-w-md text-body text-jz-ink-2">{message}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );

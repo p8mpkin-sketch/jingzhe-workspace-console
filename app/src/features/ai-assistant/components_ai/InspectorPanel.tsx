@@ -112,7 +112,7 @@ export const InspectorPanel: React.FC<{
           </div>
           <div className="flex items-center gap-2 text-meta">
             <button onClick={onPreview} className="text-jz-brand hover:underline">组装预览</button>
-            <button onClick={onRun} disabled={runBusy || !canRun} className="text-jz-sev-medium hover:underline disabled:opacity-40">{runBusy ? '真跑中…' : '真跑一条'}</button>
+            <button onClick={onRun} disabled={runBusy || !canRun} className="text-jz-sev-medium hover:underline disabled:text-jz-muted disabled:cursor-not-allowed disabled:no-underline">{runBusy ? '真跑中…' : '真跑一条'}</button>
           </div>
           {pv && (
             <details className="text-meta">

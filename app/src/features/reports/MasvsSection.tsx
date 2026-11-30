@@ -2,7 +2,8 @@
 // the drill-down link contract is unchanged.
 import React, { useState } from 'react';
 import { ExternalLink, ShieldCheck, X } from 'lucide-react';
-import { Panel, Button, SeverityBadge, EmptyState, ErrorState, SkeletonLoader } from '@/components/ui';
+import { Panel, Button, SeverityBadge, EmptyState, ErrorState, SkeletonLoader, SEVERITY_LABEL } from '@/components/ui';
+import type { SevLevel } from '@/components/ui';
 import { ScoreRing, sevLevel } from './shared';
 import type { CmRow } from './types';
 
@@ -58,8 +59,8 @@ export const MasvsSection: React.FC<{
                       ) : (
                         <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-meta text-jz-ink-2" title={sevTip}>
                           <span className="tnum">{r.count} 个实例</span>
-                          {SEV_DOT.filter(([k]) => r.sev[k]).map(([k, cls]) => (
-                            <span key={k} className="inline-flex items-center gap-1"><span aria-hidden className={`h-1.5 w-1.5 rounded-pill ${cls}`} /><span className="font-mono tnum">{r.sev[k]}</span><span className="sr-only">{k}</span></span>
+                          {SEV_DOT.filter(([k]) => r.sev[k]).map(([k]) => (
+                            <SeverityBadge key={k} level={k as SevLevel} className="text-meta">{SEVERITY_LABEL[k as SevLevel]} <span className="font-mono tnum">{r.sev[k]}</span></SeverityBadge>
                           ))}
                         </span>
                       )}

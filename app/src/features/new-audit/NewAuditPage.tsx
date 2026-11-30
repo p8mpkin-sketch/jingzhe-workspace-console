@@ -3,6 +3,7 @@ import { api, getToken } from '@/services/api';
 import { Check } from 'lucide-react';
 import { toast, UniversalImportModal, Page, PageHeader, ConfirmDialog, cx } from '@/components/ui';
 import { moduleLabel } from '@/layout/navigation';
+import { useSlow } from '@/features/dashboard/readout';
 import { downloadJson } from '@/features/reports/reportIo';
 import type { StepperPhase } from '@/components/ui/PipelineStepper';
 import { AssetSection, ScopeModeSection, DeviceSection, PROFILES, MODES, SCOPE_ITEMS } from './NewAuditSections';
@@ -157,6 +158,9 @@ export const NewAuditPage: React.FC = () => {
   const [devBusy, setDevBusy] = useState(false);
   const [devStale, setDevStale] = useState(false);
   const devRead = useRef(false);
+  // The device list is this page's own first read (the shell's poll is not): until it answers, say so instead of 没有在线设备.
+  const [devSettled, setDevSettled] = useState(false);
+  const devSlow = useSlow(!devSettled);
   const [wrapFixMsg, setWrapFixMsg] = useState('');
   // ② 范围与模式预选
   const [scope, setScope] = useState<string[]>(SCOPE_ITEMS);
@@ -347,6 +351,7 @@ export const NewAuditPage: React.FC = () => {
  else { setDevices([]); setDevErr(e?.status === 403 ? '403' : (e?.message || 'error')); } // 权限边界诚实降级(与 0 台在线区分)
  if (via !== 'mount') toast.err(e?.status === 403 ? '没有访问设备的权限(403),操作未执行' : `设备操作失败: ${e?.message || e}`);
  }
+ setDevSettled(true);
  if (via !== 'mount') setDevBusy(false);
  };
  useEffect(() => { fetchDevices('mount'); }, []);
@@ -507,7 +512,7 @@ export const NewAuditPage: React.FC = () => {
  />
           <DeviceSection
  devices={devices} device={device} setDevice={setDevice}
- devErr={devErr} devStale={devStale} staticOnly={staticOnly}
+ devErr={devErr} devStale={devStale} devLoading={!devSettled} devSlow={devSlow} staticOnly={staticOnly}
  devBusy={devBusy}
  onRefresh={() => fetchDevices('refresh')}
  onFridaCheck={() => fetchDevices('frida')}

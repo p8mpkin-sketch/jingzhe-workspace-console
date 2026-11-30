@@ -39,6 +39,12 @@ export const NAV_PRIMARY: NavEntry[] = [
   { to: PATHS.agent, icon: Bot, label: 'Agent' },
 ];
 
+/** The rail's two groups (visual rework). Same seven destinations, same order as NAV_PRIMARY. */
+export const NAV_GROUPS: Array<{ key: string; label: string; items: NavEntry[] }> = [
+  { key: 'work', label: '工作区', items: NAV_PRIMARY.slice(0, 5) },
+  { key: 'intel', label: '智能', items: NAV_PRIMARY.slice(5) },
+];
+
 /** The global primary action. Shown as a button in the rail, on the phone top bar and first in the palette. */
 export const NAV_ACTION: NavEntry = { to: PATHS.newAssessment, icon: Plus, label: '新建评估' };
 

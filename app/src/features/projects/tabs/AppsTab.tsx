@@ -34,7 +34,7 @@ export const AppsTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
   };
 
   const cols: Column<AppRow>[] = [
-    { key: 'app', header: '应用', card: 'title', cell: (a) => <span className="font-medium text-jz-ink">{a.app_name || '—'}</span> },
+    { key: 'app', header: '应用', card: 'title', name: true, cell: (a) => <span className="jz-name" data-name>{a.app_name || '—'}</span> },
     { key: 'package', header: '包名', mono: true, cell: (a) => <span className="break-all">{a.package}</span> },
     { key: 'version', header: '版本', mono: true, cell: (a) => a.version || '—' },
     { key: 'brand', header: '品牌', cell: (a) => a.brand || '—' },

@@ -28,13 +28,13 @@ export const ExportMenu: React.FC<{
   panelAttrs?: Record<string, string | number>;
 }> = ({ groups, label = '导出', menuLabel = '导出报告', variant = 'primary', size = 'md', itemAttr = 'data-export-item', triggerAttrs, panelAttrs }) => (
   <Popover label={menuLabel} role="menu" align="end" className="w-64"
-    trigger={(tp) => <Button variant={variant} size={size} icon={<Download size={14} aria-hidden />} data-reader-export {...triggerAttrs} {...tp}>{label}</Button>}>
+    trigger={(tp) => <Button variant={variant} size={size} icon={<Download size={size === 'sm' ? 14 : 16} aria-hidden />} data-reader-export {...triggerAttrs} {...tp}>{label}</Button>}>
     {(close) => (
       <div data-reader-export-panel {...panelAttrs}>
         {groups.filter((g) => g.items.length > 0).map((g, gi) => (
           <React.Fragment key={g.label || gi}>
             {gi > 0 && <div className="mx-1 my-1 h-px bg-jz-border" role="separator" />}
-            {g.label && <div className="px-2.5 pb-1 pt-1.5 text-meta text-jz-muted">{g.label}</div>}
+            {g.label && <div className="px-2.5 pb-1 pt-1.5 text-meta font-semibold text-jz-ink-2">{g.label}</div>}
             {g.items.map((it) => (
               <MenuItem key={it.key} icon={it.icon} disabled={it.disabled} title={it.title} {...{ [itemAttr]: it.key }} {...it.attrs}
                 onClick={() => { close(); it.onSelect(); }}>{it.label}</MenuItem>

@@ -95,15 +95,15 @@ export const SessionSidebar: React.FC<{
   });
 
   const renderItem = (s: ChatSession) => (
-    <div key={s.id} className={`group flex items-center gap-1 px-2.5 py-2 mb-1.5 rounded-card bg-jz-surface shadow-card cursor-pointer transition-all
-      ${current === s.id ? 'ring-1 ring-jz-brand/60' : 'hover:ring-1 hover:ring-jz-border'}`}
+    <div key={s.id} className={`group flex items-center gap-1 px-2.5 py-2 mb-1.5 rounded-control border cursor-pointer transition-colors duration-fast
+      ${current === s.id ? 'border-jz-brand bg-jz-brand-soft' : 'border-transparent bg-jz-surface hover:border-jz-border'}`}
       onClick={() => { if (!batch) onSelect(s.id); }} {...pressable(!batch)} aria-current={current === s.id ? 'true' : undefined} data-chat-item={s.title}>
       {batch && (
         <input type="checkbox" checked={picked.has(s.id)} onChange={() => togglePick(s.id)}
           onClick={(e) => e.stopPropagation()} data-batch-check={s.id} className="flex-none accent-jz-brand" />
       )}
       <div className="flex-1 min-w-0">
-        <div className={`text-meta font-semibold truncate ${current === s.id ? 'text-jz-brand' : 'text-jz-ink'}`}>
+        <div className="text-body font-semibold truncate text-jz-ink">
           {s.title?.trim() || '(未命名)'}
         </div>
         <div className="text-meta font-mono text-jz-muted truncate tabular-nums">{fmtTime(s.updated_at)} · {(s.last_msg || '').slice(0, 16)}</div>

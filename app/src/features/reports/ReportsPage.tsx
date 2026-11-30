@@ -5,7 +5,7 @@ import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FileSearch, FolderOpen, Lock, Plus, RefreshCw, SearchX } from 'lucide-react';
 import {
-  Button, EmptyState, ErrorState, PageHeader, Pagination, Panel, PermissionState, SearchField, SkeletonLoader, StatusGlyph, Tabs,
+  Button, EmptyState, ErrorState, FilterBar, PageHeader, Pagination, Panel, PermissionState, SearchField, SkeletonLoader, StatusGlyph, Tabs,
 } from '@/components/ui';
 import type { TabItem } from '@/components/ui';
 import { moduleLabel } from '@/layout/navigation';
@@ -59,6 +59,13 @@ export const ReportsPage: React.FC<{
       return { n: a.n + b.n + c.n, note: b.note };
     })(),
   };
+  // The session scope and the other scopes render their own filter bar, so the tab bar remounts when the scope
+  // crosses between them; a keyboard user keeps the focus on the selected tab.
+  const onScope = (s: Scope) => {
+    const onTab = !!(document.activeElement as HTMLElement | null)?.closest?.('[data-scope-tabs]');
+    p.onScope(s);
+    if (onTab) requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-scope-tabs] [role="tab"][aria-selected="true"]')?.focus()));
+  };
   const tabs: TabItem<Scope>[] = SCOPES.map((s) => {
     const c = counts[s];
     return {
@@ -66,7 +73,7 @@ export const ReportsPage: React.FC<{
       label: (
         <span className="inline-flex items-center gap-1.5">
           {SCOPE_LABEL[s]}
-          {c.n != null && <span className="font-mono text-meta tnum text-jz-muted" data-scope-n>{c.n}{c.note ? `，${c.note}` : ''}</span>}
+          {c.n != null && <span className="font-mono text-mono tnum text-jz-muted" data-scope-n>{c.n}{c.note ? `，${c.note}` : ''}</span>}
           {c.word && <span className="inline-flex items-center gap-1 text-meta text-jz-muted" data-scope-word>{c.word === '无权限' ? <Lock size={11} aria-hidden /> : <StatusGlyph kind="failed" />}{c.word}</span>}
         </span>
       ),
@@ -86,7 +93,7 @@ export const ReportsPage: React.FC<{
 
   const progress = projectProgress(projects);
   const projectNote = scope !== 'session' && (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-jz-border px-4 py-2 text-label text-jz-muted" data-project-progress>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-jz-border px-4 py-2 text-label text-jz-ink-2" data-project-progress>
       {projects.state === 'loading' ? <span>正在读取项目列表…</span>
         : projects.state === 'permission' ? <span className="inline-flex items-center gap-1 text-jz-ink-2" data-project-note="permission"><Lock size={12} aria-hidden />项目报告：无权限。当前账号不能读取项目列表。</span>
         : projects.state === 'unread' ? <span className="inline-flex items-center gap-2 text-jz-ink-2" data-project-note="unread"><StatusGlyph kind="failed" />项目报告：项目列表没有读到。<Button size="sm" variant="secondary" icon={<RefreshCw size={14} aria-hidden />} onClick={() => projects.reload()}>重试</Button></span>
@@ -139,18 +146,18 @@ export const ReportsPage: React.FC<{
         description="会话报告、项目报告和单应用报告。打开会话报告可以查看鉴权矩阵、合规域分布、发现明细，并导出报告；项目报告可以下载。"
         meta={scope !== 'project' && scope !== 'app' && p.agg.done < p.agg.total && p.agg.total > 0
           ? <span role="status" data-agg-progress className="tnum">正在汇总各任务的会话指标 {p.agg.done}/{p.agg.total}</span> : undefined} />
-      <div data-scope-tabs><Tabs items={tabs} value={scope} onChange={p.onScope} label="报告范围" /></div>
       {scope === 'session' ? (
         <HubView loading={p.tasksLoading} error={p.tasksError} onRetry={p.onRetryTasks} onCreate={() => nav('/new-assessment')}
           entries={p.entries} filtered={p.filtered} paged={p.paged}
-          hub={hub} patch={p.patch} onOpen={(tid) => p.onOpen(tid, `hub-${tid}`)} onExportOne={p.onExportOne} onExportBatch={p.onExportBatch} batchBusy={p.batchBusy} />
+          hub={hub} patch={p.patch} onOpen={(tid) => p.onOpen(tid, `hub-${tid}`)} onExportOne={p.onExportOne} onExportBatch={p.onExportBatch} batchBusy={p.batchBusy}
+          tabs={<Tabs items={tabs} value={scope} onChange={onScope} label="报告范围" />} />
       ) : (
-        <Panel flush data-reports-list={scope}>
-          <div className="flex flex-wrap items-center gap-3 px-4 py-3" data-hub-toolbar>
-            <SearchField className="min-w-56 flex-1" value={hub.q} onValueChange={(v) => p.patch({ q: v, page: 1 })}
-              label="搜索报告" placeholder={scope === 'all' ? '搜索任务编号、包名、应用名或报告编号' : '搜索报告编号、项目、模板或状态'} data-hub-search />
-            <span className="text-label text-jz-muted">按时间排列，最新的在前</span>
-          </div>
+        <Panel flush data-reports-list={scope} className="overflow-visible">
+          <FilterBar label="筛选报告" tabs={<Tabs items={tabs} value={scope} onChange={onScope} label="报告范围" />} tabsAttrs={{ 'data-scope-tabs': '' }}
+            mainAttrs={{ 'data-hub-toolbar': '' }}
+            search={<SearchField value={hub.q} onValueChange={(v) => p.patch({ q: v, page: 1 })}
+              label="搜索报告" placeholder={scope === 'all' ? '搜索任务编号、包名、应用名或报告编号' : '搜索报告编号、项目、模板或状态'} data-hub-search />}
+            result={<><span className="font-mono tnum font-semibold text-jz-ink">{items.length}</span> 份报告 · 按时间排列，最新的在前</>} />
           {projectNote}
           <div className="border-t border-jz-border">
             <ReportTable rows={shown} label={SCOPE_LABEL[scope]} context="global" onOpen={p.onOpen} onExportOne={p.onExportOne} onDownload={p.onDownload}

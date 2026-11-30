@@ -16,7 +16,7 @@ import { PATHS } from './navigation';
  * /api/tasks-summary every 30 s. The numbers stay available to assistive tech and audits through the
  * accessible name and data attributes.
  */
-const ROW = 'flex h-jz-control w-full items-center gap-2.5 rounded-control text-label text-jz-ink-2 transition-colors duration-fast hover:bg-jz-hover hover:text-jz-ink max-[760px]:h-jz-touch';
+const ROW = 'flex h-jz-nav-action w-full items-center gap-3 rounded-control text-label text-jz-ink-2 transition-colors duration-fast hover:bg-jz-hover hover:text-jz-ink max-[760px]:h-jz-touch';
 
 export const QueueDeviceEntry: React.FC<{ collapsed: boolean }> = ({ collapsed }) => {
   const devices = usePentest((s) => s.devices);
@@ -59,28 +59,28 @@ export const QueueDeviceEntry: React.FC<{ collapsed: boolean }> = ({ collapsed }
         <button type="button" onClick={() => setDevPop((v) => !v)} aria-haspopup="dialog" aria-expanded={devPop}
           aria-label={devName} title={collapsed ? devName : '查看设备与 Frida 状态'}
           data-sidebar-devices data-devices-clickable data-device-state={devState}
-          className={cx(ROW, collapsed ? 'justify-center px-0' : 'px-2.5')}>
+          className={cx(ROW, collapsed ? 'justify-center px-0' : 'px-3')}>
           <span className="relative flex-none">
-            <Smartphone size={18} className="text-jz-muted" aria-hidden />
-            {collapsed && <StatusGlyph kind={dev.kind} className="absolute -right-1.5 -top-1 rounded-pill bg-jz-rail" />}
+            <Smartphone size={20} className="text-jz-ink-2" aria-hidden />
+            {collapsed && <StatusGlyph kind={dev.kind} size={12} className="absolute -right-1.5 -top-1 rounded-pill bg-jz-rail" />}
           </span>
           {!collapsed && (<>
             <span className="min-w-0 flex-1 truncate text-left">设备</span>
-            <span className="inline-flex flex-none items-center gap-1.5 text-meta" data-sidebar-dev-state><StatusGlyph kind={dev.kind} />{dev.word}</span>
+            <span className="inline-flex flex-none items-center gap-1.5 text-label" data-sidebar-dev-state><StatusGlyph kind={dev.kind} />{dev.word}</span>
           </>)}
         </button>
         <DeviceFridaFlyout open={devPop} onClose={() => setDevPop(false)} devices={devices} state={devState} />
       </div>
       <button type="button" onClick={() => navigate(queue.to)} aria-label={queueName} title={collapsed ? queueName : `${queueName}。打开任务`}
         data-sidebar-load data-engine-load-clickable={(failed ?? 0) > 0 ? 'warn' : 'off'} data-engine-running={running ?? ''} data-engine-failed={failed ?? ''}
-        className={cx(ROW, collapsed ? 'justify-center px-0' : 'px-2.5')}>
+        className={cx(ROW, collapsed ? 'justify-center px-0' : 'px-3')}>
         <span className="relative flex-none">
-          <Activity size={18} className="text-jz-muted" aria-hidden />
-          {collapsed && <StatusGlyph kind={queue.kind} className="absolute -right-1.5 -top-1 rounded-pill bg-jz-rail" />}
+          <Activity size={20} className="text-jz-ink-2" aria-hidden />
+          {collapsed && <StatusGlyph kind={queue.kind} size={12} className="absolute -right-1.5 -top-1 rounded-pill bg-jz-rail" />}
         </span>
         {!collapsed && (<>
           <span className="min-w-0 flex-1 truncate text-left">队列</span>
-          <span className="inline-flex flex-none items-center gap-1.5 text-meta" data-sidebar-queue-state><StatusGlyph kind={queue.kind} />{queue.word}</span>
+          <span className="inline-flex flex-none items-center gap-1.5 text-label" data-sidebar-queue-state><StatusGlyph kind={queue.kind} />{queue.word}</span>
         </>)}
       </button>
     </div>

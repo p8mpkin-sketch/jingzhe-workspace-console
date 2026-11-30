@@ -66,7 +66,7 @@ export const RecentAssessments: React.FC<{ reads: DashboardReads }> = ({ reads }
     if (!link || !link.pid) return <span className="text-meta text-jz-muted">未归属项目</span>;
     const name = projects.value?.get(link.pid);
     return (
-      <Link to={`/projects/${link.pid}`} className="block max-w-48 truncate rounded-control text-label text-jz-ink underline-offset-2 hover:underline" title={name || `项目 #${link.pid}`} data-recent-project={link.pid}>
+      <Link to={`/projects/${link.pid}`} className="block max-w-36 truncate rounded-control text-data text-jz-ink underline-offset-2 hover:underline" title={name || `项目 #${link.pid}`} data-recent-project={link.pid}>
         {name || `项目 #${link.pid}`}{!name && projects.state !== 'value' && <span className="ml-1 text-meta text-jz-muted">（名称{projects.state === 'permission' ? '无权限' : projects.state === 'loading' ? '读取中' : '未读取'}）</span>}
       </Link>
     );
@@ -75,8 +75,8 @@ export const RecentAssessments: React.FC<{ reads: DashboardReads }> = ({ reads }
   const cols: Column<any>[] = [
     { key: 'app', header: '应用', card: 'title', cell: (r) => (
       <span className="min-w-0">
-        <span className="block max-w-48 truncate text-label font-semibold text-jz-ink">{r.app_name || r.package || '—'}</span>
-        <span className="block max-w-56 truncate font-mono text-meta text-jz-muted" title={r.package || ''}>#{r.id} {r.package || ''}</span>
+        <span className="jz-name block max-w-44 truncate" data-name>{r.app_name || r.package || '—'}</span>
+        <span className="block max-w-44 truncate font-mono text-meta text-jz-muted" title={r.package || ''}>#{r.id} {r.package || ''}</span>
         <span className="mt-0.5 block text-meta text-jz-muted" data-recent-packer={r.id}>{packerText(r)}</span>
       </span>
     ) },
@@ -88,7 +88,7 @@ export const RecentAssessments: React.FC<{ reads: DashboardReads }> = ({ reads }
       if (!link) return <span className="text-meta text-jz-muted">未评估</span>;
       const sc = scores[r.id];
       if (!sc) return <span className="text-meta text-jz-muted" title="只读取最近 8 个有会话的评估的风险分">未读取</span>;
-      return <span data-recent-score={r.id}><ReadValue state={sc.state} size="text"><span className="font-mono text-label tnum text-jz-ink">{sc.value}</span></ReadValue></span>;
+      return <span data-recent-score={r.id}><ReadValue state={sc.state} size="text"><span className="font-mono text-data tnum text-jz-ink">{sc.value}</span></ReadValue></span>;
     } },
     { key: 'sev', header: <span title="关联会话中待确认和已确认的风险发现，依次为严重、高、中">发现 严重/高/中</span>, label: '发现', cell: (r) => {
       const link = links[r.id];
@@ -96,12 +96,12 @@ export const RecentAssessments: React.FC<{ reads: DashboardReads }> = ({ reads }
       if (!link) return <span className="text-meta text-jz-muted">—</span>;
       const e = sev.value.by_session?.[link.sid];
       if (!e) return <span className="text-meta text-jz-muted" title={`会话 #${link.sid} 没有风险发现`}>无</span>;
-      return <span className="inline-flex gap-2 font-mono text-meta tnum" data-recent-sev={r.id}>{SEV_KEYS.map((k) => { const v = e[k]?.active ?? 0; return <span key={k} className={v > 0 ? 'font-semibold text-jz-ink' : 'text-jz-muted'}>{v}</span>; })}</span>;
+      return <span className="inline-flex gap-2 font-mono text-data tnum" data-recent-sev={r.id}>{SEV_KEYS.map((k) => { const v = e[k]?.active ?? 0; return <span key={k} className={v > 0 ? 'font-semibold text-jz-ink' : 'text-jz-muted'}>{v}</span>; })}</span>;
     } },
     { key: 'session', header: '渗透会话', cell: (r) => {
       const link = links[r.id];
       if (!sessions.value) return <ReadValue state={sessions.state} size="text" />;
-      if (link) return <Button size="sm" variant="ghost" onClick={() => nav(`/projects/${link.pid}/sessions/${link.sid}`)} data-apk-session={link.sid}>会话 #{link.sid}</Button>;
+      if (link) return <Button size="sm" variant="inline" onClick={() => nav(`/projects/${link.pid}/sessions/${link.sid}`)} data-apk-session={link.sid}>会话 #{link.sid}</Button>;
       if (r.status === 'done') return (
         <span className="inline-flex flex-col items-start gap-1">
           <Button size="sm" variant="secondary" onClick={() => launch(r)} data-launch-pentest={r.id} disabled={creating != null} loading={creating === r.id}
@@ -113,7 +113,7 @@ export const RecentAssessments: React.FC<{ reads: DashboardReads }> = ({ reads }
     } },
     { key: 'go', header: <span className="sr-only">报告与任务</span>, label: '打开', align: 'right', card: 'action', cell: (r) => (
       <span className="inline-flex items-center gap-1 whitespace-nowrap">
-        {r.status === 'done' && <Link to={`/reports?taskId=${r.id}`} className="rounded-control px-1 text-label font-medium text-jz-brand underline-offset-2 hover:underline" data-recent-report={r.id}>报告</Link>}
+        {r.status === 'done' && <Link to={`/reports?taskId=${r.id}`} className="inline-flex h-jz-control-sm items-center rounded-control px-1.5 text-label font-medium text-jz-brand underline-offset-2 hover:underline" data-recent-report={r.id}>报告</Link>}
         <IconButton size="sm" label={`打开任务 #${r.id}`} onClick={() => nav(`/tasks/${r.id}`)} data-apk-view-task={r.id}><ArrowUpRight size={16} aria-hidden /></IconButton>
       </span>
     ) },
@@ -124,8 +124,8 @@ export const RecentAssessments: React.FC<{ reads: DashboardReads }> = ({ reads }
     <section className="jz-pane min-w-0 overflow-hidden rounded-card" aria-labelledby="dash-recent" data-recent-work>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-jz-border px-4 py-2">
         <div className="min-w-0">
-          <h2 id="dash-recent" className="text-label font-semibold text-jz-ink">最近的评估</h2>
-          <p className="text-meta text-jz-muted">{hasValue(tasks) ? `最近 ${rows.length} 个评估任务` : '最近 10 个评估任务'}{tasks.state === 'stale' ? ` · ${STALE_WORD}` : ''}</p>
+          <h2 id="dash-recent" className="text-section font-semibold text-jz-ink">最近的评估</h2>
+          <p className="text-label text-jz-ink-2">{hasValue(tasks) ? `最近 ${rows.length} 个评估任务` : '最近 10 个评估任务'}{tasks.state === 'stale' ? ` · ${STALE_WORD}` : ''}</p>
         </div>
         <Button size="sm" variant="ghost" onClick={() => nav('/tasks')} data-assets-goto-tasks>全部任务<ArrowUpRight size={14} aria-hidden /></Button>
       </div>
@@ -169,8 +169,8 @@ export const SessionEvents: React.FC<{ reads: DashboardReads; className?: string
   return (
     <section className={cx('jz-pane flex min-h-0 min-w-0 flex-col overflow-hidden rounded-card', className)} aria-labelledby="dash-feed" data-live-feed data-feed-state={feed.state}>
       <div className="border-b border-jz-border px-4 py-2">
-        <h2 id="dash-feed" className="text-label font-semibold text-jz-ink">会话事件</h2>
-        <p className="text-meta text-jz-muted">{typeof scanned === 'number' ? `${scanned} 个未关闭的会话，每 8 秒刷新` : '未关闭会话的进度事件，每 8 秒刷新'}</p>
+        <h2 id="dash-feed" className="text-section font-semibold text-jz-ink">会话事件</h2>
+        <p className="text-label text-jz-ink-2">{typeof scanned === 'number' ? `${scanned} 个未关闭的会话，每 8 秒刷新` : '未关闭会话的进度事件，每 8 秒刷新'}</p>
       </div>
       {feed.state === 'stale' && <p className="border-b border-jz-border px-4 py-1.5 text-meta text-jz-amber-ink" data-feed-stale>{STALE_WORD}，下面是上次读到的事件。</p>}
       {events.length > 0 && <div className="px-4 pt-1" data-feed-filter><Tabs items={tabs} value={filter} onChange={setFilter} label="按事件类型筛选" /></div>}
@@ -195,7 +195,7 @@ export const SessionEvents: React.FC<{ reads: DashboardReads; className?: string
                     </StatusBadge>
                     <span className="font-mono text-meta text-jz-muted">#{e.sid}</span>
                   </span>
-                  <span className="mt-1 block truncate text-label text-jz-ink-2" title={feedText(e)}>{feedText(e)}</span>
+                  <span className="mt-1 block truncate text-body text-jz-ink" title={feedText(e)}>{feedText(e)}</span>
                 </span>
               </li>
             ))}

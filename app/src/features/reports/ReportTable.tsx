@@ -23,7 +23,7 @@ const SessionState: React.FC<{ item: Extract<ReportItem, { type: 'session' }> }>
   const agg = item.entry.agg;
   const st = aggPart(agg, 'summary');
   if (st === 'loading') return <StatusBadge tone="neutral">统计中</StatusBadge>;
-  if (st === 'permission') return <span className="inline-flex items-center gap-1 text-label text-jz-ink-2" data-agg-state="permission"><Lock size={12} aria-hidden className="text-jz-muted" />无权限</span>;
+  if (st === 'permission') return <span className="inline-flex items-center gap-1 text-label text-jz-ink-2" data-agg-state="permission"><Lock size={14} aria-hidden className="text-jz-ink-2" />无权限</span>;
   if (st === 'unread') return <span className="inline-flex items-center gap-1 text-label text-jz-ink-2" data-agg-state="unread"><StatusGlyph kind="failed" />未读取</span>;
   if (st === 'none') return <StatusBadge tone="neutral">无会话数据</StatusBadge>;
   return agg?.summary?.risk_level ? <StatusBadge tone={riskTone(agg.summary.risk_level)}>风险 {agg.summary.risk_level}</StatusBadge> : <StatusBadge tone="neutral">无风险级</StatusBadge>;
@@ -43,7 +43,7 @@ export const ReportTable: React.FC<{
 }> = ({ rows, label, context, latestId, onOpen, onExportOne, onDownload, state }) => {
   const global = context === 'global';
   const download = (r: ProjectReport) => (
-    <ActionMenu label="下载" menuLabel={`下载报告 #${r.id}`} icon={<Download size={14} aria-hidden />} triggerAttrs={{ 'data-report-download': r.id }}
+    <ActionMenu label="下载" variant="inline" menuLabel={`下载报告 #${r.id}`} icon={<Download size={16} aria-hidden />} triggerAttrs={{ 'data-report-download': r.id }}
       items={[
         { key: 'pdf', label: 'PDF', onSelect: () => onDownload(r, 'pdf'), attrs: { 'aria-label': `下载报告 #${r.id} 的 PDF` } },
         { key: 'docx', label: 'DOCX', onSelect: () => onDownload(r, 'docx'), attrs: { 'aria-label': `下载报告 #${r.id} 的 DOCX` } },
@@ -52,13 +52,13 @@ export const ReportTable: React.FC<{
   const cols: Column<ReportItem>[] = [
     { key: 'name', header: '报告', card: 'title', cell: (it) => it.type === 'session' ? (
       <span className="flex min-w-0 max-w-72 flex-col">
-        <span className="truncate font-medium text-jz-ink" title={it.entry.task.app_name || ''}>{it.entry.task.app_name || it.entry.task.package || `任务 #${it.entry.task.id}`}</span>
-        <span className="truncate font-mono text-meta text-jz-muted" title={it.entry.task.package}>#{it.entry.task.id} · {it.entry.task.package || '未返回包名'}</span>
+        <span className="jz-name truncate" data-name title={it.entry.task.app_name || ''}>{it.entry.task.app_name || it.entry.task.package || `任务 #${it.entry.task.id}`}</span>
+        <span className="mt-0.5 truncate font-mono text-meta text-jz-muted" title={it.entry.task.package}>#{it.entry.task.id} · {it.entry.task.package || '未返回包名'}</span>
       </span>
     ) : (
       <span className="flex min-w-0 max-w-72 flex-col">
-        <span className="font-medium text-jz-ink">{projectReportName(it.report)}</span>
-        {global && <Link to={`/projects/${it.report.pid}`} className="truncate rounded-control text-meta text-jz-ink-2 underline-offset-2 hover:underline" title={it.report.projectName} data-report-project={it.report.pid}>{it.report.projectName}</Link>}
+        <span className="jz-name" data-name>{projectReportName(it.report)}</span>
+        {global && <Link to={`/projects/${it.report.pid}`} className="mt-0.5 truncate rounded-control text-meta text-jz-ink-2 underline-offset-2 hover:underline" title={it.report.projectName} data-report-project={it.report.pid}>{it.report.projectName}</Link>}
       </span>
     ) },
     ...(global ? [{ key: 'type', header: '类型', cell: (it: ReportItem) => <span className="text-jz-ink-2" data-report-type={it.type}>{SCOPE_LABEL[it.type]}</span> } as Column<ReportItem>] : []),
@@ -74,7 +74,7 @@ export const ReportTable: React.FC<{
       </span>
     ) : (
       <span className="inline-flex items-center gap-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-        {global && <Link to={`/projects/${it.report.pid}?tab=${it.type === 'project' ? 'reports' : 'apps'}`} className="rounded-control text-meta text-jz-ink-2 underline underline-offset-2 hover:text-jz-ink" data-report-in-project={it.report.pid}>在项目里生成</Link>}
+        {global && <Link to={`/projects/${it.report.pid}?tab=${it.type === 'project' ? 'reports' : 'apps'}`} className="inline-flex h-jz-control-sm items-center rounded-control border border-jz-border-strong/60 bg-jz-raised px-2.5 text-label font-medium text-jz-ink hover:border-jz-border-strong hover:bg-jz-hover max-[760px]:h-jz-touch" data-report-in-project={it.report.pid}>在项目里生成</Link>}
         {download(it.report)}
       </span>
     )) },
@@ -92,7 +92,7 @@ export const ReportTable: React.FC<{
 
   return (
     <div onKeyDown={onKeyDown} data-report-table={context}>
-      <DataTable<ReportItem> stickyHeader={false} label={label} columns={cols} rows={rows} rowKey={(it) => it.key} state={state}
+      <DataTable<ReportItem> stickyHeader={false} density="comfortable" label={label} columns={cols} rows={rows} rowKey={(it) => it.key} state={state}
         onRowClick={global && onOpen ? (it) => { if (it.type === 'session') onOpen(it.entry.task.id, it.key); } : undefined}
         rowClassName={(it) => (it.type !== 'session' && it.report.status === 'generating' ? 'bg-jz-brand-soft/50' : undefined)}
         rowDataAttrs={(it) => ({

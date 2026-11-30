@@ -29,13 +29,16 @@ Soft elevation
 
 | Role | Family | Weight | Size | Line height |
 |---|---|---|---|---|
-| Display | Instrument Sans / Noto Sans SC | 600 | 32–40 | 1.1 |
-| Page title | Instrument Sans / Noto Sans SC | 600 | 26–30 | 1.2 |
-| Section title | Inter / Noto Sans SC | 600 | 16–18 | 1.35 |
-| Body | Inter / Noto Sans SC | 400 | 14 | 1.6 |
-| UI label | Inter / Noto Sans SC | 500 | 12–13 | 1.4 |
-| Metadata | Inter / Noto Sans SC | 400 | 12 | 1.45 |
-| Mono / ID | IBM Plex Mono | 400 | 12 | 1.5 |
+| Display | Instrument Sans / Noto Sans SC | 600 | 40 | 44 px |
+| Page title (`text-page`) | Instrument Sans / Noto Sans SC | 600 | 24 | 30 px |
+| Metric value (`.jz-metric`) | Instrument Sans, tabular | 600 | 28 (32 from 1440) | 32 / 36 px |
+| Section title (`text-section`) | Inter / Noto Sans SC | 600 | 16 | 22 px |
+| Object name (`.jz-name`, `text-name`) | Inter / Noto Sans SC | 600 | 15 | 20 px |
+| Body, nav, tabs (`text-body`, `text-nav`) | Inter / Noto Sans SC | 400–500 | 14 | 20 px |
+| Data, button, control (`text-data`, `text-label`) | Inter / Noto Sans SC | 400–500 | 13 | 18 px |
+| Field label, meta (`text-meta`) | Inter / Noto Sans SC | 400–600 | 12 | 16 px |
+| Mono / ID (`text-mono`) | IBM Plex Mono, tabular | 400 | 12 | 16 px |
+| Tiny (`.jz-tiny`, rail group titles, chart ticks only) | Inter / Noto Sans SC | 600 | 11 | 14 px |
 
 Rules:
 
@@ -138,16 +141,16 @@ No glow shadow.
 
 ### Button
 
-- primary: brand fill, white text, 36/40px height.
-- secondary: surface + border.
-- ghost: transparent until hover.
-- danger: red text/border; fill only on confirm.
-- one primary per section.
+- variants: primary (brand fill), secondary (raised + border), ghost, inline (text link weight), danger (red text and
+  border), danger-solid (confirm only).
+- sizes: sm 28 / md 32 / lg 40 px; text 13 (lg 14) medium; icons 16 (lg 18).
+- disabled is a muted fill and muted text, never opacity; loading keeps the width and shows a spinner.
+- one primary per section; row actions are always visible (never revealed on hover).
 
 ### Input / select
 
-- 36–40px height, 8px radius.
-- label above, helper/error below.
+- 32 px height (touch 44 below 760), 8px radius.
+- label above (12/16 semibold ink-2), helper/error below.
 - focus: 2px brand ring with 2px offset.
 
 ### Card
@@ -158,7 +161,9 @@ No glow shadow.
 
 ### Table
 
-- header 36px, body row 44–52px.
+- header 36px (12/16 semibold ink-2), body row 56 px (64 for two-line rows); evidence and the workbench keep the dense
+  40 px row.
+- object name 15/20 semibold ink (`name: true` / `.jz-name`), meta 12/16 mono muted.
 - hover surface-2.
 - numeric columns right-aligned, tabular numerals.
 - sticky header, pagination footer.
@@ -166,25 +171,24 @@ No glow shadow.
 
 ### Tabs
 
-- text + count; underline indicator.
+- text 14/20 medium + count 12 mono; underline indicator.
 - no pill tabs for primary navigation.
 
 ### Metric
 
-- label 12, value 28–32, hint 12.
-- no icon unless it adds meaning.
+- 20 px line icon (lucide) + label 12/16 ink-2, value 28 (32 from 1440) semibold tabular, hint 12 muted.
+- a value that was not read shows a skeleton or 未读取, never 0; failed and severe counts carry color and their label.
 - no decorative gradients behind numbers.
 
 ### Status
 
 ```text
-success: dot + label
-attention: dot + label
-danger: dot + label
-neutral: dot + label
+glyph (14 px shape from StatusGlyph) + word + color
+running ◐  queued ○  done ✓  failed ✕  partial ◧  blocked ⊘  attention ▲  paused ‖  active ●  neutral –
+severity: ▲ 严重 / ▲ 高 (orange, weight differs), ▲ 中 (amber), – 低
 ```
 
-Always use both color and text.
+Never a bare colored dot, never a tinted capsule, never dimmed by opacity (`check-visual.mjs` group G).
 
 ## 9. Iconography
 
@@ -221,3 +225,28 @@ Honor `prefers-reduced-motion`.
 - Tables: a `DataTable` is a table at 1024 (or cards only when its container is narrower than the table) and record
   cards at 760 carrying the same values.
 - Device counts use three words, never a bare 0 from an unread list: 未读取, 无权限, 未连接 (read, 0 devices).
+
+### Visual rework (2026-11-30)
+
+Decided with cz on 2026-11-30 (audit and plan: https://claude.ai/artifact/TksDGWw1zEKB6tVrfKc9hk). Token names are
+kept, values change, hue is unchanged; names added for the new sizes.
+
+- **Navigation rail** 248 px (collapsed 64): brand row 56, 新建评估 40, groups 工作区 (概览、项目、任务、证据、报告) and
+  智能 (知识、Agent) titled 11/14 semibold muted, rows 44 with 20 px icons and 14/20 text, the current page a 3 px brand
+  bar on brand-soft. The footer (devices, queue, collapse) follows the groups and sticks to the bottom only when the
+  groups overflow. The version moved to the top bar (12 muted) and the phone drawer.
+- **Top bar** shows only the parent breadcrumbs; the page title is the page header's.
+- **Page header** 24/30 title, 14/20 ink-2 description, one primary and one optional secondary action on the right.
+- **FilterBar** (`components/ui/FilterBar.tsx`): scope tabs with counts, search + at most three key filters + 更多筛选
+  (popover; Escape closes and returns focus), group labels 12/16 semibold, active filters as removable chips with
+  清除全部, result count and sort / view on the right. Shared by projects, tasks, reports, evidence and knowledge.
+- **Pagination**: 第 x–y 条，共 n 条 · 每页 n · page numbers · 跳至; page-size options and storage keys unchanged.
+- **Slow first read**: after 2 s the shell names what the page is still reading (正在读取：项目列表); it counts only the
+  page's first reads (not polls or streams), goes away when they answer, and turns into one quiet line when part of
+  the page is already shown.
+- **Tokens added**: `--jz-text-nav` 14, `--jz-text-name` 15, `--jz-text-tiny` 11, `--jz-text-metric` 28/32,
+  `--jz-sidebar-w` 248, `--jz-sidebar-collapsed` 64, `--jz-sidebar-brand-h` 56, `--jz-nav-row-h` 44,
+  `--jz-nav-action-h` 40, `--jz-control-h-sm` 28, `--jz-control-h-lg` 40, `--jz-table-head-h` 36,
+  `--jz-row-h-dense` 40 / `--jz-row-h` 56 / `--jz-row-h-lg` 64, `--jz-icon-sm/md/lg` 16/18/20, `--jz-glyph` 14.
+  `ink-2` and `muted` are one step darker in light mode (and lighter in dark) so 12 px meta keeps AA.
+- **Checks**: `app/scripts/check-visual.mjs` (F type, N rail, G glyphs, W row actions, SL slow reads).

@@ -15,12 +15,15 @@ export type { TabItem } from './Tabs';
 
 // Layout and surfaces
 export { Page, PageHeader, Section } from './Page';
-export { Panel, Metric, MetricGrid, ObjectCard } from './Panel';
+export { Panel, Metric, MetricGrid, MetricRow, ObjectCard } from './Panel';
+export type { MetricTone } from './Panel';
 
 // Data
 export { DataTable, Pagination, BulkBar } from './DataTable';
 export type { Column, DataTableProps } from './DataTable';
 export { DataToolbar, TOOLBAR_PAGE_SIZES } from './DataToolbar';
+export { FilterBar, FilterChips } from './FilterBar';
+export type { FilterItem } from './FilterBar';
 export type { ToolbarFilter, ToolbarSortOption, ToolbarPager } from './DataToolbar';
 
 // Status
@@ -69,8 +72,8 @@ export { UniversalImportModal, ExportMenu, exportDataFile, parseUniversalText } 
 export type { UniversalImportResult, ImportFormat, ExportFormat } from './UniversalImportExportModal';
 
 // Tokens at runtime and breakpoints
-export { tokenVar, tokenColor, tokenPx, tokenFont, useThemeVersion } from './tokens';
-export type { ColorToken, SizeToken } from './tokens';
+export { tokenVar, tokenColor, tokenPx, tokenLen, tokenFont, useThemeVersion, ICON } from './tokens';
+export type { ColorToken, SizeToken, LengthToken } from './tokens';
 export { useMediaQuery, useCompactTable, useIsMobile, BREAKPOINT } from './useMediaQuery';
 export { pressable } from './pressable';
 

@@ -3,10 +3,14 @@
 import React from 'react';
 import { LayoutGrid, Table2, FileDown, ArrowUpDown, Check, FileSearch, SearchX, Plus, PanelRight, ArrowRight, Download, Eye } from 'lucide-react';
 import {
-  Button, StatusBadge, CodePill, Panel, ObjectCard, DataTable, Pagination, BulkBar,
+  Button, FilterBar, StatusBadge, CodePill, Panel, ObjectCard, DataTable, Pagination, BulkBar,
   SearchField, SegmentedControl, Popover, MenuItem, AsyncBoundary, EmptyState, Checkbox, useMediaQuery, useCompactTable,
-  SplitView, FactRow, ActionMenu, RowActions, cx,
+  SplitView, FactRow, ActionMenu, RowActions, StatusGlyph, cx,
 } from '@/components/ui';
+import type { GlyphKind } from '@/components/ui';
+
+/** Authorization-matrix cells: a glyph shape per verdict, so the counts never rest on color alone. */
+const MX_GLYPH: Record<'red' | 'yellow' | 'green' | 'gray', GlyphKind> = { red: 'attention', yellow: 'partial', green: 'done', gray: 'neutral' };
 import type { Column, TabItem } from '@/components/ui';
 import { ScoreRing, MX_LABEL, scoreCls } from './shared';
 import type { HubEntry } from './types';
@@ -55,7 +59,7 @@ const MatrixCounts: React.FC<{ agg: HubEntry['agg']; compact?: boolean }> = ({ a
   if (mx === 'error') return <span className="text-jz-muted" title="该会话尚未生成鉴权矩阵">无矩阵</span>;
   const cell = (k: 'red' | 'yellow' | 'green' | 'gray', cls: string) => (
     <span title={MX_LABEL[k]} className="inline-flex items-center gap-1">
-      <span aria-hidden className={`h-1.5 w-1.5 rounded-pill ${cls}`} />
+      <StatusGlyph kind={MX_GLYPH[k]} className={cls} />
       {!compact && <span className="text-jz-muted">{MX_LABEL[k]}</span>}
       <span className="sr-only">{compact ? MX_LABEL[k] : ''}</span>
       <span className="font-mono tnum text-jz-ink-2">{mx[k]}</span>
@@ -63,7 +67,7 @@ const MatrixCounts: React.FC<{ agg: HubEntry['agg']; compact?: boolean }> = ({ a
   );
   return (
     <span className={`inline-flex items-center gap-x-3 gap-y-1 ${compact ? 'whitespace-nowrap' : 'flex-wrap'}`}>
-      {cell('red', 'bg-jz-red')}{cell('yellow', 'bg-jz-amber')}{cell('green', 'bg-jz-teal')}{cell('gray', 'bg-jz-border-strong')}
+      {cell('red', 'text-jz-orange')}{cell('yellow', 'text-jz-amber')}{cell('green', 'text-jz-teal')}{cell('gray', 'text-jz-muted')}
     </span>
   );
 };
@@ -153,7 +157,9 @@ export const HubView: React.FC<{
   onExportOne: (tid: number) => void;
   onExportBatch: () => void;
   batchBusy: boolean;
-}> = ({ loading, error, onRetry, onCreate, entries, filtered, paged, hub, patch, onOpen, onExportOne, onExportBatch, batchBusy }) => {
+  /** Layer 1 of the filter bar: the report scope tabs, owned by the page. */
+  tabs?: React.ReactNode;
+}> = ({ loading, error, onRetry, onCreate, entries, filtered, paged, hub, patch, onOpen, onExportOne, onExportBatch, batchBusy, tabs }) => {
   const allChecked = paged.length > 0 && paged.every((e) => hub.checked.has(e.task.id));
 
   const toggleAll = () => {
@@ -242,26 +248,30 @@ export const HubView: React.FC<{
 
   return (
     <div className="flex flex-col gap-6" data-reports-hub>
-      <Panel flush>
-        <div className="flex flex-wrap items-center gap-3 px-4 py-3" data-hub-toolbar>
-          <SearchField className="min-w-56 flex-1" value={hub.q} onValueChange={(v) => patch({ q: v, page: 1 })}
-            label="搜索任务" placeholder="搜索包名、任务编号或应用名" data-hub-search />
-          <div data-hub-risk><SegmentedControl items={riskItems} value={hub.risk} onChange={(k) => patch({ risk: k, page: 1 })} label="风险筛选" /></div>
-          <Popover label="排序方式" role="menu" align="end"
-            trigger={(tp) => <Button variant="secondary" icon={<ArrowUpDown size={14} aria-hidden />} data-menu-btn {...tp}>{SORT_LABEL[hub.sort]}</Button>}>
-            {(close) => (['new', 'risk', 'score'] as const).map((k) => (
-              <MenuItem key={k} data-hub-sort={k} aria-checked={hub.sort === k} onClick={() => { patch({ sort: k, page: 1 }); close(); }}
-                icon={<Check size={14} aria-hidden className={hub.sort === k ? 'text-jz-brand' : 'invisible'} />}>{SORT_LABEL[k]}</MenuItem>
-            ))}
-          </Popover>
-          <div data-hub-view-toggle><SegmentedControl items={viewItems} value={hub.view} onChange={(k) => patch({ view: k })} label="视图" /></div>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-jz-border px-4 py-2 text-label text-jz-muted">
-          <span className="tnum">共 {entries.length} 个任务,符合条件 {filtered.length} 个</span>
-          {paged.length > 0 && (hub.view !== 'table' || compact) && (
+      <Panel flush className="overflow-visible">
+        <FilterBar label="筛选会话报告" tabs={tabs} tabsAttrs={{ 'data-scope-tabs': '' }} mainAttrs={{ 'data-hub-toolbar': '' }}
+          search={<SearchField value={hub.q} onValueChange={(v) => patch({ q: v, page: 1 })} label="搜索任务" placeholder="搜索包名、任务编号或应用名" data-hub-search />}
+          filters={[{ key: 'risk', label: '风险', dataAttrs: { 'data-hub-risk': '' }, active: hub.risk !== 'all' && RISK_LABEL[hub.risk], onClear: () => patch({ risk: 'all', page: 1 }),
+            control: <SegmentedControl items={riskItems} value={hub.risk} onChange={(k) => patch({ risk: k, page: 1 })} label="风险筛选" className="h-jz-control" /> }]}
+          onClearAll={() => patch({ q: '', risk: 'all', page: 1 })}
+          result={<span className="tnum">共 <span className="font-mono font-semibold text-jz-ink">{entries.length}</span> 个任务，符合条件 <span className="font-mono font-semibold text-jz-ink">{filtered.length}</span> 个</span>}
+          trailing={(
+            <>
+              <Popover label="排序方式" role="menu" align="end"
+                trigger={(tp) => <Button variant="secondary" icon={<ArrowUpDown size={16} aria-hidden />} data-menu-btn {...tp}>{SORT_LABEL[hub.sort]}</Button>}>
+                {(close) => (['new', 'risk', 'score'] as const).map((k) => (
+                  <MenuItem key={k} data-hub-sort={k} aria-checked={hub.sort === k} onClick={() => { patch({ sort: k, page: 1 }); close(); }}
+                    icon={<Check size={16} aria-hidden className={hub.sort === k ? 'text-jz-brand' : 'invisible'} />}>{SORT_LABEL[k]}</MenuItem>
+                ))}
+              </Popover>
+              <div data-hub-view-toggle><SegmentedControl items={viewItems} value={hub.view} onChange={(k) => patch({ view: k })} label="视图" /></div>
+            </>
+          )} />
+        {paged.length > 0 && (hub.view !== 'table' || compact) && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-jz-border px-4 py-2 text-label text-jz-ink-2">
             <Checkbox className="!items-center" checked={allChecked} onChange={toggleAll} data-hub-check-all label={<span className="text-label text-jz-ink-2">选择本页</span>} />
-          )}
-        </div>
+          </div>
+        )}
         <BulkBar count={hub.checked.size} onClear={() => patch({ checked: new Set() })} className="border-t">
           <Button size="sm" loading={batchBusy} icon={<FileDown size={14} aria-hidden />} onClick={onExportBatch} data-hub-batch-export>
             {batchBusy ? '正在汇总' : '导出汇总 CSV'}

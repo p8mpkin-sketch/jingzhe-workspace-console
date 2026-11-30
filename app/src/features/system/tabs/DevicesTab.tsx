@@ -30,7 +30,7 @@ export const DevicesTab: React.FC<{ nodes: Read<Node[]> }> = ({ nodes }) => {
   }), [dr, rows]);
   const devices = hasValue(devRead) ? devRead.value : [];
   const devCols: Column<any>[] = [
-    { key: 'model', header: '设备', card: 'title', cell: (d) => <span className="font-medium text-jz-ink">{d.model || d.serial}</span> },
+    { key: 'model', header: '设备', card: 'title', name: true, cell: (d) => <span className="jz-name" data-name>{d.model || d.serial}</span> },
     { key: 'serial', header: '序列号', mono: true, cell: (d) => d.serial },
     { key: 'android', header: 'Android', mono: true, cell: (d) => d.android || '—' },
     { key: 'root', header: 'Root', cell: (d) => <StatusBadge tone={d.root ? 'attention' : 'neutral'}>{d.root ? '已 Root' : '未 Root'}</StatusBadge> },

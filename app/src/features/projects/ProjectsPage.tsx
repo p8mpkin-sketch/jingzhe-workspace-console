@@ -3,12 +3,12 @@
 import { deviceCountText, deviceReadState } from '@/layout/useDevicePoll';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Download, FileJson, FileSpreadsheet, FileText, FileUp, FolderKanban, LayoutGrid, Plus, RefreshCw, SearchX, Table2 } from 'lucide-react';
+import { AppWindow, ArrowRight, Boxes, Download, FileJson, FileSpreadsheet, FileText, FileUp, FolderKanban, LayoutGrid, Plus, RefreshCw, SearchX, ShieldAlert, Smartphone, Table2, Waypoints } from 'lucide-react';
 import { api } from '@/services/api';
 import { listProjects } from '@/services/pentestService';
 import { usePentest } from '@/stores/pentest';
 import {
-  AsyncBoundary, Button, DataToolbar, EmptyState, MenuItem, Page, PageHeader, Popover, Readout, SearchField, SegmentedControl, Select,
+  AsyncBoundary, Button, DataToolbar, EmptyState, FilterBar, FilterChips, MenuItem, Page, PageHeader, Popover, Readout, SearchField, SegmentedControl, Select,
   StaleNotice, StatusBadge, Tabs, UniversalImportModal, cx, exportDataFile, stateOf, toast, useViewPreference,
 } from '@/components/ui';
 import type { ExportFormat, UniversalImportResult } from '@/components/ui';
@@ -32,23 +32,6 @@ const RISKS: Array<{ key: 'all' | 'high' | 'medium' | 'clean'; label: string; ti
 const riskOf = (r: ProjectRow): 'high' | 'medium' | 'clean' =>
   r.sevAgg.critical + r.sevAgg.high > 0 ? 'high' : r.sevAgg.medium > 0 ? 'medium' : 'clean';
 const stored = (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } };
-
-const FilterChip: React.FC<{
-  active: boolean; onClick: () => void; title?: string; count?: number; dataAttrs?: Record<string, string | number | undefined>; children: React.ReactNode;
-}> = ({ active, onClick, title, dataAttrs, count, children }) => (
-  <button type="button" onClick={onClick} title={title} aria-pressed={active} data-active={active ? '1' : ''} {...(dataAttrs || {})}
-    className={cx('inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-tag border px-2 text-meta transition-colors duration-fast max-[760px]:h-9',
-      active ? 'border-jz-brand bg-jz-brand-soft font-medium text-jz-brand' : 'border-jz-border text-jz-ink-2 hover:border-jz-border-strong hover:text-jz-ink')}>
-    {children}
-    {count != null && <span className="font-mono tnum">{count}</span>}
-  </button>
-);
-const FilterGroup: React.FC<{ label: string; children: React.ReactNode } & React.HTMLAttributes<HTMLDivElement>> = ({ label, children, ...rest }) => (
-  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label} {...rest}>
-    <span className="jz-eyebrow mr-0.5">{label}</span>
-    {children}
-  </div>
-);
 
 const STEPS = [
   ['确定范围', '新建项目并选择类型：公司级以一家公司或集团为范围，单应用围绕一个应用。'],
@@ -256,30 +239,69 @@ export const ProjectsPage: React.FC = () => {
 
       <div data-overview-bar data-company-portfolio>
         <Readout label="项目概况" cells={[
-          { label: '项目', value: num(kpi.total, 'stat-projects-total'), title: '项目按编号去重计数。进行中：最近会话未归档；已完成：最近会话已归档。',
+          { label: '项目', icon: <FolderKanban aria-hidden />, value: num(kpi.total, 'stat-projects-total'), title: '项目按编号去重计数。进行中：最近会话未归档；已完成：最近会话已归档。',
             hint: ready ? <span data-probe="stat-running-projects">进行中 {kpi.running} · 已完成 {kpi.done}</span> : undefined },
-          { label: '清单应用', value: num(kpi.apps), title: '全部项目应用清单内的应用数。', hint: ready ? `已有清单 ${kpi.withApps}/${kpi.total}` : undefined },
-          { label: '会话', value: num(kpi.sessions, 'stat-sessions-total'), title: '项目关联的会话数。完成率：各项目最近会话的步骤完成度平均值。',
+          { label: '清单应用', icon: <Boxes aria-hidden />, value: num(kpi.apps), title: '全部项目应用清单内的应用数。', hint: ready ? `已有清单 ${kpi.withApps}/${kpi.total}` : undefined },
+          { label: '会话', icon: <Waypoints aria-hidden />, value: num(kpi.sessions, 'stat-sessions-total'), title: '项目关联的会话数。完成率：各项目最近会话的步骤完成度平均值。',
             hint: `平均完成率 ${kpi.avgProg == null ? '—' : kpi.avgProg + '%'}` },
-          { label: '会话覆盖应用', value: num(kpi.pkgUnion, 'stat-covered-apps'), title: '全部项目会话的包名去重计数。已加固：最近会话识别到加固的项目数。', hint: ready ? `已加固项目 ${kpi.packed}` : undefined },
-          { label: '在线设备', value: <span data-probe="stat-devices">{devKnown ? devices.length : deviceCountText(devRead, devices.length)}</span>, text: !devKnown, title: `在线设备：${devices.map((d) => d.serial).join(', ') || '无'}。数量与导航栏的设备入口一致。` },
-          { label: '高危风险发现', value: num(kpi.high, 'stat-high-sev'), title: '各会话严重与高危的未关闭风险发现合计，包含待确认项。', hint: '未关闭' },
+          { label: '会话覆盖应用', icon: <AppWindow aria-hidden />, value: num(kpi.pkgUnion, 'stat-covered-apps'), title: '全部项目会话的包名去重计数。已加固：最近会话识别到加固的项目数。', hint: ready ? `已加固项目 ${kpi.packed}` : undefined },
+          { label: '在线设备', icon: <Smartphone aria-hidden />, value: <span data-probe="stat-devices">{devKnown ? devices.length : deviceCountText(devRead, devices.length)}</span>, text: !devKnown, title: `在线设备：${devices.map((d) => d.serial).join(', ') || '无'}。数量与导航栏的设备入口一致。` },
+          { label: '高危风险发现', icon: <ShieldAlert aria-hidden />, tone: ready && kpi.high > 0 ? 'finding' : undefined, value: num(kpi.high, 'stat-high-sev'), title: '各会话严重与高危的未关闭风险发现合计，包含待确认项。', hint: '未关闭' },
         ]} />
       </div>
 
-      <Tabs<Scope> label="项目范围" value={scope} onChange={setScope}
-        items={SCOPES.map((s) => ({ key: s, label: SCOPE_LABEL[s], count: ready ? scopeCount[s] : null, dataAttrs: { 'data-project-scope-tab': s } }))} />
-
-      <section className="jz-pane overflow-hidden rounded-card" aria-label="项目列表">
+      <section className="jz-pane rounded-card" aria-label="项目列表">
+        <FilterBar label="筛选项目" data-toolbar="projects" data-company-toolbar
+          tabs={<Tabs<Scope> label="项目范围" value={scope} onChange={setScope}
+            items={SCOPES.map((s) => ({ key: s, label: SCOPE_LABEL[s], count: ready ? scopeCount[s] : null, dataAttrs: { 'data-project-scope-tab': s } }))} />}
+          mainAttrs={{ 'data-toolbar-main': '', 'data-filter-bar': '' }}
+          searchLabel="搜索"
+          search={<SearchField value={q} onValueChange={setQ} label="搜索项目、公司、品牌、包名或编号" data-probe="proj-search" data-toolbar-search />}
+          filters={[
+            { key: 'risk', label: '风险发现', dataAttrs: { 'data-toolbar-filters': '' }, active: riskF !== 'all' && RISKS.find((f) => f.key === riskF)?.label, onClear: () => setRiskF('all'),
+              control: <FilterChips label="按风险发现筛选" value={riskF} onChange={setRiskF}
+                items={RISKS.map((f) => ({ key: f.key, label: f.label, title: f.title, count: riskCounts[f.key], dataAttrs: { 'data-toolbar-filter': f.key } }))} /> },
+            { key: 'packer', label: '加固', className: 'w-40', active: !!packerF && packerText(packerF), onClear: () => setPackerF(''),
+              control: (
+                <Select aria-label="按加固类型筛选" value={packerF} onChange={(e) => setPackerF(e.target.value)} data-packer-select>
+                  <option value="">全部（{scoped.length}）</option>
+                  {packerOptions.map(([k, n]) => <option key={k} value={k} title={`最近会话的加固类型：${k}`} data-probe={`packer-chip-${k}`}>{packerText(k)}（{n}）</option>)}
+                </Select>
+              ) },
+            { key: 'status', label: '状态', className: 'w-40', active: !!statusF && (statusF === 'unknown' ? '没有会话' : stateOf(statusF).label), onClear: () => setStatusF(''),
+              control: (
+                <Select aria-label="按会话状态筛选" value={statusF} onChange={(e) => setStatusF(e.target.value)} data-status-select>
+                  <option value="">全部（{scoped.length}）</option>
+                  {statusOptions.map(([k, n]) => <option key={k} value={k} title={`最近会话的状态：${k}`} data-probe={`status-chip-${k}`}>{k === 'unknown' ? '没有会话' : stateOf(k).label}（{n}）</option>)}
+                </Select>
+              ) },
+          ]}
+          onClearAll={resetFilters}
+          result={ready ? <><span className="font-mono tnum font-semibold text-jz-ink">{total}</span> 个项目</> : undefined}
+          trailing={(
+            <>
+              <div className="w-32 flex-none">
+                <Select aria-label="排序" value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)} data-toolbar-sort>
+                  {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => <option key={k} value={k}>{SORT_LABEL[k]}</option>)}
+                </Select>
+              </div>
+              <div data-view-toggle>
+                <SegmentedControl label="视图" value={view} onChange={setView} items={[
+                  { key: 'table', label: <><Table2 size={16} aria-hidden /> 表格</>, dataAttrs: { 'data-view-btn': 'table', 'data-active': view === 'table' ? '1' : '' } },
+                  { key: 'cards', label: <><LayoutGrid size={16} aria-hidden /> 卡片</>, dataAttrs: { 'data-view-btn': 'cards', 'data-active': view === 'cards' ? '1' : '' } },
+                ]} />
+              </div>
+            </>
+          )} />
         {activeSessions.length > 0 && (
-          <div className="border-b border-jz-border" data-active-sessions>
-            <h2 className="jz-eyebrow px-4 pt-2.5">{activeSessions[0].live ? '进行中的会话' : '最近创建的会话'}</h2>
+          <div className="border-y border-jz-border" data-active-sessions>
+            <h2 className="px-4 pt-3 text-label font-semibold text-jz-ink-2">{activeSessions[0].live ? '进行中的会话' : '最近创建的会话'}</h2>
             <ul>
               {activeSessions.map((a) => (
-                <li key={a.s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
+                <li key={a.s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
                   <span className="font-mono text-mono tnum text-jz-muted">#{a.s.id}</span>
-                  <span className="min-w-0 flex-1 basis-40 truncate text-label text-jz-ink" title={a.s.package}>{a.s.app_name || a.s.package}</span>
-                  {a.project && <span className="min-w-0 max-w-xs truncate text-meta text-jz-muted">{a.project}</span>}
+                  <span className="jz-name min-w-0 flex-1 basis-40 truncate" data-name title={a.s.package}>{a.s.app_name || a.s.package}</span>
+                  {a.project && <span className="min-w-0 max-w-xs truncate text-label text-jz-ink-2">{a.project}</span>}
                   <StatusBadge status={a.s.status} />
                   <Button size="sm" variant="secondary" onClick={() => nav(PATHS.session(a.s.project_id ?? 0, a.s.id))} aria-label={`打开会话 #${a.s.id} 的工作台`} data-active-session={a.s.id}>
                     打开 <ArrowRight size={14} aria-hidden />
@@ -289,47 +311,6 @@ export const ProjectsPage: React.FC = () => {
             </ul>
           </div>
         )}
-
-        <div className="space-y-2.5 border-b border-jz-border px-4 py-3" data-toolbar="projects" data-company-toolbar>
-          <div className="flex flex-wrap items-center gap-3" data-toolbar-main>
-            <SearchField value={q} onValueChange={setQ} label="搜索项目、公司、品牌、包名或编号" className="min-w-0 flex-1 basis-64 desktop:max-w-md"
-              data-probe="proj-search" data-toolbar-search />
-            <span className="mr-auto whitespace-nowrap text-label text-jz-muted" aria-live="polite">{ready ? `${total} 个项目` : ''}</span>
-            <div className="w-32 flex-none">
-              <Select aria-label="排序" value={sortKey} onChange={(e) => setSortKey(e.target.value as SortKey)} data-toolbar-sort>
-                {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => <option key={k} value={k}>{SORT_LABEL[k]}</option>)}
-              </Select>
-            </div>
-            <div data-view-toggle>
-              <SegmentedControl label="视图" value={view} onChange={setView} items={[
-                { key: 'table', label: <><Table2 size={14} aria-hidden /> 表格</>, dataAttrs: { 'data-view-btn': 'table', 'data-active': view === 'table' ? '1' : '' } },
-                { key: 'cards', label: <><LayoutGrid size={14} aria-hidden /> 卡片</>, dataAttrs: { 'data-view-btn': 'cards', 'data-active': view === 'cards' ? '1' : '' } },
-              ]} />
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2" data-filter-bar>
-            <FilterGroup label="风险发现" data-toolbar-filters>
-              {RISKS.map((f) => (
-                <FilterChip key={f.key} active={riskF === f.key} onClick={() => setRiskF(f.key)} title={f.title} count={riskCounts[f.key]}
-                  dataAttrs={{ 'data-toolbar-filter': f.key }}>{f.label}</FilterChip>
-              ))}
-            </FilterGroup>
-            <FilterGroup label="加固">
-              <FilterChip active={!packerF} onClick={() => setPackerF('')} count={scoped.length}>全部</FilterChip>
-              {packerOptions.map(([k, n]) => (
-                <FilterChip key={k} active={packerF === k} onClick={() => setPackerF(packerF === k ? '' : k)} count={n}
-                  title={`最近会话的加固类型：${k}`} dataAttrs={{ 'data-probe': `packer-chip-${k}` }}>{packerText(k)}</FilterChip>
-              ))}
-            </FilterGroup>
-            <FilterGroup label="状态">
-              <FilterChip active={!statusF} onClick={() => setStatusF('')} count={scoped.length}>全部</FilterChip>
-              {statusOptions.map(([k, n]) => (
-                <FilterChip key={k} active={statusF === k} onClick={() => setStatusF(statusF === k ? '' : k)} count={n}
-                  title={`最近会话的状态：${k}`} dataAttrs={{ 'data-probe': `status-chip-${k}` }}>{k === 'unknown' ? '没有会话' : stateOf(k).label}</FilterChip>
-              ))}
-            </FilterGroup>
-          </div>
-        </div>
 
         <AsyncBoundary loading={!ready && !loadErr} error={loaded ? null : loadErr} onRetry={() => load()} skeleton="table"
           empty={ready && !sorted.length}

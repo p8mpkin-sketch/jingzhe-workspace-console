@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, FileUp, Plus, Search } from 'lucide-react';
+import { Download, FileUp, Plus, Search } from 'lucide-react';
+import { Pagination } from './DataTable';
 
 /**
  * DataToolbar — 全平台统一数据工具条(本轮全平台升级 Step1 三公共组件之一)。
@@ -67,7 +68,6 @@ export const DataToolbar: React.FC<{
 }) => {
   const sizeOptions = pageSizes?.length ? pageSizes : TOOLBAR_PAGE_SIZES;
   const [expOpen, setExpOpen] = useState(false);
-  const [jump, setJump] = useState('');
   const expRef = useRef<HTMLDivElement>(null);
 
  useEffect(() => {
@@ -80,12 +80,6 @@ export const DataToolbar: React.FC<{
  const pages = pager ? Math.max(1, Math.ceil(pager.total / pager.pageSize)) : 1;
  const safePage = pager ? Math.min(pager.page, pages) : 1;
 
- const doJump = () => {
-    if (!pager) return;
-    const p = Math.max(1, Math.min(pages, Number(jump) || 1));
-    pager.onPage(p);
-    setJump('');
-  };
 
   return (
     <div className="space-y-2" data-toolbar={probe || ''}>
@@ -172,60 +166,12 @@ export const DataToolbar: React.FC<{
       </div>
       )}
 
-      {/* 分页行(12/24/50/100 + 页码 + 跳页) */}
+      {/* Pager row: the shared Pagination (one pager for every list); the old probes stay on the same controls. */}
       {pager && (
-        <div className="flex items-center justify-between gap-2 flex-wrap text-meta" data-toolbar-pager {...(pagerDataAttrs || {})}>
-          <div className="flex items-center gap-2 text-jz-muted">
-            <span>共 <strong className="text-jz-ink font-semibold tnum">{pager.total}</strong> 项</span>
-            <span className="text-jz-muted">·</span>
-            <span>第 <strong className="text-jz-ink font-semibold tnum">{safePage}</strong>/{pages} 页</span>
-            <select value={pager.pageSize} onChange={(e) => { pager.onPageSize(Number(e.target.value)); }}
- data-toolbar-page-size title="每页条数"
- className="h-7 px-1.5 rounded-control bg-jz-surface-2/60 text-meta text-jz-ink-2 outline-none cursor-pointer">
- {sizeOptions.map((n) => <option key={n} value={n}>{n} 条/页</option>)}
-            </select>
-          </div>
-          <div className="flex items-center gap-1">
-            <button disabled={safePage <= 1} onClick={() => pager.onPage(safePage - 1)} title="上一页"
- className="w-7 h-7 rounded-control border border-jz-border/60 bg-jz-surface text-jz-ink-2
- hover:bg-jz-surface-2 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
-              <ChevronLeft size={13} className="mx-auto" />
-            </button>
-            <div className="flex items-center gap-1 px-0.5">
- {Array.from({ length: Math.min(5, pages) }, (_, i) => {
- const p = Math.max(1, Math.min(pages - 4, safePage - 2)) + i;
- if (p > pages) return null;
-                return (
-                  <button key={p} onClick={() => pager.onPage(p)} data-toolbar-page={p}
- className={`w-7 h-7 rounded-control text-meta font-medium transition-colors ${p === safePage
- ? 'bg-jz-brand text-jz-on-brand shadow-card'
- : 'text-jz-ink-2 hover:bg-jz-surface-2 hover:text-jz-ink'}`}>{p}</button>
- );
- })}
- {pages > 5 && <span className="px-0.5 text-jz-muted">…</span>}
- {pages > 5 && (
-                <button onClick={() => pager.onPage(pages)} data-toolbar-page-last
- className="w-7 h-7 rounded-control text-meta text-jz-ink-2 hover:bg-jz-surface-2 hover:text-jz-ink transition-colors">{pages}</button>
-              )}
-            </div>
-            <button disabled={safePage >= pages} onClick={() => pager.onPage(safePage + 1)} title="下一页"
- className="w-7 h-7 rounded-control border border-jz-border/60 bg-jz-surface text-jz-ink-2
- hover:bg-jz-surface-2 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
-              <ChevronRight size={13} className="mx-auto" />
-            </button>
-            <span className="flex items-center gap-1.5 ml-2 pl-2 border-l border-jz-border/40 text-jz-muted font-mono">
-              <span>跳至</span>
-              <input value={jump} onChange={(e) => setJump(e.target.value.replace(/[^0-9]/g, ''))}
- onKeyDown={(e) => { if (e.key === 'Enter') doJump(); }}
- placeholder="页" data-toolbar-jump inputMode="numeric"
- className="w-10 h-7 text-center bg-jz-surface border border-jz-border/60 rounded-control
- text-jz-ink outline-none focus:border-jz-brand/60 focus:ring-1 focus:ring-jz-brand/30
- [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
-              <button onClick={doJump} data-toolbar-jump-go
- className="px-2.5 h-7 rounded-control border border-jz-border/60 bg-jz-surface text-jz-ink-2
- hover:bg-jz-surface-2 text-meta font-medium transition-colors active:scale-95">确定</button>
-            </span>
-          </div>
+        <div data-toolbar-pager {...(pagerDataAttrs || {})}>
+          <Pagination className="border-t-0 px-2" total={pager.total} page={safePage} pageSize={pager.pageSize} onPage={pager.onPage}
+            onPageSize={pager.onPageSize} pageSizes={sizeOptions}
+            controlAttrs={{ sizeSelect: { 'data-toolbar-page-size': '' }, page: (p) => ({ 'data-toolbar-page': p }), jump: { 'data-toolbar-jump': '' } }} />
         </div>
       )}
     </div>

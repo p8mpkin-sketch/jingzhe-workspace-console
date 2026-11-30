@@ -50,17 +50,17 @@ export const ProgressCell: React.FC<{ row: ProjectRow }> = ({ row }) => {
 export const FindingSummary: React.FC<{ row: ProjectRow }> = ({ row }) => {
   const { ps, sevAgg, sevKnown } = row;
   const highN = sevAgg.critical + sevAgg.high;
-  if (!ps.length) return <span className="text-meta text-jz-muted">没有会话</span>;
+  if (!ps.length) return <span className="text-label text-jz-muted">没有会话</span>;
   if (highN > 0) {
     return (
       <span className="inline-flex flex-wrap items-center gap-1.5" title="未关闭的风险发现数，包含待确认项">
-        <SeverityBadge level="high">高危 {highN}</SeverityBadge>
-        <SeverityBadge level="medium">中危 {sevAgg.medium}</SeverityBadge>
+        <SeverityBadge level={sevAgg.critical > 0 ? 'critical' : 'high'}><span className="sr-only">严重与</span>高 <span className="font-mono tnum">{highN}</span></SeverityBadge>
+        <SeverityBadge level="medium">中 <span className="font-mono tnum">{sevAgg.medium}</span></SeverityBadge>
       </span>
     );
   }
   if (sevKnown) return <StatusBadge tone="success">未检出高危</StatusBadge>;
-  return <span className="text-meta text-jz-muted" title="风险发现库中没有这些会话的数据">暂无数据</span>;
+  return <span className="text-label text-jz-muted" title="风险发现库中没有这些会话的数据">暂无数据</span>;
 };
 
 const PackageCell: React.FC<{ row: ProjectRow }> = ({ row }) => {
@@ -71,11 +71,11 @@ const PackageCell: React.FC<{ row: ProjectRow }> = ({ row }) => {
     try { await navigator.clipboard.writeText(pkg); setCopied(true); setTimeout(() => setCopied(false), 1200); }
     catch { toast.err('无法访问剪贴板，可以手动选择包名复制'); }
   };
-  if (!row.ps.length) return <span className="text-meta text-jz-muted">没有会话</span>;
+  if (!row.ps.length) return <span className="text-label text-jz-muted">没有会话</span>;
   return (
     <div className="min-w-0">
       <div className="flex min-w-0 items-center gap-1">
-        <span className="min-w-0 truncate font-mono text-mono text-jz-ink" title={pkg ? `会话 #${primary?.id ?? '—'} 的包名：${pkg}` : '没有会话包名'}>{pkg || '—'}</span>
+        <span className="min-w-0 truncate font-mono text-mono text-jz-ink-2" title={pkg ? `会话 #${primary?.id ?? '—'} 的包名：${pkg}` : '没有会话包名'}>{pkg || '—'}</span>
         {pkg && (
           <IconButton size="sm" label={`复制包名 ${pkg}`} onClick={copy} data-probe={`pkg-copy-${p.id}`} className="flex-none">
             {copied ? <Check size={14} className="text-jz-teal" aria-hidden /> : <Copy size={14} aria-hidden />}
@@ -130,11 +130,11 @@ export const ProjectTable: React.FC<{
     { key: 'name', header: '项目', card: 'title', cell: (r) => (
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-2">
-          <Link to={PATHS.project(r.p.id)} className="min-w-0 truncate text-label font-medium text-jz-ink hover:text-jz-brand" title={r.p.name}
+          <Link to={PATHS.project(r.p.id)} className="jz-name min-w-0 truncate underline-offset-2 hover:underline" data-name title={r.p.name}
             data-project-open={r.p.id} {...(r.p.id === leadId ? { 'data-company-primary-open': '' } : {})}>{r.p.name}</Link>
           <Tag className="flex-none">{SCOPE_LABEL[r.scope]}</Tag>
         </div>
-        <div className="mt-0.5 truncate text-meta font-normal text-jz-muted">
+        <div className="mt-1 truncate text-meta font-normal text-jz-muted">
           <span className="font-mono">#{r.p.id}</span>
           {' · '}{r.scope === 'company' ? (r.p.company_name || '未填写公司或集团') : `${r.ps.length} 个会话`}
           {r.brands.length > 0 && <> · {r.brands.slice(0, 3).join(' / ')}{r.brands.length > 3 ? ` +${r.brands.length - 3}` : ''}</>}

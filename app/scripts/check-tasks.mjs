@@ -135,6 +135,8 @@ async function step(name, page, sel, action, verify) {
 // A state check: the page is expected to be in a given state already.
 const st = (name, pass, detail = '') => ok(name, pass, pass ? detail : `state rendering: ${detail || 'not what the check expects'}`);
 const click = (l) => l.click();
+// Visual rework: 只看部分脱壳 and 隐藏秒失败 moved into the filter bar's 更多筛选 popover; open it before using them.
+const inMore = (fn) => async (l) => { const page = l.page(); if (!(await l.isVisible())) { await page.click('[data-filter-more-toggle]'); await page.waitForTimeout(200); } return fn(l); };
 
 // ───────────────────────────── data ─────────────────────────────
 const NOW = Math.floor(Date.now() / 1000);
@@ -226,13 +228,13 @@ await group('L', async () => {
   await filterCheck('L3 owner #2: rows and ids', '[data-operator-filter]', (l) => l.selectOption('2'), { owner: '2' });
   await filterCheck('L3 owner #3 (no name on record): rows and ids', '[data-operator-filter]', (l) => l.selectOption('3'), { owner: '3' });
   await filterCheck('L3 owner 全部: every row again', '[data-operator-filter]', (l) => l.selectOption(''), {});
-  await filterCheck('L4 partial only: rows and ids', '[data-partial-toggle] input', (l) => l.check({ force: true }), { status: 'done', partial: true });
+  await filterCheck('L4 partial only: rows and ids', '[data-partial-toggle] input', inMore((l) => l.check({ force: true })), { status: 'done', partial: true });
   st('L4 partial only writes status=done&partial=1 to the address', /status=done/.test(await hash(page)) && /partial=1/.test(await hash(page)), await hash(page));
-  await filterCheck('L4 partial only off: the done tab stays', '[data-partial-toggle] input', (l) => l.uncheck({ force: true }), { status: 'done' });
+  await filterCheck('L4 partial only off: the done tab stays', '[data-partial-toggle] input', inMore((l) => l.uncheck({ force: true })), { status: 'done' });
   await safe(() => page.click('[data-toolbar-filter=""]'));
-  await filterCheck('L4 hide instant failures: rows and ids', '[data-smoke-toggle] input', (l) => l.check({ force: true }), { hideSmoke: true });
+  await filterCheck('L4 hide instant failures: rows and ids', '[data-smoke-toggle] input', inMore((l) => l.check({ force: true })), { hideSmoke: true });
   st('L4 the toggle states how many it hides', new RegExp(`\\(${all().filter(isSmoke).length}\\)`).test(await text(page, '[data-smoke-toggle]')), await text(page, '[data-smoke-toggle]'));
-  await filterCheck('L4 hide instant failures off: every row again', '[data-smoke-toggle] input', (l) => l.uncheck({ force: true }), {});
+  await filterCheck('L4 hide instant failures off: every row again', '[data-smoke-toggle] input', inMore((l) => l.uncheck({ force: true })), {});
   const search = (q) => (l) => l.fill(q);
   await filterCheck('L5 search by app name “App 4”: rows and ids', '[data-task-search]', search('App 4'), { q: 'App 4' });
   await filterCheck('L5 search by package “a07”: rows and ids', '[data-task-search]', search('a07'), { q: 'a07' });
@@ -787,7 +789,7 @@ await group('W', async () => {
     return bad;
   }, sels);
   const VIEWS = [
-    ['list', '/tasks', ['[data-tasks-refresh]', '[data-toolbar-export-toggle]', '[data-clean-failed]', '[data-toolbar-create]', '[data-toolbar-filter="failed"]', '[data-task-search]', '[data-kind-filter]', '[data-packer-filter]', '[data-operator-filter]', '[data-partial-toggle] input', '[data-smoke-toggle] input', '[data-sel-row="100"]', '[data-task-row="100"] [data-goto-session]', '[data-task-row="100"] [data-artifacts-btn]', '[data-task-row="100"] [data-more-btn]', '[data-task-row="102"] [data-act-retry]', '[data-task-reason-copy="102"]', 'select[aria-label="每页条数"]', '[data-batch-toggle]']],
+    ['list', '/tasks', ['[data-tasks-refresh]', '[data-toolbar-export-toggle]', '[data-clean-failed]', '[data-toolbar-create]', '[data-toolbar-filter="failed"]', '[data-task-search]', '[data-kind-filter]', '[data-packer-filter]', '[data-operator-filter]', '[data-filter-more-toggle]', '[data-sel-row="100"]', '[data-task-row="100"] [data-goto-session]', '[data-task-row="100"] [data-artifacts-btn]', '[data-task-row="100"] [data-more-btn]', '[data-task-row="102"] [data-act-retry]', '[data-task-reason-copy="102"]', 'select[aria-label="每页条数"]', '[data-batch-toggle]']],
     ['detail-output', '/tasks/101', ['[data-task-back]', '[data-task-open-session]', '[data-task-rerun]', '[data-task-more]', '[data-task-tab="output"]', '[data-task-tab="artifacts"]', '[data-task-tab="timeline"]', '[data-output-search]', '[data-output-follow-toggle] input', '[data-output-pin]', '[data-output-wrap]', '[data-output-copy]', '[data-output-download]', '[data-strip-stage="2"]']],
     ['detail-artifacts', '/tasks/100?tab=artifacts', ['[data-task-back]', '[data-task-rerun]', '[data-task-more]', '[data-task-tab="artifacts"]', '[data-task-report-link]', '[data-task-artifacts] [data-art-browser]']],
     ['detail-timeline', '/tasks/102?tab=timeline', ['[data-task-back]', '[data-task-rerun]', '[data-task-more]', '[data-task-tab="timeline"]', '[data-task-failure-copy]', '[data-timeline-failure-copy]', '[data-timeline-open-session]']],

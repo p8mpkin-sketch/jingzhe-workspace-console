@@ -2,16 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronsLeft, ChevronsRight, X } from 'lucide-react';
 import { cx, IconButton, useIsMobile, useMediaQuery, useOverlay, BREAKPOINT } from '@/components/ui';
-import { NAV_PRIMARY, NAV_ACTION, ownerPath } from './navigation';
+import { NAV_GROUPS, NAV_ACTION, ownerPath } from './navigation';
 import { QueueDeviceEntry } from './QueueDeviceEntry';
 import { preloadRoute } from '@/app/routes';
 
 /**
- * Navigation rail (V3). Desktop default is 220 px; it collapses to 56 px by choice only. Below 1024 px it starts
+ * Navigation rail (V3, visual rework). Desktop default is 248 px; it collapses to 64 px by choice only. Below 1024 px it starts
  * collapsed (and can be expanded); at 760 px and below it is a drawer. No route collapses it on its own: the
  * workbench and Agent keep the full rail unless the user collapses it.
- * Top: the mark and the one global primary action (新建评估). Middle: seven destinations. Bottom: the device and
- * queue entry points (state, not counts) and the collapse control. The account lives in the top bar only.
+ * Top: the mark (56) and the one global primary action (新建评估, 40). Middle: seven destinations in two groups,
+ * 工作区 and 智能 (rows 44, icons 20, text 14/20). Footer, right after the groups: the device and queue entry points
+ * (state, not counts), the collapse control and the version. The account lives in the top bar only.
  * The manual collapse choice is remembered on this device.
  */
 const KEY = 'jz.rail';
@@ -42,68 +43,78 @@ export const Sidebar: React.FC<{ mobileOpen?: boolean; onMobileClose?: () => voi
   const owner = ownerPath(location.pathname);
   const onAction = location.pathname === NAV_ACTION.to;
 
+  const row = (on: boolean) => cx('group relative flex h-jz-nav-row items-center gap-3 whitespace-nowrap rounded-control text-nav transition-colors duration-fast',
+    collapsed ? 'justify-center px-0' : 'px-3',
+    on ? 'bg-jz-brand-soft font-semibold text-jz-ink' : 'font-medium text-jz-ink-2 hover:bg-jz-hover hover:text-jz-ink');
+
   const rail = (
     <nav ref={mobile ? drawerRef : undefined} tabIndex={mobile ? -1 : undefined} aria-label="主导航"
       data-nav-rail={collapsed ? 'collapsed' : 'full'}
       onMouseDown={mobile ? (e) => e.stopPropagation() : undefined}
       className={cx('relative z-30 flex h-full flex-none flex-col border-r border-jz-border bg-jz-rail outline-none',
         'transition-[width] duration-base ease-jz',
-        mobile ? 'w-[280px] max-w-[86vw] shadow-dialog' : collapsed ? 'w-jz-sidebar-collapsed' : 'w-jz-sidebar')}>
+        mobile ? 'w-jz-sidebar max-w-[86vw] shadow-dialog' : collapsed ? 'w-jz-sidebar-collapsed' : 'w-jz-sidebar')}>
 
-      <div className={cx('flex h-jz-topbar flex-none items-center gap-2.5 border-b border-jz-border', collapsed ? 'justify-center px-2' : 'px-4')}>
-        <img src="/v2/brand/icon.svg" alt="" className="h-6 w-6 flex-none rounded-tag" />
-        {!collapsed && (
-          <div className="flex min-w-0 flex-1 items-baseline gap-2">
-            <span className="whitespace-nowrap font-display text-section font-semibold text-jz-ink">惊蛰</span>
-            <span className="truncate font-mono text-meta text-jz-muted" data-app-version>{__APP_VERSION__}</span>
-          </div>
-        )}
-        {mobile && <IconButton label="关闭导航" onClick={close} data-nav-close><X size={18} aria-hidden /></IconButton>}
+      <div className={cx('flex h-jz-sidebar-brand flex-none items-center gap-3 border-b border-jz-border', collapsed ? 'justify-center px-2' : 'px-4')} data-rail-brand>
+        <img src="/v2/brand/icon.svg" alt="" className="h-7 w-7 flex-none rounded-tag" />
+        {!collapsed && <span className="min-w-0 flex-1 truncate font-display text-section font-semibold text-jz-ink">惊蛰</span>}
+        {mobile && <IconButton label="关闭导航" onClick={close} data-nav-close><X size={20} aria-hidden /></IconButton>}
       </div>
 
-      <div className={cx('flex-none pb-1 pt-3', collapsed ? 'px-2' : 'px-3')}>
+      <div className={cx('flex-none pb-1 pt-3', collapsed ? 'px-3' : 'px-3')}>
         <button type="button" onClick={() => { navigate(NAV_ACTION.to); if (mobile) close(); }}
           onMouseEnter={() => preloadRoute(NAV_ACTION.to)} onFocus={() => preloadRoute(NAV_ACTION.to)}
           aria-label={NAV_ACTION.label} title={collapsed ? NAV_ACTION.label : undefined} aria-current={onAction ? 'page' : undefined}
           data-nav-action data-nav-item={NAV_ACTION.to}
-          className={cx('flex h-jz-control w-full items-center justify-center gap-2 rounded-control bg-jz-brand text-label font-medium text-jz-on-brand transition-colors duration-fast hover:bg-jz-brand/90 max-[760px]:h-jz-touch',
+          className={cx('flex h-jz-nav-action w-full items-center justify-center gap-2 rounded-control bg-jz-brand text-body font-semibold text-jz-on-brand transition-colors duration-fast hover:bg-jz-brand/90 max-[760px]:h-jz-touch',
             collapsed ? 'px-0' : 'px-3')}>
-          <NAV_ACTION.icon size={16} className="flex-none" aria-hidden />
+          <NAV_ACTION.icon size={18} className="flex-none" aria-hidden />
           {!collapsed && <span className="truncate">{NAV_ACTION.label}</span>}
         </button>
       </div>
 
-      <ul className={cx('min-h-0 flex-1 space-y-0.5 overflow-y-auto overflow-x-hidden py-2', collapsed ? 'px-2' : 'px-3')}>
-        {NAV_PRIMARY.map(({ to, icon: Icon, label }) => {
-          const active = owner === to && !onAction;
-          return (
-            <li key={to}>
-              <NavLink to={to} title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined}
-                aria-current={active ? 'page' : undefined}
-                onClick={mobile ? close : undefined} onMouseEnter={() => preloadRoute(to)} onFocus={() => preloadRoute(to)} data-nav-item={to}
-                className={cx('group relative flex h-jz-control items-center gap-2.5 whitespace-nowrap rounded-control border text-label transition-colors duration-fast max-[760px]:h-jz-touch',
-                  collapsed ? 'justify-center px-0' : 'px-2.5',
-                  active ? 'border-jz-border bg-jz-raised font-semibold text-jz-ink' : 'border-transparent font-medium text-jz-ink-2 hover:bg-jz-hover hover:text-jz-ink')}>
-                {active && <span aria-hidden className={cx('absolute inset-y-1.5 w-0.5 rounded-pill bg-jz-brand', collapsed ? '-left-2' : '-left-3')} />}
-                <Icon size={18} className={cx('flex-none', active ? 'text-jz-brand' : 'text-jz-muted group-hover:text-jz-ink-2')} aria-hidden />
-                {!collapsed && <span className="truncate">{label}</span>}
-              </NavLink>
-            </li>
-          );
-        })}
-      </ul>
+      {/* Groups and the footer scroll together: the footer follows the last group and sticks to the bottom only when
+          the rail is too short for everything. */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden" data-rail-scroll>
+        {NAV_GROUPS.map((g, gi) => (
+          <div key={g.key} role="group" aria-labelledby={collapsed ? undefined : `rail-group-${g.key}`} aria-label={collapsed ? g.label : undefined}
+            className={cx('px-3', gi === 0 ? 'pt-3' : 'pt-4')} data-rail-group={g.key}>
+            {collapsed
+              ? (gi > 0 && <div aria-hidden className="mx-2 mb-2 border-t border-jz-border" />)
+              : <h2 id={`rail-group-${g.key}`} className="jz-tiny mb-1 px-3 font-semibold text-jz-muted" data-rail-group-title>{g.label}</h2>}
+            <ul className="space-y-0.5">
+              {g.items.map(({ to, icon: Icon, label }) => {
+                const active = owner === to && !onAction;
+                return (
+                  <li key={to}>
+                    <NavLink to={to} title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined}
+                      aria-current={active ? 'page' : undefined}
+                      onClick={mobile ? close : undefined} onMouseEnter={() => preloadRoute(to)} onFocus={() => preloadRoute(to)} data-nav-item={to}
+                      className={row(active)}>
+                      {active && <span aria-hidden className="absolute inset-y-2 left-0 rounded-r-pill border-l-line-strong border-jz-brand" data-rail-active-bar />}
+                      <Icon size={20} className={cx('flex-none', active ? 'text-jz-ink' : 'text-jz-ink-2 group-hover:text-jz-ink')} aria-hidden />
+                      {!collapsed && <span className="truncate">{label}</span>}
+                    </NavLink>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
 
-      <div className={cx('flex-none space-y-1 border-t border-jz-border py-2', collapsed ? 'px-2' : 'px-3')}>
-        <QueueDeviceEntry collapsed={collapsed} />
-        {!mobile && (
-          <button type="button" onClick={toggle} data-nav-collapse={collapsed ? 'expand' : 'collapse'}
-            aria-label={collapsed ? '展开导航' : '收起导航'} title={collapsed ? '展开导航' : '收起导航'}
-            className={cx('flex h-jz-control w-full items-center gap-2.5 rounded-control text-label text-jz-muted transition-colors duration-fast hover:bg-jz-hover hover:text-jz-ink',
-              collapsed ? 'justify-center px-0' : 'px-2.5')}>
-            {collapsed ? <ChevronsRight size={18} aria-hidden /> : <ChevronsLeft size={18} aria-hidden />}
-            {!collapsed && <span>收起</span>}
-          </button>
-        )}
+        <div className={cx('sticky bottom-0 mt-4 flex-none space-y-0.5 border-t border-jz-border bg-jz-rail pb-2 pt-2', collapsed ? 'px-3' : 'px-3')} data-rail-footer>
+          <QueueDeviceEntry collapsed={collapsed} />
+          {!mobile && (
+            <button type="button" onClick={toggle} data-nav-collapse={collapsed ? 'expand' : 'collapse'}
+              aria-label={collapsed ? '展开导航' : '收起导航'} title={collapsed ? '展开导航' : '收起导航'}
+              className={cx('flex h-jz-nav-action w-full items-center gap-3 rounded-control text-label text-jz-ink-2 transition-colors duration-fast hover:bg-jz-hover hover:text-jz-ink',
+                collapsed ? 'justify-center px-0' : 'px-3')}>
+              {collapsed ? <ChevronsRight size={20} aria-hidden /> : <ChevronsLeft size={20} aria-hidden />}
+              {!collapsed && <span>收起导航</span>}
+            </button>
+          )}
+          {mobile && <div className="truncate px-3 pt-1 font-mono text-meta text-jz-muted" data-app-version title="版本">{__APP_VERSION__}</div>}
+        </div>
       </div>
     </nav>
   );

@@ -410,10 +410,10 @@ async function t12() {
       w: await page.locator('[data-nav-rail]').first().evaluate((el) => el.getBoundingClientRect().width).catch(() => 0) });
     const a = await rail(); const where = `${hash === TRACE ? 'workbench' : 'tasks'} @${width}`;
     if (width >= 1024) {
-      expect(a.mode === 'full' && a.w === 220, `${where}: rail is 220 px by default`, JSON.stringify(a));
+      expect(a.mode === 'full' && a.w === 248, `${where}: rail is 248 px by default`, JSON.stringify(a));
       await page.click('[data-nav-collapse]'); await page.waitForTimeout(350);
-      const b = await rail(); expect(b.mode === 'collapsed' && b.w === 56, `${where}: collapses to 56 px`, JSON.stringify(b));
-    } else if (width > 760) expect(a.mode === 'collapsed' && a.w === 56, `${where}: rail starts collapsed`, JSON.stringify(a));
+      const b = await rail(); expect(b.mode === 'collapsed' && b.w === 64, `${where}: collapses to 64 px`, JSON.stringify(b));
+    } else if (width > 760) expect(a.mode === 'collapsed' && a.w === 64, `${where}: rail starts collapsed`, JSON.stringify(a));
     else { expect(a.n === 0, `${where}: no inline rail`, JSON.stringify(a)); await page.click('[data-nav-open]'); await page.waitForTimeout(300);
       expect(await page.locator('[data-nav-drawer] [data-nav-rail="full"]').count() === 1, `${where}: navigation is a drawer`); }
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
