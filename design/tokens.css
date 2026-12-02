@@ -83,6 +83,7 @@
   --jz-radius-panel: 12px;
   --jz-radius-dialog: 12px;
   --jz-radius-pill: 999px;
+  --jz-radius-composer: 22px;    /* the Agent's message panel; 18 at phone width */
 
   /* ── Type ── Latin from the brand faces, Chinese from the best system face on each platform. */
   --jz-font-cjk: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei";
@@ -99,6 +100,7 @@
   --jz-text-label: 13px;     --jz-leading-label: 18px;   /* buttons, tabs, form labels, secondary lines */
   --jz-text-data: 13px;      --jz-leading-data: 18px;    /* table body, numeric cells (mono + tabular) */
   --jz-text-body: 14px;      --jz-leading-body: 20px;    /* body, descriptions, form controls */
+  --jz-text-compose: 14px;   --jz-leading-compose: 22px; /* the Agent's message input: body size, a looser line for drafting */
   --jz-text-nav: 14px;       --jz-leading-nav: 20px;     /* rail navigation */
   --jz-text-name: 15px;      --jz-leading-name: 20px;    /* object names in tables and lists */
   --jz-text-section: 16px;   --jz-leading-section: 22px; /* section and pane titles */
@@ -225,6 +227,7 @@ html.dark {
 @media (max-width: 1100px) { :root { --jz-page-pad: 16px; } }
 @media (min-width: 1440px) { :root { --jz-text-metric: 32px; --jz-leading-metric: 36px; } }
 @media (max-width: 760px) { :root { --jz-page-pad: 12px; --jz-control-h: 36px; } }
+@media (max-width: 480px) { :root { --jz-radius-composer: 18px; } }
 @media (prefers-reduced-motion: reduce) {
   :root { --jz-motion-instant: 0ms; --jz-motion-fast: 0ms; --jz-motion-base: 0ms; --jz-motion-slow: 0ms; --jz-motion-pulse: 0ms; --jz-rise: 0px; }
 }

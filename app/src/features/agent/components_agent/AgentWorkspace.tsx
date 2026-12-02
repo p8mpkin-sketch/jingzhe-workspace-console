@@ -54,7 +54,7 @@ export const AgentWorkspace: React.FC<{
       <div className="fixed inset-0 top-jz-topbar z-40 bg-jz-scrim/30 lg:hidden"
         onClick={onCloseSession} data-agent-session-overlay />
     )}
-    <div ref={railRef} className={`${sessionOpen ? 'fixed left-0 tablet:left-jz-sidebar-collapsed top-jz-topbar bottom-0 z-50 flex' : 'hidden'} lg:static lg:flex`}>
+    <div ref={railRef} className={`${sessionOpen ? 'fixed left-0 tablet:left-jz-sidebar-collapsed top-jz-topbar bottom-0 z-50 flex shadow-dialog' : 'hidden'} lg:static lg:flex lg:shadow-none`}>
       {sessionRail}
     </div>
     {children}

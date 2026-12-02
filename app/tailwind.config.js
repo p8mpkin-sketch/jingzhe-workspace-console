@@ -77,6 +77,7 @@ module.exports = {
       label: size('label'),
       data: size('data'),
       body: size('body'),
+      compose: size('compose'),
       nav: size('nav'),
       name: size('name'),
       section: size('section'),
@@ -99,6 +100,7 @@ module.exports = {
       panel: 'var(--jz-radius-panel)',
       dialog: 'var(--jz-radius-dialog)',
       pill: 'var(--jz-radius-pill)',
+      composer: 'var(--jz-radius-composer)',
     },
     boxShadow: {
       none: 'none',

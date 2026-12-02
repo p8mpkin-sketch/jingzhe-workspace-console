@@ -34,6 +34,17 @@ export interface ComposerProps {
   modeControl?: { value: string; options: Array<{ key: string; label: string; hint: string }>; locked?: string; onChange: (key: string) => void };
   /** Optional, default true: text can be sent while the run is running (guidance). False: while running, only stop. */
   sendWhileRunning?: boolean;
+  /** Optional, default 'strip' (the workbench's control strip, unchanged). 'panel': a rounded message panel whose text
+   *  starts at the top, a tool row under it (mode, model, run) and a round send / stop button fixed bottom right; the
+   *  context chips sit above the panel and the note below it. Same hooks, keys and requests as the strip. */
+  variant?: 'strip' | 'panel';
+  /** Optional. Lines the input shows before it scrolls inside itself (default 1 and 8). */
+  minRows?: number;
+  maxRows?: number;
+  /** Optional. Focus the input when it mounts or this turns true; never on a coarse pointer (it would raise the keyboard). */
+  autoFocus?: boolean;
+  /** Optional. After a send succeeds, focus returns to the input. */
+  refocusAfterSend?: boolean;
 }
 
 /** The modifier of this platform's send shortcut, as it is printed on the key. */
@@ -45,7 +56,7 @@ const Cell: React.FC<{ label: string; children: React.ReactNode; className?: str
   </div>
 );
 
-export const Composer: React.FC<ComposerProps> = ({ scope, fixedChips, commands, contextOptions, placeholder, mode, run, running, blocked: blockedProp, onSend, onStop, modelPicker, modeControl, sendWhileRunning = true }) => {
+export const Composer: React.FC<ComposerProps> = ({ scope, fixedChips, commands, contextOptions, placeholder, mode, run, running, blocked: blockedProp, onSend, onStop, modelPicker, modeControl, sendWhileRunning = true, variant = 'strip', minRows = 1, maxRows = 8, autoFocus = false, refocusAfterSend = false }) => {
   const route = useModelRoute();
   const talk = !!modeControl;
   const holdWhileRunning = running && !sendWhileRunning;
@@ -58,7 +69,7 @@ export const Composer: React.FC<ComposerProps> = ({ scope, fixedChips, commands,
   const menuId = useId();
   const noteId = useId();
 
-  // One to eight lines; after that the input scrolls inside itself. The list above gives up the space.
+  // One to eight lines (minRows to maxRows); after that the input scrolls inside itself. The list above gives up the space.
   useLayoutEffect(() => {
     const el = ta.current;
     if (!el) return;
@@ -66,8 +77,21 @@ export const Composer: React.FC<ComposerProps> = ({ scope, fixedChips, commands,
     const line = parseFloat(cs.lineHeight) || 22;
     const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, Math.round(line * 8 + pad))}px`;
-  }, [c.text]);
+    const h = Math.min(el.scrollHeight, Math.round(line * maxRows + pad));
+    el.style.height = `${minRows > 1 ? Math.max(h, Math.round(line * minRows + pad)) : h}px`;
+  }, [c.text, minRows, maxRows]);
+  // Focus on arrival (the Agent's start view), but not on touch screens, where it would raise the keyboard.
+  useEffect(() => {
+    if (!autoFocus || typeof window === 'undefined' || window.matchMedia?.('(pointer: coarse)').matches) return;
+    if (document.activeElement && document.activeElement !== document.body && !document.activeElement.closest('[data-composer]')) return;
+    ta.current?.focus({ preventScroll: true });
+  }, [autoFocus]);
+  // A send that went through hands focus back to the input (the button that sent it would keep it otherwise).
+  const wasSending = useRef(false);
+  useEffect(() => {
+    if (refocusAfterSend && wasSending.current && !c.sending && !c.error) ta.current?.focus({ preventScroll: true });
+    wasSending.current = c.sending;
+  }, [c.sending, c.error, refocusAfterSend]);
   useEffect(() => { if (c.menu && document.activeElement !== ta.current) ta.current?.focus(); }, [c.menu]);
 
   const rows: MenuRow[] = c.menu?.type === 'command'
@@ -96,6 +120,109 @@ export const Composer: React.FC<ComposerProps> = ({ scope, fixedChips, commands,
     : running ? `引导会追加到当前运行，不会停止任务 · ${MOD} + Enter 发送`
     : '';
   const state = c.denied ? 'forbidden' : c.error ? 'error' : c.sending ? 'sending' : blocked ? 'disabled' : running ? 'running' : 'idle';
+
+  if (variant === 'panel') {
+    const canSendNow = !!c.text.trim() && !blocked && !c.denied;
+    const hint = talk ? 'Enter 发送 · Shift+Enter 换行 · / 命令' : 'Enter 发送 · Shift+Enter 换行 · / 命令 · @ 引用';
+    return (
+      <div data-composer data-composer-variant="panel" data-state={state} className="min-w-0">
+        {/* Fixed context only (the Agent): one caption line above the panel, "会话 · 标题 · 任务 #id". Removable chips keep the chip row. */}
+        {c.chips.length > 0 && c.chips.every((x) => x.fixed) ? (
+          <p className="flex min-w-0 items-center gap-1.5 px-1 pb-1.5 text-meta text-jz-muted" data-composer-chips>
+            {c.chips.map((x, i) => (
+              <React.Fragment key={x.key}>
+                {i > 0 && <span aria-hidden className="flex-none">·</span>}
+                <span data-composer-chip={x.kind} title={x.text} className={cx('truncate', x.kind === 'session' ? 'min-w-0 text-jz-ink-2' : 'flex-none font-mono text-mono')}>{x.label}</span>
+              </React.Fragment>
+            ))}
+          </p>
+        ) : (!talk || c.chips.length > 0) && <ContextChips chips={c.chips} onRemove={c.removeChip} onAdd={c.openContext} disabled={c.denied} noAdd={talk}
+          canAdd={contextOptions.length > 0} addHint={contextOptions.length ? '引用一条风险发现（也可以在输入框里键入 @）' : '这个会话还没有可引用的风险发现'} />}
+        {c.error && (
+          <div role="alert" data-composer-error className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-jz-red/30 bg-jz-red-soft px-3 py-1.5 text-label text-jz-ink">
+            <span className="min-w-0 flex-1 basis-56">
+              {c.denied ? '没有权限：服务器拒绝了这次发送（403）。文本保留在输入框里，没有任何内容被发送。'
+                : c.error.status === 429 ? '请求太频繁：服务器限制了发送频率（429）。文本保留在输入框里，稍后再发送。'
+                : <>发送失败：{c.error.message}。文本保留在输入框里。</>}
+            </span>
+            {!c.denied && <Button size="sm" variant="secondary" onClick={() => void c.send()} disabled={!!blocked} data-composer-retry>重试</Button>}
+          </div>
+        )}
+        <div data-composer-panel className="relative min-w-0 rounded-composer border border-jz-border bg-jz-surface p-3.5 transition-colors duration-fast focus-within:border-jz-brand focus-within:ring-1 focus-within:ring-jz-brand">
+          {c.menu && (
+            <CommandMenu id={menuId} title={c.menu.type === 'command' ? '命令' : '引用上下文'} rows={rows} index={c.index} onHover={c.setIndex} onPick={c.pick}
+              empty={c.menu.type === 'command' ? '没有这个命令。' : contextOptions.length ? '没有匹配的风险发现，或已全部引用。' : '这个会话还没有可引用的风险发现。'} />
+          )}
+          <textarea ref={ta} rows={minRows} value={c.text} onChange={(e) => { c.setText(e.target.value); setNudge(false); }} onKeyDown={onKeyDown} disabled={c.denied}
+            placeholder={placeholder} aria-label={talk ? '消息输入' : '引导输入'} data-composer-input
+            role="combobox" aria-expanded={!!c.menu} aria-controls={c.menu ? menuId : undefined} aria-autocomplete="list"
+            aria-activedescendant={c.menu && c.count ? `${menuId}-${c.index}` : undefined} aria-describedby={noteId}
+            className="block w-full resize-none bg-transparent p-0 pr-12 text-compose text-jz-ink placeholder:text-jz-muted focus-visible:outline-none disabled:cursor-not-allowed disabled:text-jz-muted" />
+          <div className="mt-0.5 flex h-8 min-w-0 items-center gap-2 pr-12" data-composer-controls>
+            {modeControl ? (
+              <div data-composer-cell="mode" className="flex min-w-0 flex-none items-center text-meta max-[400px]:flex-1 max-[400px]:flex-shrink">
+                {modeControl.locked ? (
+                  <span className="inline-flex h-7 min-w-0 items-center gap-1 rounded-pill bg-jz-surface-2 px-2.5 text-jz-ink-2" title={modeControl.locked} data-composer-mode-locked>
+                    <Lock size={12} aria-hidden className="flex-none text-jz-muted" /><span className="truncate">{modeControl.options.find((o) => o.key === modeControl.value)?.label || mode}</span>
+                    <span className="sr-only">（{modeControl.locked}）</span>
+                  </span>
+                ) : (
+                  <span role="radiogroup" aria-label="模式" className="inline-flex h-7 min-w-0 items-center rounded-pill bg-jz-surface-2 p-0.5" data-composer-mode-switch>
+                    {modeControl.options.map((o) => (
+                      <button key={o.key} type="button" role="radio" aria-checked={modeControl.value === o.key} title={o.hint} data-composer-mode={o.key}
+                        onClick={() => modeControl.onChange(o.key)}
+                        className={cx('h-6 truncate whitespace-nowrap rounded-pill px-2.5 text-meta', modeControl.value === o.key ? 'bg-jz-raised font-medium text-jz-ink shadow-card' : 'text-jz-ink-2 hover:text-jz-ink')}>
+                        {o.label}
+                      </button>
+                    ))}
+                  </span>
+                )}
+              </div>
+            ) : <div data-composer-cell="mode" className="flex-none text-meta text-jz-ink-2">{mode}</div>}
+            <div data-composer-cell="route" className="flex min-w-0 flex-shrink items-center text-meta max-[400px]:flex-1">
+              {modelPicker ? (
+                <select value={modelPicker.value} onChange={(e) => modelPicker.onChange(e.target.value)} aria-label="模型" data-composer-model
+                  disabled={c.denied || route.state === 'reading'} title="模型"
+                  className="h-7 w-full min-w-0 max-w-56 truncate rounded-pill border border-jz-border bg-jz-surface px-2.5 font-mono text-mono text-jz-ink-2 hover:border-jz-border-strong max-[560px]:max-w-40">
+                  <option value="">{route.state === 'reading' ? '正在读取…' : route.state === 'unavailable' ? '跟随路由（目录未读到）' : `跟随路由${route.active ? ` · ${route.active}` : ''}`}</option>
+                  {route.state === 'ok' && route.models.map((m) => <option key={m.value} value={m.value}>{m.label} · {m.value}{m.value === route.active ? ' · 主力' : ''}</option>)}
+                </select>
+              ) : <span className="truncate font-mono text-mono text-jz-ink-2" data-composer-route>{route.state === 'ok' ? (route.active || '跟随系统路由') : route.state === 'reading' ? '正在读取…' : '未读到'}</span>}
+            </div>
+            <div className="ml-auto flex min-w-0 flex-none items-center gap-1.5 text-meta" data-composer-cell="run" title={run.elapsedSource}>
+              <StatusText kind={run.glyph} className={cx('!text-meta', run.live && 'max-[560px]:sr-only')}>{run.word}</StatusText>
+              {run.live && <span className="font-mono text-mono tnum text-jz-ink" data-composer-timer>{run.elapsed}</span>}
+            </div>
+          </div>
+          <div className="absolute bottom-3.5 right-3.5 flex items-center gap-2">
+            {running && sendWhileRunning && (
+              <Button variant="secondary" size="sm" icon={<Send size={14} aria-hidden />} loading={c.sending} disabled={!canSendNow}
+                onClick={() => void c.send()} data-composer-send-guidance title={`发送引导（${MOD} + Enter）。引导会追加到当前运行，不会停止任务。`}>
+                <span className="max-[480px]:sr-only">发送引导</span>
+              </Button>
+            )}
+            {running ? (
+              <button type="button" onClick={onStop} data-composer-primary="stop" aria-label="停止" title={talk ? '停止当前回复' : '停止这次运行（会先确认）'}
+                className="grid h-11 w-11 flex-none place-items-center rounded-pill bg-jz-ink text-jz-canvas transition-colors duration-fast hover:bg-jz-ink-2">
+                <Square size={14} aria-hidden fill="currentColor" />
+              </button>
+            ) : (
+              <button type="button" onClick={() => void c.send()} disabled={!canSendNow || c.sending} aria-busy={c.sending || undefined} data-composer-primary="send"
+                aria-label="发送" title={`发送（Enter）`}
+                className="grid h-11 w-11 flex-none place-items-center rounded-pill bg-jz-brand text-jz-on-brand transition-colors duration-fast hover:bg-jz-brand/90 disabled:cursor-not-allowed disabled:bg-jz-surface-2 disabled:text-jz-muted">
+                <Send size={16} aria-hidden />
+              </button>
+            )}
+          </div>
+        </div>
+        <p id={noteId} data-composer-reason role={reason ? 'status' : undefined}
+          className={cx('mt-1.5 min-w-0 truncate px-1 text-center text-meta', reason ? 'text-jz-ink-2' : 'text-jz-muted')}>
+          {reason || hint}
+        </p>
+      </div>
+    );
+  }
+
 
   return (
     <div data-composer data-state={state} className="flex-none border-t-line border-jz-border-strong bg-jz-raised focus-within:border-jz-brand">

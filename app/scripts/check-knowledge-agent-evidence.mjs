@@ -318,9 +318,13 @@ const input = (page) => page.locator('[data-agent-composer] [data-composer-input
 const typeSend = async (page, t) => { await input(page).fill(t); await input(page).press('Enter'); await wait(page, 700); };
 await group('A', async () => {
   {
-    const s = await open('/agent', { wait: 2600 });
+    // Agent rail rework (cz, 2026-12-02): the inspector is pinned from 1680; at 1440 it is a drawer (A1 rewritten, same count).
+    const at1440 = await open('/agent', { wait: 2600 });
+    const drawer1440 = (await count(at1440.page, '[data-agent-inspector-pinned]')) === 0 && (await attr(at1440.page, '[data-agent-inspector-toggle]', 'data-agent-inspector-toggle')) === 'drawer';
+    await at1440.ctx.close(); live.delete(at1440.ctx);
+    const s = await open('/agent', { width: 1680, wait: 2600 });
     const { page, state } = s;
-    ok('A1 three panes at 1440: sessions, transcript, inspector', (await visible(page, '[data-agent-sidebar]')) && (await visible(page, '[data-agent-transcript]')) && (await visible(page, '[data-agent-inspector]')), '');
+    ok('A1 three panes from 1680 (sessions, transcript, pinned inspector); at 1440 the inspector is a drawer', (await visible(page, '[data-agent-sidebar]')) && (await visible(page, '[data-agent-transcript]')) && (await visible(page, '[data-agent-inspector]')) && drawer1440, `1440 drawer ${drawer1440}`);
     ok('A2 the inspector is its own chunk and still opens pinned', (await count(page, '[data-agent-inspector-pinned] [data-agent-inspector]')) >= 1 || (await visible(page, '[data-agent-inspector]')), '');
     ok('A3 the composer is the shared one', (await count(page, '[data-agent-composer] [data-composer]')) >= 1, '');
     ok('A4 the session is a fixed context chip', (await text(page, '[data-agent-composer] [data-composer-chip="session"]')).includes('示例 Agent 会话'), await text(page, '[data-agent-composer] [data-composer-chips]'));
@@ -924,7 +928,8 @@ await group('D', async () => {
     await s.ctx.close(); await b.ctx.close();
   }
   {
-    const s = await open('/agent', { wait: 2600 });
+    // The pinned inspector: from 1680 since the Agent composer rework (cz 2026-12-02; was 1440). 1024 (drawer) is D11–D12.
+    const s = await open('/agent', { width: 1680, wait: 2600 });
     await click(s.page, '[data-agent-session-item="a2"]'); await wait(s.page, 900);
     const cur = () => attr(s.page, '[data-agent-session-item][aria-current="true"]', 'data-agent-session-item');
     const sid = await cur();

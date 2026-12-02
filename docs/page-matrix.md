@@ -132,7 +132,7 @@ reader, which read once without refresh or polling. Results: `docs/v3-acceptance
 | --- | --- |
 | Tasks | Virtual rows at 100 / 200 per page (table and cards); 在线设备 uses the three device words |
 | Evidence | Virtual rows above 100 records |
-| Agent | Session rail virtual above 100 sessions; 还没有 Agent 会话 when the list was read and is empty |
+| Agent | Session rail virtual above 100 sessions; 还没有 Agent 会话 when the list was read and is empty (the virtual list was replaced by pages of 20 / 50 on 2026-12-02, see the last section) |
 | Projects | KPI hints only after the list was read; 在线设备 uses the three device words |
 | New assessment | Device rail: 无权限 on 403, 设备列表未读取 with retry, stale note after a failed refresh; pool count only after a read |
 | Session workbench | Credentials, clusters and timeline tables use `DataTable` (cards at 760) |
@@ -157,3 +157,19 @@ Check: `app/scripts/check-density.mjs` (LG, FR, GR, TY, CR, ST). Results: `docs/
 | Task detail › 产物 | Selected file row on the selection tint (was surface-2); file facts: keys ink-2, values ink |
 | Reports, system, projects, dashboard, packer panel | Text roles only: property values and section headings back to ink, keys ink-2 |
 | Shared | Tabs inactive ink; dialog description ink-2; `DataTable` selected row with the bar, record-card values ink; table edge fade moved to `.jz-scroll-fade` |
+
+## Agent composer and session rail (2026-12-02)
+
+From `d896976` (high-density rework); plan https://claude.ai/artifact/SDcFfrRyWpWsAZY8MmQkCA, confirmed by cz on
+2026-12-02. Not Phase 11. No route, endpoint, field, permission or storage key changed; the message body is still
+`{text, model}`. Images were not done (no agent attachment endpoint; backend plan in section 4 of the plan document).
+Check: `app/scripts/check-agent-ui.mjs` (AC, AF, AL, AP, AK, AR, AQ). Results: `docs/v3-acceptance.md` §16; notes and
+deviations: `docs/v3-plan.md` §12.
+
+| Page / surface | Change |
+| --- | --- |
+| Agent › composer | Shared `Composer` with `variant="panel"`: radius 22 (18 at ≤ 480), 108 px by default, 240 px at 8 lines then scrolls inside, 44 px round send / stop at the bottom right, one tool row (mode, model route, run state); caption 会话 · 标题 · 任务 #id above the panel, one hint or blocking-reason line under it; focus on arrival (not on touch) and back after a send; 1 px brand border + 1 px ring on focus |
+| Agent › centre column | Start view: composer centred slightly low with the suggestions under it; in a session the composer is docked at the bottom; one width for both, max 960 |
+| Agent › session rail | 312 wide (280 at 1024–1279); 40 px 新建 Agent 会话; status filter 全部 / 进行中 / 已完成 / 未完成 / 待继续·失败; 更多 row (time / task grouping, 按风险 as a toggle only for task groups, 只看高危, 批量); rows ≥ 72 px with title, two-line summary, mono meta and glyph + word status; current row on the selection tint with the 3 px bar; pages of 20 / 50 with 第 x–y 条，共 n 条, previous / next / jump, back to page 1 on every change; ↑ ↓ Home End Enter Space. Replaces the Phase 10 virtual list |
+| Agent › layout | Inspector pinned only from 1680; a drawer at 1440 / 1280 / 1024; rail drawer at 760 / 390 |
+| Session workbench › composer | Unchanged (same props, pixel-identical at 1440 and 760) |

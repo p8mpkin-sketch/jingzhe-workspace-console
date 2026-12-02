@@ -7,6 +7,39 @@ endpoint is added. Every result below was measured on fixtures (`app/scripts/fix
 preview build in a cloud container. Nothing has been deployed: the canary on port 8108 and production on port 8099
 are untouched.
 
+### V3 Agent composer and session rail (on the high-density rework)
+
+From `d896976`; plan https://claude.ai/artifact/SDcFfrRyWpWsAZY8MmQkCA, confirmed by cz on 2026-12-02. Notes and
+deviations: `docs/v3-plan.md` §12. Full report (Chinese): `docs/v3-acceptance.md` §16. Not Phase 11; nothing deployed.
+No route, endpoint, field, permission or storage key added; the message body is still `{text, model}`.
+
+- **Decisions (cz, 2026-12-02).** The inspector is pinned only from 1680; below it is a drawer (1440 composer 840 px).
+  The session rail pages instead of virtualising. Three assertions change meaning, totals unchanged:
+  `check-knowledge-agent-evidence` A1 (three panes from 1680) and the D8–D10 opening width (1440 → 1680, where the
+  inspector is pinned), and one `check-v3` P assertion (jump to the last page shows v1999).
+- **Composer.** The shared `Composer` gains optional `variant="panel"`, `minRows` / `maxRows`, `autoFocus` and
+  `refocusAfterSend`; the workbench passes none of them and is pixel-identical at 1440 / 760. Panel: radius 22 (18 at
+  ≤ 480), 108 px by default, 240 px at 8 lines then scrolls inside, 44 px round send / stop at the bottom right, one tool
+  row, caption 会话 · 标题 · 任务 #id above it, one hint or blocking-reason line below, focus back after a send, no
+  autofocus on touch. New tokens `--jz-radius-composer`, `--jz-text-compose` / `--jz-leading-compose`.
+- **Centre column.** Start view: composer centred slightly low with the suggestions under it; in a session it is
+  docked at the bottom; one width (max 960) for both.
+- **Session rail.** 312 wide (280 at 1024–1279); 40 px 新建 Agent 会话; status filter 全部 / 进行中 / 已完成 / 未完成 /
+  待继续·失败 with counts only after a read; 更多 row (grouping, 按风险, 只看高危, 批量). Rows ≥ 72 px: title 14/20, two-line
+  summary 13/18, mono meta 12/16, glyph + word status; hairlines, no cards; current row on the selection tint with the
+  bar. Pages of 20 / 50 with 第 x–y 条，共 n 条, previous / next / jump, back to page 1 on every change, the current
+  session's page when it changes from outside. ↑ ↓ Home End Enter Space. Fix: 按风险 can be turned off again.
+- **Not done.** Images: no agent attachment endpoint exists; the backend plan is in section 4 of the plan document.
+- **Checks.** New `check-agent-ui.mjs` (94): 94 / 94 here, 17 / 94 on `d896976`. New `capture-agent-composer.mjs`.
+  Regressions: check-visual 920 / 920, check-v3 2,032 / 2,032 + 14 N/A, check-knowledge-agent-evidence 686 / 686,
+  check-trace 218, check-density 110, findings-evidence 340, artifacts-reports 282, workbench-shell 99, tasks 363,
+  dashboard-reports 519, redirects 28, projects 43, findings-tab-count 46; check-tokens 0, check-contrast 0; requests of
+  50 routes and views identical to `d896976`; the workbench composer pixel-identical at 1440 / 760. The rail tabs
+  became 14 px after check-visual flagged them at 13 px.
+- **Size.** First-load JS 319,530 → 319,527 B (−3 B); CSS 92,603 → 93,518 B (+0.99 %). Lazy: AgentPage +2,387 B,
+  Composer chunk +7,791 B.
+- **Screenshots.** `docs/screenshots/v3/agent-composer/` (116).
+
 ### V3 high-density visual rework (on the visual polish)
 
 Presentation only, from `e930baa`; plan https://claude.ai/artifact/RXKecqMovjfNWfFoTnaPCG, confirmed by cz on

@@ -629,8 +629,12 @@ await group('P', async () => {
   await wait(a.page, 500);
   const ah1 = await a.page.evaluate(() => document.querySelector('[data-agent-sidebar]')?.scrollHeight ?? 0);
   ok('P agent rail: with the current session kept rendered at the top, the rail keeps its scroll height at the end', ah1 >= ah0 * 0.98, `height ${ah0} → ${ah1}`);
+  // Agent rail rework (cz, 2026-12-02): the rail pages its sessions (20 / 50 per page) instead of virtualising them, so
+  // the last session is reached by jumping to the last page, not by scrolling. Same count, same meaning: the last is reachable.
+  await a.page.fill('[data-agent-page-input]', '100').catch(() => {}); await a.page.press('[data-agent-page-input]', 'Enter').catch(() => {});
+  await wait(a.page, 400);
   const aLast = await a.page.evaluate(() => [...document.querySelectorAll('[data-agent-session-item]')].map((x) => x.getAttribute('data-agent-session-item')));
-  ok('P agent rail: scrolling the rail to its end shows the last session', aLast.includes('v1999'), aLast.slice(-3).join(' | '));
+  ok('P agent rail: jumping to the last page shows the last session', aLast.includes('v1999'), aLast.slice(-3).join(' | '));
   await a.ctx.close();
 });
 

@@ -35,10 +35,11 @@ export const AgentPage: React.FC = () => {
   const atBottomRef = useRef(true);
   const [showJump, setShowJump] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
-  // From 1440 px the run context is a third, pinned pane (collapsible); below that it stays a drawer.
+  // From 1680 px the run context is a third, pinned pane (collapsible); below that it stays a drawer, so at 1440 the
+  // conversation and its composer keep about 880 / 840 px.
   // The choice to pin or collapse is remembered; the pane also yields to the drawer when pinning would
   // squeeze the conversation below AGENT_CENTER_MIN (narrow window, open session rail).
-  const wide = useMediaQuery('(min-width: 1440px)');
+  const wide = useMediaQuery('(min-width: 1680px)');
   const [fits, setFits] = useState(true);
   const [pinPref, setPinPref] = useViewPreference<'pinned' | 'collapsed'>('agent-inspector', 'pinned', ['pinned', 'collapsed']);
   const pinned = pinPref === 'pinned';
@@ -133,8 +134,12 @@ export const AgentPage: React.FC = () => {
     if (el) { el.scrollTop = el.scrollHeight; atBottomRef.current = true; setShowJump(false); }
   };
 
+  const focusComposer = () => requestAnimationFrame(() => {
+    if (window.matchMedia?.('(pointer: coarse)').matches) return;
+    document.querySelector<HTMLElement>('[data-agent-composer] [data-composer-input]')?.focus({ preventScroll: true });
+  });
   const onNew = async () => {
-    try { await a.createSession(undefined, undefined, a.mode); } catch { /* surfaced */ }
+    try { await a.createSession(undefined, undefined, a.mode); focusComposer(); } catch { /* surfaced */ }
   };
   const deepLinkRef = useRef(false);
   useEffect(() => {
@@ -190,8 +195,8 @@ export const AgentPage: React.FC = () => {
   const mm = (n: number) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
 
   const composerNode = (
-    <div className="rounded-card border border-jz-border [&>[data-composer]]:rounded-card [&_[data-composer-controls]]:rounded-b-card" data-agent-composer>
-      <Composer scope={`agent:${a.current || 'new'}`} fixedChips={fixedChips} commands={commands} contextOptions={[]}
+    <div data-agent-composer>
+      <Composer variant="panel" minRows={2} maxRows={8} autoFocus={showHero} refocusAfterSend scope={`agent:${a.current || 'new'}`} fixedChips={fixedChips} commands={commands} contextOptions={[]}
         placeholder={a.running ? 'Agent 正在执行,可以停止…' : (a.mode === 'quick' ? '问一个本地知识库问题,例如:证书锁定有哪些结论?' : `问一个 APK 审计问题,例如:${EXAMPLE_TASK} 有哪些高危发现?`)}
         mode={a.mode === 'quick' ? '快速问答' : '审计 Agent'}
         run={{ word: a.running ? '接收中' : '空闲', glyph: a.running ? 'running' : 'neutral', live: a.running && sentAt != null, elapsed: mm(elapsed), elapsedSource: '本轮回复已用时,从发送那一刻起计' }}
@@ -203,11 +208,6 @@ export const AgentPage: React.FC = () => {
         sendWhileRunning={false} />
     </div>
   );
-  const composerHint = (
-    <div className="mt-1 text-meta text-jz-muted text-center">
-      审计 Agent：任务/发现/报告/源码/KB + 审批写；快速问答：只查本地 KB。
-    </div>
-  );
 
   return (
     <div className="h-full" data-agent-page>
@@ -215,7 +215,7 @@ export const AgentPage: React.FC = () => {
         sessionOpen={sessionOpen}
         onCloseSession={() => setSessionOpen(false)}
         sessionRail={<AgentSidebar sessions={a.sessions} current={a.current} onNew={onNew}
-          onSelect={(id) => { a.setCurrent(id); setSessionOpen(false); }} onDelete={onDelete} onBatchDelete={onBatchDelete}
+          onSelect={(id) => { a.setCurrent(id); if (sessionOpen) { setSessionOpen(false); focusComposer(); } }} onDelete={onDelete} onBatchDelete={onBatchDelete}
           className="h-full" listWord={a.listRead.state === 'ok' || a.sessions.length ? undefined : a.listRead.state === 'loading' ? '读取中' : listDenied ? '无权限读取' : '未读取'} />}
         inspectorOpen={!pinMode && inspectorOpen}
         inspectorPinned={pinMode && pinned}
@@ -227,7 +227,7 @@ export const AgentPage: React.FC = () => {
           onClose={closeInspector} onRuntimeLink={onRuntimeLink}
           focusRuntimeLink={focusRuntimeLink} onRuntimeLinkFocused={onRuntimeLinkFocused} /></React.Suspense>}
       >
-      <div className="flex-1 min-w-0 flex flex-col relative">
+      <div className="flex-1 min-w-0 flex flex-col relative" {...(showHero ? { 'data-agent-empty': '' } : {})}>
         <div className="flex items-center gap-2 px-3 sm:px-5 py-2 border-b border-jz-border/40">
           <button onClick={() => setSessionOpen(true)} data-agent-session-toggle
             className="lg:hidden w-7 h-7 rounded-control grid place-items-center text-jz-muted hover:text-jz-ink hover:bg-jz-surface-2/60">
@@ -276,50 +276,25 @@ export const AgentPage: React.FC = () => {
           </div>
         )}
 
-        <div ref={scrollRef} onScroll={onScroll} className="flex-1 overflow-y-auto [scrollbar-gutter:stable]" data-agent-transcript>
-          <div className="max-w-[1040px] mx-auto px-5 py-5 pb-6">
+        <div className={showHero ? 'relative min-h-0 flex-[1.2_1_0%]' : 'relative min-h-0 flex-1'}>
+        <div ref={scrollRef} onScroll={onScroll} className={showHero ? 'flex h-full flex-col justify-end overflow-y-auto [scrollbar-gutter:stable]' : 'h-full overflow-y-auto [scrollbar-gutter:stable]'} data-agent-transcript>
+          <div className={`mx-auto w-full max-w-[960px] px-5 max-[1023px]:px-4 ${showHero ? 'pb-5 pt-6' : 'py-5 pb-6'}`}>
             {showHero && (
-              <div className="min-h-[calc(100dvh-11rem)] flex flex-col justify-center" data-agent-empty>
-                <div className="text-center mb-6">
-                  <div className="mx-auto mb-3 w-11 h-11 rounded-panel bg-jz-brand grid place-items-center text-jz-on-brand shadow-card">
-                    <Sparkles size={21} />
-                  </div>
-                  <h1 className="text-title leading-8 font-semibold tracking-tight text-jz-ink">APK 安全审计 Agent</h1>
-                  <p className="mt-1.5 text-meta text-jz-muted">读取任务、发现、报告和源码；结论带证据，未知项单独标注。</p>
+              <div className="text-center" data-agent-hero>
+                <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-panel bg-jz-brand text-jz-on-brand">
+                  <Sparkles size={21} aria-hidden />
                 </div>
-                <div className="max-w-[780px] mx-auto w-full mb-4" data-agent-hero-composer>
-                  {composerNode}
-                  {composerHint}
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-[780px] mx-auto w-full">
-                  {(a.mode === 'quick' ? SUGGESTS_QUICK : SUGGESTS_AGENT).map((s) => (
-                    <button key={s.q} onClick={() => ask(s.q)} data-agent-suggest
-                      className="group text-left px-4 py-3.5 rounded-panel bg-jz-surface border border-jz-border/40 shadow-card hover:border-jz-brand transition-colors duration-hover">
-                      <div className="flex items-start gap-3">
-                        <span className={`w-8 h-8 rounded-card bg-jz-surface-2 ${s.tint} grid place-items-center flex-none`}>
-                          <s.icon size={16} />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-1.5 text-label font-semibold text-jz-ink">
-                            {s.label}
-                            <ArrowUpRight size={12} className="opacity-0 -translate-y-0.5 group-hover:opacity-50 transition-opacity" />
-                          </span>
-                          <span className="mt-1 block text-meta leading-5 text-jz-muted">{s.desc}</span>
-                        </span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-                <div className="text-meta text-jz-muted text-center mt-4">{a.current ? '发送后进入当前会话' : a.listRead.state === 'ok' && a.sessions.length === 0 ? '还没有 Agent 会话：首次发送会自动创建' : '首次发送会自动创建 Agent 会话'} · 结论以 citations 为准</div>
+                <h1 className="text-title font-semibold text-jz-ink">APK 安全审计 Agent</h1>
+                <p className="mt-1.5 text-label text-jz-ink-2">读取任务、发现、报告和源码；结论带证据，未知项单独标注。</p>
               </div>
             )}
             {listDenied && (
-              <div className="flex min-h-[calc(100dvh-14rem)] flex-col justify-center" data-agent-error data-agent-denied>
+              <div className="flex min-h-[calc(100dvh-20rem)] flex-col justify-center" data-agent-error data-agent-denied>
                 <div className="rounded-card border border-jz-border bg-jz-surface"><PermissionState title="无权限" message="当前账号不能读取 Agent 会话(接口返回 403)。如需使用,请联系管理员。" /></div>
               </div>
             )}
             {listLoading && (
-              <div data-state="loading" data-agent-list-loading className="flex min-h-[calc(100dvh-14rem)] flex-col justify-center">
+              <div data-state="loading" data-agent-list-loading className="flex min-h-[calc(100dvh-20rem)] flex-col justify-center">
                 <SkeletonLoader variant="card" rows={4} />
                 {slow && <p role="status" className="pt-2 text-label text-jz-muted" data-slow>仍在读取 Agent 会话,接口响应较慢。</p>}
               </div>
@@ -337,18 +312,45 @@ export const AgentPage: React.FC = () => {
                 reasoning: a.liveReasoning, model: '流式', usage: null }} />
             )}
           </div>
+        </div>
           {showJump && (
             <button onClick={jumpBottom} data-agent-jump-bottom
-              className="absolute right-6 bottom-28 z-20 px-3 py-1.5 rounded-pill bg-jz-surface shadow-card text-meta text-jz-ink-2 border border-jz-border/50 hover:text-jz-brand">
+              className="absolute bottom-3 right-6 z-20 rounded-pill border border-jz-border bg-jz-raised px-3 py-1.5 text-meta text-jz-ink-2 shadow-raised hover:text-jz-brand">
               回到最新 ↓
             </button>
           )}
         </div>
 
-        {!showHero && (
-          <div className="max-w-[1040px] mx-auto px-5 py-3 w-full">
-            {composerNode}
-            {composerHint}
+        {/* One composer for both states, so focus and the draft survive the first send; the start view only moves it. */}
+        <div className="mx-auto w-full max-w-[960px] flex-none px-5 pb-3 pt-2 max-[1023px]:px-4 max-[760px]:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          data-agent-dock {...(showHero ? { 'data-agent-hero-composer': '' } : {})}>
+          {composerNode}
+        </div>
+
+        {showHero && (
+          <div className="min-h-0 flex-[1_1_0%] overflow-y-auto" data-agent-hero-suggest>
+            <div className="mx-auto w-full max-w-[960px] px-5 pb-6 pt-3 max-[1023px]:px-4">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {(a.mode === 'quick' ? SUGGESTS_QUICK : SUGGESTS_AGENT).map((s) => (
+                  <button key={s.q} onClick={() => ask(s.q)} data-agent-suggest
+                    className="group rounded-panel border border-jz-border bg-jz-surface px-4 py-3.5 text-left transition-colors duration-hover hover:border-jz-brand hover:bg-jz-surface-2">
+                    <div className="flex items-start gap-3">
+                      <span className={`grid h-8 w-8 flex-none place-items-center rounded-card bg-jz-surface-2 ${s.tint}`}>
+                        <s.icon size={16} aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5 text-label font-semibold text-jz-ink">
+                          {s.label}
+                          <ArrowUpRight size={12} aria-hidden className="-translate-y-0.5 opacity-0 transition-opacity group-hover:opacity-50" />
+                        </span>
+                        <span className="mt-1 block text-meta text-jz-ink-2">{s.desc}</span>
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-4 text-center text-meta text-jz-muted">{a.current ? '发送后进入当前会话' : a.listRead.state === 'ok' && a.sessions.length === 0 ? '还没有 Agent 会话：首次发送会自动创建' : '首次发送会自动创建 Agent 会话'} · 结论以 citations 为准</div>
+            </div>
           </div>
         )}
       </div>
