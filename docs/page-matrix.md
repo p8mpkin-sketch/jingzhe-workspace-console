@@ -137,3 +137,23 @@ reader, which read once without refresh or polling. Results: `docs/v3-acceptance
 | New assessment | Device rail: 无权限 on 403, 设备列表未读取 with retry, stale note after a failed refresh; pool count only after a read |
 | Session workbench | Credentials, clusters and timeline tables use `DataTable` (cards at 760) |
 | Shell | 仍在读取 notice after 2 s for pages without a slow note; rail device entry uses the three device words |
+
+## High-density visual rework (2026-12-02)
+
+Presentation only, from `e930baa`; plan https://claude.ai/artifact/RXKecqMovjfNWfFoTnaPCG, confirmed by cz on
+2026-12-02. Not Phase 11. No route, endpoint, field, permission, storage key, filter, polling or request changed.
+Check: `app/scripts/check-density.mjs` (LG, FR, GR, TY, CR, ST). Results: `docs/v3-acceptance.md` §15.
+
+| Page / surface | Change |
+| --- | --- |
+| Session workbench › 运行 › 终端 | Structured log: six columns (时间 级别 来源 类型 消息 详情), level glyph + word + colour, level switches with counts, groups of quiet runs, ×n, 详情 · N 个字段, detail pane (1280+) or drawer with formatted JSON; source folds at 1024, type at 760, two-line cards at 390; same four sources, 8 s polling, follow, find, copy, clear, fullscreen, virtualisation; download of the listed lines |
+| Session workbench › 风险发现 | Rows 64 px, two lines (title 15 semibold; rule id 12 mono + metadata 12); P0 the only priority on a ground; status 13 ink with its glyph (已确认 teal, 部分确认 amber, others ink-2), confidence 13 ink-2, instances 13 mono; current row on the selection tint with the 3 px brand bar; detail head 18/24 with `PaneHeader`, properties with `PropertyList`, evidence in `CodeBlock`; empty / failed / refused keep the column header |
+| Session workbench › 规则卡片 | Open card row on the selection tint with the bar; evidence slice in a flush `CodeBlock`; sub-heads ink |
+| Session workbench › 证据关系 | Node cards 208 × 56, card radius, category colour on the 3 px rule and icon; selected node 2 px brand outline on the tint; lane and list selection on the tint with the bar; inspector `PaneHeader` + `PropertyList` |
+| Session workbench › 应用结构 | Selected node on the selection tint (was surface-2); evidence and file text in `CodeBlock`; no category rules |
+| Session workbench › Agent 轨迹 | Expanded input / output blocks in `CodeBlock` |
+| Session workbench › 检查器 › 日志 | The log level mark of the terminal on each of the last 20 events |
+| Evidence (/evidence) | Detail head and attributes use `PaneHeader` / `PropertyList` (shared `EvidenceDetail`) |
+| Task detail › 产物 | Selected file row on the selection tint (was surface-2); file facts: keys ink-2, values ink |
+| Reports, system, projects, dashboard, packer panel | Text roles only: property values and section headings back to ink, keys ink-2 |
+| Shared | Tabs inactive ink; dialog description ink-2; `DataTable` selected row with the bar, record-card values ink; table edge fade moved to `.jz-scroll-fade` |

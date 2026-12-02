@@ -2,7 +2,7 @@
 // configuration, approvals, findings) on a pannable canvas (React Flow). Presentation follows the A+ rules:
 //   - a node is a hairline card; its type is an icon and a word, never a colour alone;
 //   - a finding node carries the orange finding line (3 px with a cap for P0 / P1) and its P label and status word;
-//   - nothing is dimmed: the selected node sits on surface-2 with an active outline, its direct neighbours get a
+//   - nothing is dimmed: the selected node sits on the selection tint (brand-soft) with an active outline, its direct neighbours get a
 //     stronger outline and their relations are drawn heavier in the active line colour; everything else stays as it is;
 //   - a relation says what it is by its stroke: solid heavy = to a confirmed finding, dashed = excluded,
 //     dotted = waiting for review, long dash = an interface group that was probed;
@@ -27,6 +27,7 @@ import { PRIORITY_WORD, isStrong } from '@/features/pentest/workbench/surfaces/r
 import { FindingCap, StatusMark } from '@/features/pentest/workbench/surfaces/findings/marks';
 import { NodeMark } from '@/features/pentest/workbench/surfaces/evidence/GraphOverview';
 import { typeLabel } from '@/features/pentest/workbench/surfaces/evidence/graph';
+import { CodeBlock } from '@/components/ui/CodeBlock';
 
 // ───────────────────────── 数据面(冻结) ─────────────────────────
 const SEV_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
@@ -79,7 +80,7 @@ const EDGE_OF_FINDING: Record<'none' | Rel, string> = {
 const NCard: React.FC<{ children: React.ReactNode; d: CardData; dash?: boolean; priority?: Priority }> = ({ children, d, dash, priority }) => (
   <div data-node-id={d.g.id} data-node-rel={d.rel || 'none'} style={{ width: 'var(--ac-nw)' }}
     className={cx('relative select-none rounded-control border px-2.5 py-1.5', dash && 'border-dashed',
-      d.rel === 'sel' ? 'bg-jz-surface-2 ring-1 ring-jz-line-active' : 'bg-jz-surface',
+      d.rel === 'sel' ? 'bg-jz-selected ring-1 ring-jz-line-active' : 'bg-jz-surface',
       priority ? cx('border-l-jz-line-finding', isStrong(priority) ? 'border-l-line-strong' : 'border-l-line', EDGE_OF_FINDING[d.rel || 'none']) : EDGE_OF[d.rel || 'none'])}>
     {priority && <FindingCap priority={priority} />}
     {children}
@@ -563,7 +564,7 @@ const Flow: React.FC<{ sid: number }> = ({ sid }) => {
               <span className="min-w-0 break-all font-mono">{d?.path || path}</span>
               {d?.truncated ? <Tag>只显示前 500 行</Tag> : null}
             </div>
-            <pre tabIndex={0} className="max-h-[62vh] overflow-auto whitespace-pre-wrap break-all rounded-control border border-jz-border bg-jz-inset p-3 font-mono text-log text-jz-ink">{text || '（文件是空的）'}</pre>
+            <CodeBlock wrap maxH="xl" label="文件内容">{text || '（文件是空的）'}</CodeBlock>
           </>) });
       } catch (e: any) {
         const denied = e?.status === 403;
@@ -591,7 +592,7 @@ const Flow: React.FC<{ sid: number }> = ({ sid }) => {
       const p = priorityOf(g.severity);
       rows.push(['标题', g.label], ['优先级', `${p} ${PRIORITY_WORD[p]}`], ['状态', g.state && REVIEW[g.state] ? <StatusMark status={REVIEW[g.state]} /> : '没有记录'],
         ['MASVS / CWE', <span className="font-mono">{m.masvs || '没有记录'}</span>], ['规则', <span className="font-mono">{m.rule_id || '没有记录'}</span>],
-        ['修复建议', String(m.repro || '没有记录')], ['证据', <pre tabIndex={0} className="max-h-[40vh] overflow-auto whitespace-pre-wrap break-all font-mono text-log">{String(m.evidence || '没有记录')}</pre>]);
+        ['修复建议', String(m.repro || '没有记录')], ['证据', <CodeBlock wrap maxH="lg" label="证据">{String(m.evidence || '没有记录')}</CodeBlock>]);
     }
     setModal({ title: <span className="font-mono">{g.label}</span>, body: (
       <dl data-canvas-node-info>

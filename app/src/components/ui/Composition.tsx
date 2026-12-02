@@ -127,7 +127,7 @@ export const SignalPanel: React.FC<{
   <section className={cx('flex min-w-0 flex-col overflow-hidden rounded-panel border border-jz-border bg-jz-surface shadow-card', className)} {...rest}>
     <div className="flex flex-col gap-5 p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 className="text-label font-medium text-jz-ink-2">{question}</h2>
+        <h2 className="text-label font-semibold text-jz-ink">{question}</h2>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
       <div className="flex flex-wrap items-end gap-x-5 gap-y-2">

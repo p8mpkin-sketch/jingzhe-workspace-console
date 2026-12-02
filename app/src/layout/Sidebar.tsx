@@ -83,7 +83,7 @@ export const Sidebar: React.FC<{ mobileOpen?: boolean; onMobileClose?: () => voi
             className={cx('px-3', gi === 0 ? 'pt-3' : 'pt-4')} data-rail-group={g.key}>
             {collapsed
               ? (gi > 0 && <div aria-hidden className="mx-2 mb-2 border-t border-jz-border" />)
-              : <h2 id={`rail-group-${g.key}`} className="jz-tiny mb-1 px-3 font-semibold text-jz-muted" data-rail-group-title>{g.label}</h2>}
+              : <h2 id={`rail-group-${g.key}`} className="jz-tiny mb-1 px-3 font-semibold text-jz-ink-2" data-rail-group-title>{g.label}</h2>}
             <ul className="space-y-0.5">
               {g.items.map(({ to, icon: Icon, label }) => {
                 const active = owner === to && !onAction;

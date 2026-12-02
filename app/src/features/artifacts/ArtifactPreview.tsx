@@ -103,10 +103,10 @@ export const ArtifactPreview: React.FC<{
           <Button size="sm" variant="secondary" icon={<Download size={14} aria-hidden />} loading={downloading} onClick={() => onDownload(file)} data-art-download>下载</Button>
           <IconButton size="sm" label="关闭预览" onClick={onClose} data-art-preview-close><X size={14} aria-hidden /></IconButton>
         </div>
-        <dl className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-jz-muted" data-art-facts>
-          <div className="flex gap-1.5"><dt>类型</dt><dd className="text-jz-ink-2" data-art-fact="type">{KIND_WORD[kind]}</dd></div>
-          <div className="flex gap-1.5"><dt>大小</dt><dd className="font-mono tnum text-jz-ink-2" data-art-fact="size">{fmtSize(file.size_kb)}</dd></div>
-          <div className="flex gap-1.5"><dt>来源</dt><dd className="text-jz-ink-2" data-art-fact="source">{source}</dd></div>
+        <dl className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-meta text-jz-ink-2" data-art-facts>
+          <div className="flex gap-1.5"><dt>类型</dt><dd className="text-jz-ink" data-art-fact="type">{KIND_WORD[kind]}</dd></div>
+          <div className="flex gap-1.5"><dt>大小</dt><dd className="font-mono tnum text-jz-ink" data-art-fact="size">{fmtSize(file.size_kb)}</dd></div>
+          <div className="flex gap-1.5"><dt>来源</dt><dd className="text-jz-ink" data-art-fact="source">{source}</dd></div>
           <div className="flex items-center gap-1.5"><dt>状态</dt><dd data-art-fact="state">{stateWord}</dd></div>
         </dl>
       </div>

@@ -308,7 +308,7 @@ export const ProjectsPage: React.FC = () => {
           )} />
         {activeSessions.length > 0 && (
           <div className="border-y border-jz-border" data-active-sessions>
-            <h2 className="px-4 pt-3 text-label font-semibold text-jz-ink-2">{activeSessions[0].live ? '进行中的会话' : '最近创建的会话'}</h2>
+            <h2 className="px-4 pt-3 text-label font-semibold text-jz-ink">{activeSessions[0].live ? '进行中的会话' : '最近创建的会话'}</h2>
             <ul>
               {activeSessions.map((a) => (
                 <li key={a.s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">

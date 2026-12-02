@@ -73,7 +73,7 @@ export const Dialog: React.FC<DialogProps> = ({ open, onClose, title, descriptio
         <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
           <div className="min-w-0">
             {title && <h2 id={titleId} className="text-section font-semibold text-jz-ink break-words">{title}</h2>}
-            {description && <p className="mt-1 text-label text-jz-muted">{description}</p>}
+            {description && <p className="mt-1 text-label text-jz-ink-2">{description}</p>}
           </div>
           {dismissible && (
             <button type="button" data-modal-close onClick={onClose} aria-label="关闭" title="关闭"
@@ -113,6 +113,6 @@ export const ConfirmDialog: React.FC<{
       <Button variant={destructive ? 'danger-solid' : 'primary'} onClick={onConfirm} loading={busy} data-confirm-ok>{confirmLabel}</Button>
     </>}>
     {children && <div className="text-body text-jz-ink-2">{children}</div>}
-    {outcome && <p className="text-label text-jz-muted">{outcome}</p>}
+    {outcome && <p className="text-label text-jz-ink-2">{outcome}</p>}
   </Dialog>
 );

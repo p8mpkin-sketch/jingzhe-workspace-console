@@ -40,6 +40,16 @@ for (const [name, t] of [['light', light], ['dark', dark]]) {
   const lowLine = lines.filter(([, r]) => r < 3); bad += lowLine.length;
   console.log('trace rules (>= 3:1) worst ' + Math.min(...lines.map(([, r]) => r)).toFixed(2) + (lowLine.length ? '!  ' + lowLine.map(([n]) => n).join(', ') : ''));
   console.log('border/surface (hairline, informational) ' + ratio(t.border, t.surface).toFixed(2));
+  // High-density rework: text on the tint level (each family's soft ground, and the selection ground) and the
+  // relation-graph category rules and icons (non-text, >= 3:1 on the pane, the canvas and the selection ground).
+  const SOFT = { 'teal-soft': 'teal-ink', 'amber-soft': 'amber-ink', 'orange-soft': 'orange', 'red-soft': 'red', 'brand-soft': 'brand' };
+  const soft = Object.entries(SOFT).flatMap(([g, fam]) => ['ink', 'ink-2', 'muted', fam].map((fg) => [`${fg}/${g}`, ratio(t[fg], t[g])]));
+  const lowSoft = soft.filter(([, r]) => r < 4.5); bad += lowSoft.length;
+  console.log('tint text (>= 4.5:1) worst ' + Math.min(...soft.map(([, r]) => r)).toFixed(2) + (lowSoft.length ? '!  ' + lowSoft.map(([n]) => n).join(', ') : ''));
+  const cats = ['ink-2', 'node-entry', 'node-config', 'orange', 'amber'].flatMap((fg) => ['surface', 'canvas', 'brand-soft', 'surface-2'].map((b) => [`${fg}/${b}`, ratio(t[fg], t[b])]));
+  const lowCat = cats.filter(([, r]) => r < 3); bad += lowCat.length;
+  console.log('graph categories (>= 3:1) worst ' + Math.min(...cats.map(([, r]) => r)).toFixed(2) + (lowCat.length ? '!  ' + lowCat.map(([n]) => n).join(', ') : ''));
+  console.log('divider/surface (row lines, informational) ' + ratio(t.divider, t.surface).toFixed(2) + ' · canvas/surface ' + ratio(t.canvas, t.surface).toFixed(3));
 }
 console.log(`\nfailing pairs: ${bad}`);
 process.exit(bad ? 1 : 0);

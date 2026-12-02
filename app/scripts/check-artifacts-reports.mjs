@@ -218,8 +218,8 @@ await group('A', async () => {
   ok('A5 no download control before a file is selected; none on any row', (await count(page, '[data-art-download]')) === 0 && (await count(page, '[data-art-tree] [data-art-dl-btn], [data-art-tree] button[aria-label^="下载"]')) === 0);
   await page.click('[data-art-file="run.log"]'); await page.waitForTimeout(500);
   ok('A5 selecting a file marks its row and shows the one download control, on the selected file', (await attr(page, '[data-art-file="run.log"]', 'aria-current')) === 'true' && (await count(page, '[data-art-download]')) === 1 && (await count(page, '[data-art-browser] button:has-text("下载"):not([data-art-zip]):not([role="menuitem"])')) === 1);
-  const selBg = await page.evaluate(() => { const probe = document.createElement('i'); probe.className = 'bg-jz-surface-2'; document.body.appendChild(probe); const c = getComputedStyle(probe).backgroundColor; probe.remove(); return [c, getComputedStyle(document.querySelector('[data-art-file="run.log"]')).backgroundColor]; });
-  ok('A5 the selected row sits on surface-2', selBg[0] === selBg[1], selBg.join(' vs '));
+  const selBg = await page.evaluate(() => { const probe = document.createElement('i'); probe.className = 'bg-jz-selected'; document.body.appendChild(probe); const c = getComputedStyle(probe).backgroundColor; probe.remove(); return [c, getComputedStyle(document.querySelector('[data-art-file="run.log"]')).backgroundColor]; });
+  ok('A5 the selected row sits on the selection tint (brand-soft; was surface-2 until 2026-12-02)', selBg[0] === selBg[1], selBg.join(' vs '));
   let n0 = state.reqs.length;
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-art-download]')]);
   ok('A5 下载 fetches the selected file from /artifact and saves it under its name', dl.suggestedFilename() === 'run.log' && since(state, n0).some((x) => /\/artifact\?path=run\.log$/.test(x)), dl.suggestedFilename());

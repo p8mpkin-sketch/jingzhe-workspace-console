@@ -211,10 +211,10 @@ export const ModelConsole: React.FC<{ refresh?: number }> = ({ refresh = 0 }) =>
                     <span className="ml-auto flex-none font-mono text-meta tnum text-jz-muted">并发 {p.concurrency ?? 2}</span>
                   </div>
                   <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-label">
-                    <dt className="text-jz-muted">端点</dt><dd className="truncate font-mono text-jz-ink-2" title={p.base_url}>{p.base_url || '—'}</dd>
-                    <dt className="text-jz-muted">模型</dt><dd className="truncate font-mono text-jz-ink-2">{p.model || '—'}</dd>
-                    <dt className="text-jz-muted">推理等级</dt><dd className="text-jz-ink-2">{p.reasoning || 'balanced'}</dd>
-                    <dt className="text-jz-muted">Key</dt><dd className="truncate font-mono text-jz-ink-2">{p.key_masked || '未配置'}</dd>
+                    <dt className="text-jz-ink-2">端点</dt><dd className="truncate font-mono text-jz-ink" title={p.base_url}>{p.base_url || '—'}</dd>
+                    <dt className="text-jz-ink-2">模型</dt><dd className="truncate font-mono text-jz-ink">{p.model || '—'}</dd>
+                    <dt className="text-jz-ink">推理等级</dt><dd className="text-jz-ink">{p.reasoning || 'balanced'}</dd>
+                    <dt className="text-jz-ink-2">Key</dt><dd className="truncate font-mono text-jz-ink">{p.key_masked || '未配置'}</dd>
                   </dl>
                   <div className="flex flex-wrap items-center gap-1.5 border-t border-jz-border pt-2">
                     <Button size="sm" variant="secondary" onClick={() => setDrawer({ mode: 'edit', provider: p })}>配置</Button>

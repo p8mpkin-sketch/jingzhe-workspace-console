@@ -75,8 +75,8 @@ export const ReportSection: React.FC<{
               <dl className="grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
                 {reportKV.pairs.map((pair, i) => (
                   <div key={i} className="flex min-w-0 items-baseline gap-3 text-label">
-                    <dt className="flex-none text-jz-muted">{pair.k}</dt>
-                    <dd className="min-w-0 truncate font-mono tnum text-jz-ink-2" title={pair.v}>{pair.v}</dd>
+                    <dt className="flex-none text-jz-ink-2">{pair.k}</dt>
+                    <dd className="min-w-0 truncate font-mono tnum text-jz-ink" title={pair.v}>{pair.v}</dd>
                   </div>
                 ))}
               </dl>
@@ -99,7 +99,7 @@ export const ReportSection: React.FC<{
           <div data-compare-panel className="space-y-3 rounded-card border border-jz-border p-4">
             <div className="flex flex-wrap items-center gap-3">
               <h4 className="text-label font-semibold text-jz-ink">会话对比</h4>
-              <label className="flex items-center gap-2 text-label text-jz-muted">
+              <label className="flex items-center gap-2 text-label text-jz-ink-2">
                 与会话
                 <span className="w-72 max-w-full">
                   <Select value={p.cmpSid != null ? String(p.cmpSid) : ''} onChange={(e) => { if (e.target.value) p.setCmpSid(Number(e.target.value)); }} aria-label="对比会话">

@@ -353,7 +353,7 @@ Agent     /agent
 | 筛选 | 轨迹的筛选里有“操作者”一项，可以只看引导，也可以排除引导 |
 | 计数 | 不计入 Agent 的判断数；阶段摘要可以单独写出，例如“41 条事件 · 12 条判断 · 2 条引导 · 4 条风险发现” |
 
-当前行（键盘焦点所在或检查器正在查看的行）用 surface-2 底色。行的种类始终同时由图形形状和类型文字表达。
+当前行（键盘焦点所在或检查器正在查看的行）用 surface-2 底色。（2026-12-02 高密度重构起：风险发现表、规则卡片、关系图与应用结构的选中节点、产物列表的选中行改为选中底色 brand-soft 加 3 px 品牌竖线或 2 px 品牌描边；轨迹当前行不变。见第 11 节。）行的种类始终同时由图形形状和类型文字表达。
 
 **空状态**（任何时候都不留下一大块空白面板）：
 
@@ -984,6 +984,50 @@ A+ 的验收测试（`scripts/check-trace.mjs`，新增；跑在夹具上，事�
 能力矩阵里没有任何一项失去归属。`docs/capability-matrix.md` 在迁移每一行的那个阶段更新。
 
 ---
+
+## 11. 高密度界面视觉重构（2026-12-02，不是 Phase 11）
+
+起点 `e930baa`。方案文档 https://claude.ai/artifact/RXKecqMovjfNWfFoTnaPCG ，cz 2026-12-02 确认并要求实现。只改展示层：
+不改 services / stores / types / 路由 / fixture，不加依赖，不改请求、轮询、筛选、权限、存储键。一个提交，未部署，
+不碰 8108 / 8099。验收结果见 `docs/v3-acceptance.md` §15，新增检查 `app/scripts/check-density.mjs`。
+
+### 11.1 cz 的两项决定（2026-12-02）
+
+1. P0 保持橙色：A+ 规则不变，风险发现永远不用红色；P0 用实心菱形加浅橙底（唯一带底色的优先级）区分。
+2. 选中行 / 节点改用选中底色 brand-soft，配 3 px 品牌竖线（行）或 2 px 品牌描边（关系图节点）。竖线画在风险发现橙线的
+   内侧，不替换橙线。已验收的 4 条“选中在 surface-2 上”断言改为“选中在选中底色上”，总数不变：
+   `check-findings-evidence.mjs` F3（结果表当前行）、R2（规则卡片展开行）、S2（应用结构选中节点），
+   `check-artifacts-reports.mjs` A5（产物列表选中行）。
+
+### 11.2 令牌
+
+| 类 | 改动 |
+| --- | --- |
+| 文字角色 | ink：标题、对象名、消息、单元格值、按钮、属性值、状态标题；ink-2：表头、属性键、次要行、来源、置信、状态说明；muted：只给时间、编号、计数、路径、提示，且不超过 12 px |
+| 字号 | 新增 `code` 12/18；`log` 12.5/1.6 改为 13/18（只用于消息）；其余沿用（page 24/30、section 16/22、label 13/18、body 14/20、data 13/18、name 15/20、meta / mono 12/16、title 18/24） |
+| 圆角 | tag 3 → 4，card 8 → 10，panel 10 → 12；control 6、dialog 12 不变 |
+| 面层与线 | 浅色 canvas 241 240 235、surface 251 250 247、inset 237 236 231、surface-2 236 235 229，border 加深到 216 214 206，新增 divider（区内行线）；深色 surface 25 27 32、border 46 50 58、divider 36 39 46 |
+| 浅底 | 新增 teal-soft、amber-soft、orange-soft、red-soft（brand-soft 已有），明暗各一套 |
+| 关系图分类 | 新增 node-entry（梅紫：深链、接口组、接口）、node-config（石板蓝：配置项）；结构（应用、组件）中性，发现橙，审批琥珀。只出现在节点 3 px 色条和类型图标上 |
+| 选中 | `--jz-shadow-select`（3 px 品牌内竖线）和 `.jz-current` / `.jz-current-row`，配 `bg-jz-selected` |
+
+### 11.3 与方案的偏差（都写在这里，不静默）
+
+| 项 | 方案 | 实际 | 原因 |
+| --- | --- | --- | --- |
+| DataTable 行高 | 行 64 | 两行行 64（已有），单行行仍 56 | `check-visual` F 组断言 56 / 64，cz 要求 920 项保持 |
+| 终端 760 以下的次要按钮 | 收进“更多” | 工具栏换行，760 / 390 无横向溢出 | 收进菜单会让复制、清空、换行、全屏在窄屏多一步，且 `check-trace` 直接点这些钩子；不改 hooks |
+| 390 日志行高 | 52 | 64 | 第一行级别 · 时间 · 详情 12/16，消息两行 13/18，加上下内边距放不进 52 |
+| `clue_consumed` 的级别 | 调试 | 信息 | 它是操作者引导被读取，在 Agent 轨迹里是可见步骤，不是高频底层事件 |
+| 证据关系图的“相邻”字形 | 邻居名称前加字形 | 未加 | 邻域视图本身按“检查对象 / 1 跳 / 2 跳”分列，列头已说明关系；应用结构画布已有 `data-node-rel="near"` |
+| `.jz-subhead` `.jz-th` `.jz-code` 类 | tokens.css 新类 | `Subhead`、`CodeBlock` 组件和已有的 `text-meta font-semibold` | 首屏 CSS 只有 2% 余量；组件只进懒加载块 |
+| 日志行高 token | `--jz-row-h-log` 28、`--jz-row-h-log-group` 32 | `workbench.css` 的 `.jz-log-fixed` 28、`.jz-log-head` 32 | 只有终端用，放在懒加载的工作台 CSS 里，不进首屏 |
+| check-tokens | 0 | 0 | `e930baa` 上已有 1 处（DataTable 右缘渐隐用 Tailwind 渐变类）；改为 tokens.css 的 `.jz-scroll-fade`，现在 0 |
+
+### 11.4 预算
+
+以 `e930baa` 生产构建为基线：首屏 JS 增量 ≤ 30 B，首屏 CSS 增量 ≤ 2%（不按 gzip、不四舍五入）。新组件
+（CodeBlock、PropertyList、PaneHeader、LogRow、LogDetail、LevelMark）不从 `components/ui/index.ts` 导出。实测见 §15。
 
 ## 按默认值做出的待定决定
 

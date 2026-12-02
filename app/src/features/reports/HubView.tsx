@@ -359,14 +359,14 @@ export const HubView: React.FC<{
                       )}>
                       <CodePill value={t.package || `任务#${t.id}未返回包名`} maxW="max-w-full" />
                       <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-label">
-                        <dt className="text-jz-muted">确认高危</dt>
-                        <dd className={`font-mono tnum ${s?.confirmed_high ? 'font-semibold text-jz-sev-critical' : 'text-jz-ink-2'}`}>{s && typeof s.confirmed_high === 'number' ? s.confirmed_high : aggWord(agg, 'summary')}</dd>
-                        <dt className="text-jz-muted">加固</dt>
-                        <dd className="text-jz-ink-2">{t.packer && t.packer !== 'none' ? t.packer : '未识别'}</dd>
-                        <dt className="text-jz-muted">鉴权矩阵</dt>
+                        <dt className="text-jz-ink-2">确认高危</dt>
+                        <dd className={`font-mono tnum ${s?.confirmed_high ? 'font-semibold text-jz-sev-critical' : 'text-jz-ink'}`}>{s && typeof s.confirmed_high === 'number' ? s.confirmed_high : aggWord(agg, 'summary')}</dd>
+                        <dt className="text-jz-ink-2">加固</dt>
+                        <dd className="text-jz-ink">{t.packer && t.packer !== 'none' ? t.packer : '未识别'}</dd>
+                        <dt className="text-jz-ink-2">鉴权矩阵</dt>
                         <dd className="text-meta"><MatrixCounts agg={agg} compact /></dd>
-                        <dt className="text-jz-muted">主要域</dt>
-                        <dd className="truncate text-jz-ink-2" title={domTxt} data-hub-domains={t.id}>{domTxt}</dd>
+                        <dt className="text-jz-ink-2">主要域</dt>
+                        <dd className="truncate text-jz-ink" title={domTxt} data-hub-domains={t.id}>{domTxt}</dd>
                       </dl>
                     </ObjectCard>
                   );

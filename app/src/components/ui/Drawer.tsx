@@ -20,7 +20,7 @@ export const Drawer: React.FC<{
         <div className="flex items-center justify-between gap-3 border-b border-jz-border px-4 py-3">
           <h2 id={titleId} className="min-w-0 truncate text-section font-semibold text-jz-ink">{title}</h2>
           <button type="button" data-modal-close onClick={onClose} aria-label="关闭" title="关闭"
-            className="grid h-8 w-8 flex-none place-items-center rounded-control text-jz-muted hover:bg-jz-surface-2 hover:text-jz-ink">
+            className="grid h-8 w-8 flex-none place-items-center rounded-control text-jz-ink-2 hover:bg-jz-surface-2 hover:text-jz-ink">
             <X size={16} aria-hidden />
           </button>
         </div>

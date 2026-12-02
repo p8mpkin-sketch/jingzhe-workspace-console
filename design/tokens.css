@@ -7,17 +7,18 @@
 :root {
   /* ── Color (RGB triplets, used as rgb(var(--jz-x) / alpha)) ── */
   /* Surface levels, lowest to highest: rail < inset < canvas < surface < raised = overlay. None is pure white or black. */
-  --jz-canvas: 243 242 238;      /* page ground */
+  --jz-canvas: 241 240 235;      /* page ground */
   --jz-rail: 235 234 229;        /* navigation */
-  --jz-surface: 250 249 246;     /* panes */
+  --jz-surface: 251 250 247;     /* panes */
   --jz-raised: 254 253 251;      /* menus, selected tab, sticky bars */
-  --jz-inset: 239 238 233;       /* wells: code, log, table head */
+  --jz-inset: 237 236 231;       /* wells: code, log, table head */
   --jz-overlay: 254 253 251;     /* dialogs, drawers */
-  --jz-surface-2: 238 237 232;   /* subtle fill: chips, hover on a pane */
+  --jz-surface-2: 236 235 229;   /* subtle fill: chips, hover on a pane */
   --jz-ink: 24 25 28;
   --jz-ink-2: 52 56 64;          /* body text, table text, table and filter labels */
   --jz-muted: 80 84 94;          /* auxiliary only (time, package, count notes); >= 4.5:1 on every surface level, rail included */
-  --jz-border: 222 220 213;      /* hairlines */
+  --jz-border: 216 214 206;      /* hairlines between regions (1.39:1 on surface) */
+  --jz-divider: 228 226 220;     /* lines between rows inside a region */
   --jz-border-strong: 122 126 136; /* control outlines, >= 3:1 on every surface */
   --jz-brand: 48 76 204;
   --jz-brand-soft: 229 233 250;
@@ -26,6 +27,14 @@
   --jz-amber: 176 104 0;
   --jz-orange: 158 50 8;         /* identity of risk findings: the left rule of every finding row, critical / high labels */
   --jz-red: 176 36 26;           /* errors, blocked operations, destructive actions. Never a finding. */
+  /* Tint level: the soft ground of each semantic family (selection is brand-soft). Text on it stays ink or the family ink. */
+  --jz-teal-soft: 225 241 237;
+  --jz-amber-soft: 250 238 215;
+  --jz-orange-soft: 250 232 222; /* the P0 tag: the only priority with a ground */
+  --jz-red-soft: 250 229 226;
+  /* Relation-graph categories: the only non-state hues. Only on a node's 3 px type rule and its icon, never on text grounds. */
+  --jz-node-entry: 118 62 138;   /* deep links, interface groups, interfaces */
+  --jz-node-config: 62 90 122;   /* configuration items */
   /* Text-safe variants: teal and amber fills are below 4.5:1 as text on light surfaces. */
   --jz-teal-ink: 8 104 92;
   --jz-amber-ink: 132 78 0;
@@ -46,7 +55,7 @@
   /* ── Interaction state (layers, not hues) ── */
   --jz-state-hover: rgb(var(--jz-ink) / .05);
   --jz-state-pressed: rgb(var(--jz-ink) / .09);
-  --jz-state-selected: rgb(var(--jz-brand-soft));
+  --jz-state-selected: rgb(var(--jz-brand-soft)); /* the current row / node: always with a 3 px brand bar or a 2 px brand outline */
   --jz-state-selected-ink: rgb(var(--jz-brand));
   --jz-focus: rgb(var(--jz-brand));
   --jz-focus-width: 2px;
@@ -68,10 +77,10 @@
   --jz-approval-surface: var(--jz-raised);   /* approval rows: the only raised rows in a trace */
 
   /* ── Radius ── */
-  --jz-radius-tag: 3px;          /* checkbox, inline tag */
+  --jz-radius-tag: 4px;          /* checkbox, inline tag */
   --jz-radius-control: 6px;
-  --jz-radius-card: 8px;
-  --jz-radius-panel: 10px;
+  --jz-radius-card: 10px;        /* cards, graph nodes, code panels, state blocks */
+  --jz-radius-panel: 12px;
   --jz-radius-dialog: 12px;
   --jz-radius-pill: 999px;
 
@@ -85,7 +94,8 @@
   --jz-text-tiny: 11px;      --jz-leading-tiny: 14px;    /* chart ticks, print footers, rail group titles */
   --jz-text-meta: 12px;      --jz-leading-meta: 16px;    /* package, time, auxiliary notes; never a name */
   --jz-text-mono: 12px;      --jz-leading-mono: 16px;    /* ids, hashes, timestamps */
-  --jz-text-log: 12.5px;     --jz-leading-log: 1.6;      /* terminal and log output */
+  --jz-text-log: 13px;       --jz-leading-log: 18px;     /* log messages (time, level, source stay 12/16) */
+  --jz-text-code: 12px;      --jz-leading-code: 18px;    /* code panels, formatted JSON */
   --jz-text-label: 13px;     --jz-leading-label: 18px;   /* buttons, tabs, form labels, secondary lines */
   --jz-text-data: 13px;      --jz-leading-data: 18px;    /* table body, numeric cells (mono + tabular) */
   --jz-text-body: 14px;      --jz-leading-body: 20px;    /* body, descriptions, form controls */
@@ -154,6 +164,7 @@
   --jz-shadow-raised: 0 1px 2px rgba(20,22,26,.06), 0 10px 28px -16px rgba(20,22,26,.28); /* menus, popovers */
   --jz-shadow-dialog: 0 24px 64px -28px rgba(20,22,26,.36);                              /* dialogs, drawers */
   --jz-shadow-none: none;
+  --jz-shadow-select: inset 3px 0 0 rgb(var(--jz-brand)); /* the 3 px brand bar of the current row (drawn inside any finding rule) */
   --jz-header-tint: none;        /* V2's header gradient is retired; the name stays so old classes resolve to nothing */
 
   /* ── Motion ── */
@@ -177,7 +188,7 @@
 html.dark {
   --jz-canvas: 17 18 21;
   --jz-rail: 13 14 17;
-  --jz-surface: 23 25 29;
+  --jz-surface: 25 27 32;
   --jz-raised: 30 33 38;
   --jz-inset: 12 13 16;
   --jz-overlay: 34 37 43;
@@ -185,7 +196,8 @@ html.dark {
   --jz-ink: 236 237 240;
   --jz-ink-2: 204 208 216;
   --jz-muted: 166 172 183;
-  --jz-border: 38 41 48;
+  --jz-border: 46 50 58;
+  --jz-divider: 36 39 46;
   --jz-border-strong: 112 118 130;
   --jz-brand: 138 158 255;
   --jz-brand-soft: 28 36 72;
@@ -194,6 +206,12 @@ html.dark {
   --jz-amber: 240 180 78;
   --jz-orange: 250 156 108;
   --jz-red: 250 134 124;
+  --jz-teal-soft: 16 46 43;
+  --jz-amber-soft: 50 38 14;
+  --jz-orange-soft: 56 32 22;
+  --jz-red-soft: 60 26 24;
+  --jz-node-entry: 208 162 224;
+  --jz-node-config: 150 180 212;
   --jz-teal-ink: 76 200 186;
   --jz-amber-ink: 240 180 78;
   --jz-on-red: 15 17 22;
@@ -225,6 +243,11 @@ body { font-family: var(--jz-font-body); font-size: var(--jz-text-body); line-he
 .jz-mono { font-family: var(--jz-font-mono); font-size: var(--jz-text-mono); line-height: var(--jz-leading-mono); font-variant-numeric: tabular-nums; }
 .jz-data { font-family: var(--jz-font-mono); font-size: var(--jz-text-data); line-height: var(--jz-leading-data); font-variant-numeric: tabular-nums; }
 .jz-log { font-family: var(--jz-font-mono); font-size: var(--jz-text-log); line-height: var(--jz-leading-log); }
+/* The current row: the 3 px brand bar, drawn inside the row so a finding's orange rule stays beside it. On a table row it
+   sits on the first cell (a box shadow on <tr> is not painted). Pair it with bg-jz-selected. */
+.jz-current, .jz-current-row > td:first-child { box-shadow: var(--jz-shadow-select); }
+/* The edge of a table that scrolls sideways: the surface fades in over the last column (was a Tailwind gradient utility). */
+.jz-scroll-fade { background-image: linear-gradient(to left, rgb(var(--jz-surface)), rgb(var(--jz-surface) / 0)); }
 
 /* ── Font faces ── Self-hosted Latin subsets, bundled by Vite from app/node_modules (no network font
    request). The family names are the first entries of --jz-font-*; Chinese glyphs fall back to the

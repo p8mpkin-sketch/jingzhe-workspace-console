@@ -112,9 +112,10 @@ if (want('F2')) { group = 'F2';
 if (want('F3')) { group = 'F3';
   for (const theme of ['light', 'dark']) {
     const { ctx, page } = await open(`${LIVE}?view=findings`, { theme });
-    const s2 = await token(page, '--jz-surface-2');
+    // 2026-12-02 (high-density rework, decided by cz): the current row moved from surface-2 to the selection tint.
+    const s2 = await token(page, '--jz-brand-soft');
     const bg = await page.locator('[data-finding-row]').evaluateAll((els) => els.map((e) => [e.getAttribute('data-current') === 'true', getComputedStyle(e).backgroundColor]));
-    ok(`${theme}: the current row is on surface-2 and is the only one`, bg.filter((b) => b[0]).length === 1 && bg.every((b) => (b[1] === s2) === b[0]), JSON.stringify(bg));
+    ok(`${theme}: the current row is on the selection tint (brand-soft) and is the only one`, bg.filter((b) => b[0]).length === 1 && bg.every((b) => (b[1] === s2) === b[0]), JSON.stringify(bg));
     await page.locator('[data-finding-row]').nth(3).click(); await page.waitForTimeout(200);
     const cur = await page.locator('[data-finding-row]').evaluateAll((els) => els.map((e) => e.getAttribute('data-current') === 'true').indexOf(true));
     ok(`${theme}: clicking another row moves the current row and the pane`, cur === 3 && (await text(page, '[data-findings-pane] [data-finding-title]')).includes('调试标志'), `current ${cur}`);
@@ -680,9 +681,9 @@ if (want('R2')) { group = 'R2';
     ok(`${theme}: the status of a card is a glyph and a word`, rows.every((r) => r.glyph && /^(待复核|已确认|已排除|部分确认)$/.test(r.review)), rows.map((r) => r.review).join(','));
     ok(`${theme}: a de-noised card says so in words and nothing is dimmed`, /已降噪/.test(await text(page, '[data-rule-card="R-008"]')) && (await dimmed(page, '[data-rulecards-list]')) === 0, `${await dimmed(page, '[data-rulecards-list]')} dimmed`);
     ok(`${theme}: nothing on the surface is red`, (await redInk(page, '[data-rulecards]', red)) === 0, `${await redInk(page, '[data-rulecards]', red)} red`);
-    const bg = await page.evaluate(() => { const p = document.createElement('i'); p.style.backgroundColor = 'rgb(var(--jz-surface-2))'; document.body.appendChild(p); const c = getComputedStyle(p).backgroundColor; p.remove();
+    const bg = await page.evaluate(() => { const p = document.createElement('i'); p.style.backgroundColor = 'rgb(var(--jz-brand-soft))'; document.body.appendChild(p); const c = getComputedStyle(p).backgroundColor; p.remove();
       return [c, getComputedStyle(document.querySelector('[data-rule-toggle][aria-expanded="true"]')).backgroundColor]; });
-    ok(`${theme}: the open card's row sits on surface-2`, bg[0] === bg[1], bg.join(' vs '));
+    ok(`${theme}: the open card's row sits on the selection tint (brand-soft; was surface-2 until 2026-12-02)`, bg[0] === bg[1], bg.join(' vs '));
     if (theme === 'dark') await shot(page, 'rulecards-1440-dark');
     await ctx.close();
   }
@@ -888,14 +889,14 @@ if (want('S2')) { group = 'S2';
     const sel = await page.evaluate(() => {
       const op = (e) => +getComputedStyle(e).opacity;
       const nodes = [...document.querySelectorAll('.react-flow__node')]; const paths = [...document.querySelectorAll('.react-flow__edge-path')];
-      const p = document.createElement('i'); p.style.backgroundColor = 'rgb(var(--jz-surface-2))'; document.body.appendChild(p); const s2 = getComputedStyle(p).backgroundColor; p.remove();
+      const p = document.createElement('i'); p.style.backgroundColor = 'rgb(var(--jz-brand-soft))'; document.body.appendChild(p); const s2 = getComputedStyle(p).backgroundColor; p.remove();
       const card = document.querySelector('[data-node-id="comp:PayActivity"]');
       return { dimNodes: nodes.filter((n) => op(n) < 1 || [...n.querySelectorAll('[data-node-id]')].some((c) => op(c) < 1)).length, dimEdges: paths.filter((e) => op(e) < 1 || op(e.parentElement) < 1 || (e.style.opacity && +e.style.opacity < 1)).length,
         rel: card.getAttribute('data-node-rel'), onS2: getComputedStyle(card).backgroundColor === s2, near: document.querySelectorAll('[data-node-rel="near"]').length,
         strokes: paths.map((e) => `${getComputedStyle(e).stroke}|${getComputedStyle(e).strokeWidth}`) };
     });
     ok(`${theme}: selecting a node dims nothing: every node and relation stays at full opacity`, sel.dimNodes === 0 && sel.dimEdges === 0, `${sel.dimNodes} nodes, ${sel.dimEdges} relations`);
-    ok(`${theme}: the selected node sits on surface-2 and its direct neighbours are marked`, sel.rel === 'sel' && sel.onS2 && sel.near >= 2, JSON.stringify({ rel: sel.rel, onS2: sel.onS2, near: sel.near }));
+    ok(`${theme}: the selected node sits on the selection tint (brand-soft; was surface-2 until 2026-12-02) and its direct neighbours are marked`, sel.rel === 'sel' && sel.onS2 && sel.near >= 2, JSON.stringify({ rel: sel.rel, onS2: sel.onS2, near: sel.near }));
     const heavy = sel.strokes.filter((s) => s === `${active}|2px`).length;
     ok(`${theme}: its relations are 2 px in the active line colour; the others keep their own stroke`, heavy >= 2 && heavy < sel.strokes.length, `${heavy} of ${sel.strokes.length}`);
     ok(`${theme}: nothing on the canvas is red`, (await redInk(page, '[data-attack-canvas]', red)) === 0, `${await redInk(page, '[data-attack-canvas]', red)} red`);

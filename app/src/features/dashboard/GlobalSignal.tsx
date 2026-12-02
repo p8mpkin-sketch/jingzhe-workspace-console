@@ -128,7 +128,7 @@ export const GlobalSignal: React.FC<{ reads: DashboardReads; now: number }> = ({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <section className="jz-pane overflow-hidden rounded-card lg:col-span-8" aria-labelledby="dash-conclusion" data-conclusion-pane>
           <div className="px-5 pb-3 pt-4">
-            <h2 id="dash-conclusion" className="text-label font-semibold text-jz-ink-2">评估队列</h2>
+            <h2 id="dash-conclusion" className="text-label font-semibold text-jz-ink">评估队列</h2>
             <p className="mt-1.5 font-display text-title font-semibold text-jz-ink" data-conclusion data-conclusion-state={sentence ? queueState : 'loading'}>
               {sentence ?? <Skeleton className="h-6 w-80 max-w-full" />}
             </p>

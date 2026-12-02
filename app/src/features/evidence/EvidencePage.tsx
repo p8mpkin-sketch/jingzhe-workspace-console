@@ -13,7 +13,7 @@ import type { ReadoutCell, TabItem } from '@/components/ui';
 import { moduleLabel } from '@/layout/navigation';
 import { READ_WORD, STALE_WORD, hasValue, useRead, useSlow } from '@/features/dashboard/readout';
 import { EvidenceHead, EvidenceRow } from '@/features/pentest/workbench/surfaces/evidence/EvidenceRow';
-import { CopyId, DetailAttr, EvidenceDetail } from '@/features/pentest/workbench/surfaces/evidence/EvidenceDetail';
+import { CopyId, DetailAttr, DetailAttrs, EvidenceDetail } from '@/features/pentest/workbench/surfaces/evidence/EvidenceDetail';
 import { COUNTS, countOf, filterRows, matchSource, pickOverview, rowKey, shortId, shortTask, STAGE_STATE } from './evidenceModel';
 import type { Confirmed, SourceFilter } from './evidenceModel';
 
@@ -125,7 +125,7 @@ export const EvidencePage: React.FC = () => {
     <EvidenceDetail attrs={{ 'data-discovery-detail': '' }} onClose={close} closeLabel="关闭详情"
       mark={<SourceMark r={open} />} title={shortTask(open.task) || '已确认的假设'} id={open.hypothesis_id}
       actions={<CopyId text={open.hypothesis_id} />}>
-      <dl className="px-3 py-2">
+      <DetailAttrs className="px-3 py-2">
         <DetailAttr label="假设"><span className="break-all font-mono text-mono">{open.hypothesis_id}</span></DetailAttr>
         <DetailAttr label="应用"><span className="break-all">{open.task || '—'}</span></DetailAttr>
         <DetailAttr label="来源">{open.synthetic ? '合成数据(不代表真实设备上的取值)' : `真实设备 · ${open.provenance || '—'}`}</DetailAttr>
@@ -133,7 +133,7 @@ export const EvidencePage: React.FC = () => {
         <DetailAttr label="发现"><span className="break-all font-mono text-mono">{open.finding_id || '—'}</span></DetailAttr>
         <DetailAttr label="证明"><span className="font-mono text-mono">{open.proof_level || '—'}</span></DetailAttr>
         <DetailAttr label="核验">{open.source || '设备来源'}</DetailAttr>
-      </dl>
+      </DetailAttrs>
       <p className="border-t border-jz-border px-3 py-2 text-meta text-jz-ink-2">发现编号来自跨应用汇总,汇总里没有会话编号,所以这里不链接到工作台。</p>
     </EvidenceDetail>
   );

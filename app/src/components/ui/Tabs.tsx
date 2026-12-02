@@ -42,7 +42,7 @@ export function Tabs<K extends string>({ items, value, onChange, label, sticky =
           <button key={t.key} ref={(el) => { refs.current[t.key] = el; }} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1}
             disabled={t.disabled} onClick={() => onChange(t.key)} {...t.dataAttrs}
             className={cx('relative flex-none inline-flex items-center gap-1.5 px-3 h-jz-control-lg max-[760px]:h-jz-touch text-body whitespace-nowrap -mb-px border-b-2 transition-colors duration-fast disabled:text-jz-muted disabled:cursor-not-allowed',
-              on ? 'border-jz-brand text-jz-ink font-semibold' : 'border-transparent font-medium text-jz-ink-2 hover:text-jz-ink hover:border-jz-border-strong')}>
+              on ? 'border-jz-brand text-jz-ink font-semibold' : 'border-transparent font-medium text-jz-ink hover:border-jz-border-strong')}>
             {t.label}
             {t.count != null && <span className={cx('font-mono text-mono tnum', on ? 'text-jz-ink-2' : 'text-jz-muted')}>{t.count}</span>}
           </button>
@@ -66,7 +66,7 @@ export function SegmentedControl<K extends string>({ items, value, onChange, lab
           <button key={t.key} ref={(el) => { refs.current[t.key] = el; }} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1}
             disabled={t.disabled} onClick={() => onChange(t.key)} {...t.dataAttrs}
             className={cx('inline-flex items-center gap-1.5 h-jz-control-sm px-2.5 rounded-tag text-label whitespace-nowrap transition-colors duration-fast disabled:text-jz-muted disabled:cursor-not-allowed max-[760px]:h-9',
-              on ? 'bg-jz-raised text-jz-ink font-medium ring-1 ring-jz-border' : 'text-jz-ink-2 hover:text-jz-ink')}>
+              on ? 'bg-jz-raised text-jz-ink font-semibold ring-1 ring-jz-border' : 'text-jz-ink hover:bg-jz-hover')}>
             {t.label}
             {t.count != null && <span className="font-mono text-mono tnum text-jz-muted">{t.count}</span>}
           </button>

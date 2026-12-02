@@ -59,7 +59,7 @@ const cellCls = <T,>(c: Column<T>) => (c.name ? 'jz-name' : c.align === 'right' 
 
 /**
  * The one table. Header 36 px on the inset level (12/16 semibold ink-2), rows 56 / 64 px divided by hairlines, names
- * 15/20 semibold, meta 12/16 mono muted, hover and selection as state layers, semantic <th>, numeric columns
+ * 15/20 semibold, meta 12/16 mono muted, hover as a state layer, a selected row on brand-soft with the 3 px brand bar, semantic <th>, numeric columns
  * right-aligned in mono with tabular figures. Row actions stay visible (never hover-only).
  * Below 900 px it renders the same columns as stacked record cards; never a horizontally scrolling table.
  */
@@ -133,8 +133,8 @@ export function DataTable<T>({ columns, rows, rowKey, label, density = 'compact'
                     <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-data">
                       {fields.map((c) => (
                         <React.Fragment key={c.key}>
-                          <dt className="text-jz-muted">{c.label ?? c.header}</dt>
-                          <dd className={cx('min-w-0 break-words text-jz-ink-2', c.mono && 'font-mono', c.align === 'right' && 'font-mono tnum')}>{c.cell(row, i)}</dd>
+                          <dt className="text-jz-ink-2">{c.label ?? c.header}</dt>
+                          <dd className={cx('min-w-0 break-words text-jz-ink', c.mono && 'font-mono', c.align === 'right' && 'font-mono tnum')}>{c.cell(row, i)}</dd>
                         </React.Fragment>
                       ))}
                     </dl>
@@ -180,7 +180,7 @@ export function DataTable<T>({ columns, rows, rowKey, label, density = 'compact'
                   return (
                     <tr key={k} {...rowDataAttrs?.(row)} aria-selected={selectable ? on : undefined} tabIndex={onRowClick ? 0 : undefined}
                       onClick={onRowClick ? () => onRowClick(row) : undefined} onKeyDown={activate(row)}
-                      className={cx(rowH, 'border-t border-jz-border text-jz-ink transition-colors duration-fast hover:bg-jz-hover', on && 'bg-jz-selected hover:bg-jz-selected', onRowClick && 'cursor-pointer', rowClassName?.(row))}>
+                      className={cx(rowH, 'border-t border-jz-border text-jz-ink transition-colors duration-fast hover:bg-jz-hover', on && 'jz-current-row bg-jz-selected hover:bg-jz-selected', onRowClick && 'cursor-pointer', rowClassName?.(row))}>
                       {selectable && (
                         <td className="w-9 pl-4" onClick={(e) => e.stopPropagation()}>
                           <input type="checkbox" className="h-4 w-4 rounded-tag accent-jz-brand align-middle" checked={on} onChange={() => onToggle!(k, row)} aria-label="选择此行" {...selectAttrs?.row?.(row)} />
@@ -196,7 +196,7 @@ export function DataTable<T>({ columns, rows, rowKey, label, density = 'compact'
             )}
           </table>
         </div>
-        {spill.on && !spill.end && <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-jz-surface" data-table-scroll-fade />}
+        {spill.on && !spill.end && <div aria-hidden className="jz-scroll-fade pointer-events-none absolute inset-y-0 right-0 w-8" data-table-scroll-fade />}
       </div>
       {state}
       {footer}

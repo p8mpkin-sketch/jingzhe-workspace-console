@@ -200,7 +200,7 @@ export const ArtifactBrowser: React.FC<{
         <button type="button" onClick={() => setSelected(f.rel)} aria-current={on ? 'true' : undefined} data-art-file={f.rel} data-art-file-kind={kind} data-art-previewable={why ? 'no' : 'yes'}
           title={`${f.rel} · ${KIND_WORD[kind]} · ${fmtSize(f.size_kb)}${why ? ' · 不能在线预览' : ''}`} style={pad(depth)}
           className={cx('flex min-h-jz-control w-full items-center gap-2 border-l-2 py-1 pr-3 text-left max-[760px]:min-h-jz-touch',
-            on ? 'border-l-jz-line-active bg-jz-surface-2' : 'border-l-transparent hover:bg-jz-surface-2')}>
+            on ? 'border-l-jz-line-active bg-jz-selected' : 'border-l-transparent hover:bg-jz-surface-2')}>
           <Icon size={14} aria-hidden className="flex-none text-jz-muted" />
           <span className={cx('min-w-0 flex-1 truncate font-mono text-meta', on ? 'font-medium text-jz-ink' : 'text-jz-ink')}>{full ? f.rel : f.name}</span>
           <span className="flex-none text-meta text-jz-muted">{KIND_WORD[kind]}</span>

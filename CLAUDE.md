@@ -37,6 +37,8 @@ Amber attention
 Orange is the identity of risk findings (severity = line width, text and a cap marker)
 Red only for errors, blocked operations and destructive actions; never for a finding
 Status is a glyph shape plus a word, never color alone, never dimmed by opacity
+Selection is brand-soft with a 3 px brand bar (rows) or a 2 px brand outline (graph nodes)
+Relation-graph categories (plum entry, slate-blue config) are the only non-state hues: node rule and icon only
 Quiet borders, layered surfaces, motion only for state changes
 ```
 

@@ -36,9 +36,20 @@ Soft elevation
 | Object name (`.jz-name`, `text-name`) | Inter / Noto Sans SC | 600 | 15 | 20 px |
 | Body, nav, tabs (`text-body`, `text-nav`) | Inter / Noto Sans SC | 400–500 | 14 | 20 px |
 | Data, button, control (`text-data`, `text-label`) | Inter / Noto Sans SC | 400–500 | 13 | 18 px |
+| Sub-head inside a pane (`Subhead`: `text-label` semibold ink) | Inter / Noto Sans SC | 600 | 13 | 18 px |
+| Detail pane title (`PaneHeader`, `text-title`) | Inter / Noto Sans SC | 600 | 18 | 24 px |
+| Table header (`th`, `text-meta` semibold ink-2) | Inter / Noto Sans SC | 600 | 12 | 16 px |
 | Field label, meta (`text-meta`) | Inter / Noto Sans SC | 400–600 | 12 | 16 px |
 | Mono / ID (`text-mono`) | IBM Plex Mono, tabular | 400 | 12 | 16 px |
+| Log message (`text-log`; time, level, source and type stay 12 / 16) | Inter / Noto Sans SC | 400 | 13 | 18 px |
+| Code panel, formatted JSON (`text-code`, `CodeBlock`) | IBM Plex Mono | 400 | 12 | 18 px |
 | Tiny (`.jz-tiny`, rail group titles, chart ticks only) | Inter / Noto Sans SC | 600 | 11 | 14 px |
+
+Text roles (high-density rework, 2026-12-02):
+
+- **ink**: titles, object names, log messages, cell values, buttons, property values, state titles.
+- **ink-2**: table headers, property keys, secondary lines, sources, confidence, state explanations.
+- **muted**: times, ids, counts, paths and hints only, at 12 px and below (`check-density.mjs` TY3).
 
 Rules:
 
@@ -83,6 +94,21 @@ amber         #F5B84B
 red           #FF8A80
 ```
 
+### Levels, tint and graph categories (high-density rework, 2026-12-02)
+
+The values above are the V2 originals; `design/tokens.css` is the source. The rework added:
+
+```text
+surface levels   canvas < surface < raised; inset is the well (code, logs, table head); surface-2 the subtle fill
+hairlines        border (between regions, 1.39:1 on surface) and divider (between rows inside a region)
+tint level       brand-soft (selection), teal-soft, amber-soft, orange-soft (the P0 tag only), red-soft
+graph categories node-entry (plum: deep links, interface groups, interfaces), node-config (slate blue: configuration);
+                 structure (app, components) is neutral, a finding orange, an approval amber
+```
+
+Text on a tint stays ink or the family's ink (≥ 4.5:1, `check-contrast.mjs`). A category colour appears only on a
+node's 3 px rule and its type icon, never as a text ground. Dark mode has its own values for every new token.
+
 Rules:
 
 - Accent is for action and state, not large backgrounds.
@@ -121,10 +147,11 @@ Grid: 12 columns; 24px gutter desktop, 16px tablet
 ## 7. Radii and elevation
 
 ```text
-control  8
-card     12
-panel    16
-dialog   20
+tag      4    checkbox, inline tag, the P0 ground
+control  6    buttons, inputs, menus
+card     10   cards, graph nodes, code panels, state blocks
+panel    12
+dialog   12
 pill     999
 ```
 
@@ -163,15 +190,41 @@ No glow shadow.
 
 - header 36px (12/16 semibold ink-2), body row 56 px (64 for two-line rows); evidence and the workbench keep the dense
   40 px row.
-- object name 15/20 semibold ink (`name: true` / `.jz-name`), meta 12/16 mono muted.
-- hover surface-2.
+- object name 15/20 semibold ink (`name: true` / `.jz-name`), meta 12/16 mono muted; other cells ink.
+- hover is a state layer; the selected row uses the selection above.
 - numeric columns right-aligned, tabular numerals.
 - sticky header, pagination footer.
 - below 900px convert to record cards.
 
+### Selection (high-density rework)
+
+- the current row or node sits on the selection tint (`bg-jz-selected`, brand-soft) with a 3 px brand bar drawn inside
+  the row (`.jz-current`, `.jz-current-row` on a table row); a finding row keeps its orange rule beside the bar.
+- a selected graph node: 2 px brand outline on the selection tint, `aria-pressed`; its relations brand 2 px on top,
+  the others border-strong 1 px. Nothing is dimmed.
+- ticking a row only ticks its checkbox; the row keeps its ground.
+
+### Code panel, property list, pane header
+
+- `CodeBlock` (`components/ui/CodeBlock.tsx`): the one way to show code, evidence slices and JSON. 12/18 mono ink on
+  the inset well, card radius, a hairline; long lines scroll inside the panel (or wrap with `wrap`), never the page.
+- `PropertyList` / `Property` / `Subhead`: key 12/16 ink-2, value 13/18 ink; sub-heads 13/18 semibold ink.
+- `PaneHeader`: lead marks, title 18/24 semibold ink, sub line 12 mono ink-2, controls on the right.
+- None of the three is exported from `components/ui/index.ts`: lazy pages import them by path, so they stay out of the
+  first-load bundle.
+
+### Log row (运行 › 终端)
+
+- columns 时间 · 级别 · 来源 · 类型 · 消息 · 详情; source folds below 1280, type below 760; at 390 a row is a two-line card.
+- level = glyph + word + colour, derived from the event type and message only: ✕ 错误 red, ▲ 警告 amber ink, 发现 orange,
+  ● 成功 teal ink, ○ 信息 ink-2, · 调试 muted.
+- the record folds to 详情 · N 个字段; the detail shows it as formatted JSON in a code panel. Identical neighbours merge
+  (×n); a run of 8 or more 信息 / 调试 rows of one source and type folds into a group; errors, warnings, findings and
+  approvals never fold; a search, 只列匹配行 or a level filter opens every group.
+
 ### Tabs
 
-- text 14/20 medium + count 12 mono; underline indicator.
+- text 14/20 medium + count 12 mono; underline indicator; every tab label is ink (the selected one semibold).
 - no pill tabs for primary navigation.
 
 ### Metric

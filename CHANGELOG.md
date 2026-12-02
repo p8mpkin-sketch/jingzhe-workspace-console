@@ -7,6 +7,38 @@ endpoint is added. Every result below was measured on fixtures (`app/scripts/fix
 preview build in a cloud container. Nothing has been deployed: the canary on port 8108 and production on port 8099
 are untouched.
 
+### V3 high-density visual rework (on the visual polish)
+
+Presentation only, from `e930baa`; plan https://claude.ai/artifact/RXKecqMovjfNWfFoTnaPCG, confirmed by cz on
+2026-12-02. Tokens and deviations: `docs/v3-plan.md` §11. Full report (Chinese): `docs/v3-acceptance.md` §15.
+Not Phase 11; nothing deployed.
+
+- **Decisions (cz, 2026-12-02).** P0 stays orange (findings are never red); P0 is the only priority on a ground
+  (light orange). Selected rows and nodes use the selection tint with a 3 px brand bar (rows) or a 2 px brand outline
+  (graph nodes). Four accepted assertions move from surface-2 to the selection tint, totals unchanged:
+  `check-findings-evidence` F3, R2, S2 and `check-artifacts-reports` A5.
+- **Tokens.** Text roles: ink for titles, names, messages, values, tabs and buttons; ink-2 for headers, keys and
+  secondary lines; muted only for 12 px metadata. New `code` 12/18, `log` 13/18. Radii tag 4, card 10, panel 12.
+  Warmer, deeper canvas and border, a `divider`, soft grounds for teal / amber / orange / red, two graph category
+  colours (`node-entry`, `node-config`), `--jz-shadow-select` with `.jz-current`, `.jz-scroll-fade`.
+- **Terminal.** A structured log: time, level, source, type, message, detail. Level is a glyph, a word and a colour.
+  Runs of 8+ info / debug lines fold into counted groups; identical neighbours become one row ×n; errors, warnings and
+  findings never fold. Long JSON folds to "详情 · N 个字段" and opens in a code panel beside the list. Six level
+  switches with counts. Still virtualised (45 DOM rows for 6,000 lines). Columns fold at 1024 / 760; two-line rows at 390.
+- **Findings.** Rows 40 → 64 with two lines: title 15/20 semibold ink, then the rule id (mono ink-2) and the surface
+  (muted). Status 13 with its glyph; column headers 12 semibold ink-2; the detail uses `PaneHeader`, `PropertyList`,
+  `Subhead` and `CodeBlock`. States keep the column header above them.
+- **Evidence graph.** Nodes 208×48 r6 → 208×56 r10 with a 3 px category rule and a coloured type icon (entry plum,
+  config slate blue, structure neutral, approval amber, finding orange). The selected node's relations are brand 2 px
+  on top; the rest border-strong 1 px.
+- **Shared.** `CodeBlock`, `PropertyList`, `PaneHeader` (not exported from `components/ui/index.ts`); five `pre` blocks
+  move to `CodeBlock`. `DataTable`, `Tabs`, `Drawer`, `Dialog` text roles. `check-tokens` 1 → 0 (the table edge fade).
+- **Checks.** New `check-density.mjs` (110): 110 / 110 here, 41 / 97 on `e930baa`. New `fixtures/density.mjs`
+  (6,000 hook events, used only through route overrides) and `capture-density.mjs`. `check-contrast.mjs` gains the
+  tint and category pairs.
+- **Size.** First-load JS 319,530 → 319,530 B (+0 B, budget +30 B); CSS 91,431 → 92,603 B (+1.28 %, budget +2 %).
+- **Screenshots.** `docs/screenshots/v3/density/` (before / after 50 each).
+
 ### V3 visual polish (on the visual-system rework)
 
 Presentation only, from `234ed35`; plan https://claude.ai/artifact/B4AQUNsnjVTAzsq5toM8ZF, confirmed by cz on

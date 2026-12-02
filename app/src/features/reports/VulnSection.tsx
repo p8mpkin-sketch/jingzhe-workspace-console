@@ -97,11 +97,11 @@ export const VulnSection: React.FC<{
                 </button>
                 {open && seg && (
                   <div className="space-y-3 bg-jz-surface-2 px-4 py-3 pl-10" data-vuln-detail={k}>
-                    <dl className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-meta text-jz-muted">
-                      <div className="flex gap-1.5"><dt>规则</dt><dd className="text-jz-ink-2" title={f.rule_id ? undefined : '服务端没有返回规则编号'}>{f.rule_id || '—'}</dd></div>
-                      <div className="flex gap-1.5"><dt>编号</dt><dd className="text-jz-ink-2">{f.id}</dd></div>
-                      <div className="flex gap-1.5"><dt>阶段</dt><dd className="text-jz-ink-2">{f.phase || '—'}</dd></div>
-                      <div className="flex gap-1.5"><dt>状态</dt><dd className="text-jz-ink-2">{STATE_CN[f.state] || f.state}{f.source ? `(${f.source === 'manual' ? '本地手动' : '本地导入'})` : ''}</dd></div>
+                    <dl className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-meta text-jz-ink-2">
+                      <div className="flex gap-1.5"><dt>规则</dt><dd className="text-jz-ink" title={f.rule_id ? undefined : '服务端没有返回规则编号'}>{f.rule_id || '—'}</dd></div>
+                      <div className="flex gap-1.5"><dt>编号</dt><dd className="text-jz-ink">{f.id}</dd></div>
+                      <div className="flex gap-1.5"><dt>阶段</dt><dd className="text-jz-ink">{f.phase || '—'}</dd></div>
+                      <div className="flex gap-1.5"><dt>状态</dt><dd className="text-jz-ink">{STATE_CN[f.state] || f.state}{f.source ? `(${f.source === 'manual' ? '本地手动' : '本地导入'})` : ''}</dd></div>
                       {f.masvs && <div className="flex items-center gap-1.5 tablet:hidden"><dt>MASVS</dt><dd><CodePill value={f.masvs} maxW="max-w-[160px]" /></dd></div>}
                     </dl>
                     <div>
