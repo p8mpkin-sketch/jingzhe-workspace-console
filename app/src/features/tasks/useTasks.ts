@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '@/services/api';
 import { POLL_MS, SESSIONS_URL, TASKS_URL, isLive, sessionMapOf, type SessionMap, type TaskItem } from './taskModel';
+import { useTaskEvents } from './useTaskEvents';
 
 export const errStatus = (e: unknown): number => (e && typeof e === 'object' && 'status' in e ? Number((e as { status: unknown }).status) : 0);
 export const errText = (e: unknown): string => (e instanceof Error ? e.message : e && typeof e === 'object' && 'detail' in e ? String((e as any).detail) : String(e ?? ''));
@@ -30,7 +31,8 @@ export interface Read<T> {
   reload: () => Promise<void>;
 }
 
-export function useRead<T>(url: string | null, pick: (raw: any) => T): Read<T> {
+export function useRead<T>(url: string | null, pick: (raw: any) => T,
+  loadAll?: () => Promise<any>): Read<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [settled, setSettled] = useState(false);
@@ -44,7 +46,7 @@ export function useRead<T>(url: string | null, pick: (raw: any) => T): Read<T> {
     const mine = ++seq.current;
     setBusy(true);
     try {
-      const raw = await api<any>(url);
+      const raw = loadAll ? await loadAll() : await api<any>(url);
       if (mine !== seq.current) return;
       setData(pickRef.current(raw)); setError(null); setAt(Date.now());
     } catch (e) {
@@ -55,7 +57,7 @@ export function useRead<T>(url: string | null, pick: (raw: any) => T): Read<T> {
     } finally {
       if (mine === seq.current) { setBusy(false); setSettled(true); }
     }
-  }, [url]);
+  }, [url, loadAll]);
   useEffect(() => { setData(null); setError(null); setSettled(false); setAt(null); void reload(); return () => { seq.current++; }; }, [reload]);
   const loading = !!url && !settled;
   useEffect(() => {
@@ -72,7 +74,25 @@ export function useRead<T>(url: string | null, pick: (raw: any) => T): Read<T> {
 
 const asList = (r: any): any[] => (Array.isArray(r) ? r : []);
 
-export const useTaskList = () => useRead<TaskItem[]>(TASKS_URL, asList);
+/** Pull the bounded cursor contract until exhausted; preserve the old newest-first array shape. */
+async function loadAllTasks(): Promise<TaskItem[]> {
+  const out: TaskItem[] = [];
+  let after = 0;
+  for (let page = 0; page < 10; page++) {
+    const r = await api<any>(`/api/tasks/cursor?after=${after}&limit=500&scope=org`);
+    const rows = Array.isArray(r?.items) ? r.items : [];
+    out.push(...rows);
+    if (!r?.has_more || !rows.length || Number(r.next_after) <= after) break;
+    after = Number(r.next_after);
+  }
+  return out.sort((a, b) => Number(b.id) - Number(a.id));
+}
+
+export const useTaskList = () => {
+  const read = useRead<TaskItem[]>(TASKS_URL, asList, loadAllTasks);
+  useTaskEvents(read.reload);
+  return read;
+};
 /** Task ↔ session links, from the session list. `null` until it answers: a link that was not read is not "no link". */
 export function useSessionLinks(): { map: SessionMap; read: Read<any[]> } {
   const read = useRead<any[]>(SESSIONS_URL, asList);

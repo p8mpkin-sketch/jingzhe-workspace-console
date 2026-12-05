@@ -7,6 +7,7 @@ import { moduleLabel } from '@/layout/navigation';
 import { DOMAINS, domainOf } from '@/features/pentest/masvsDomains';
 import type { HubState } from './HubView';
 import { ReportsPage } from './ReportsPage';
+import { useTaskEvents } from '@/features/tasks/useTaskEvents';
 import { downloadProjectReport, parseScope, scopeQuery, useProjectReports } from './reportScopes';
 import type { ProjectReport, Scope } from './reportScopes';
 import { DetailView } from './DetailView';
@@ -77,6 +78,11 @@ export const ReportCenterPage: React.FC = () => {
       setTasksLoaded(true);
     }).catch((e) => { setLoadErr(e || new Error('请求失败')); setTasksLoaded(true); });
   }, []);
+  const reloadReports = useCallback(() => {
+    loadTasks();
+    projectReports.reload(true);
+  }, [loadTasks, projectReports.reload]);
+  useTaskEvents(reloadReports, ['task.status_changed', 'task.result_ready', 'project.updated']);
 
   // ---- 大厅状态(提升至根,详情往返不丢检索/分页) ----
   const [hub, setHub] = useState<HubState>({ q: '', risk: 'all', sort: 'new', view: 'split', page: 1, pageSize: 12, checked: new Set() });
@@ -115,7 +121,7 @@ export const ReportCenterPage: React.FC = () => {
  queueRef.current!(async () => {
  const H = AUTH_H();
  // Same three requests as before; the HTTP status is kept so a 403 reads 无权限 and a failure 未读取.
- const get = (u: string) => fetch(u, { headers: H }).then(async (r) => ({ st: r.status, d: r.ok ? await r.json() : null }));
+ const get = (u: string) => fetch(u, { headers: H, signal: AbortSignal.timeout(4000) }).then(async (r) => ({ st: r.status, d: r.ok ? await r.json() : null }));
  const [sumR, mxR, grpR] = await Promise.allSettled([
  get(`/api/pentest/sessions/${sess.id}/report/summary`),
  get(`/api/pentest/sessions/${sess.id}/auth_matrix`),
@@ -547,7 +553,7 @@ export const ReportCenterPage: React.FC = () => {
     });
     return () => cancelAnimationFrame(id);
   }, [viewMode, focusKey, hub.view]);
-  const onDownload = async (r: ProjectReport, format: 'pdf' | 'docx') => {
+  const onDownload = async (r: ProjectReport, format: 'pdf' | 'docx' | 'xlsx') => {
     const res = await downloadProjectReport(r.pid, r.id, format);
     if (!res.ok) toast.err('下载失败：' + res.status);
   };

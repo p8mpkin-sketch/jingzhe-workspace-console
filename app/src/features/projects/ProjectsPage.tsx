@@ -6,6 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AppWindow, ArrowRight, Boxes, Download, FileJson, FileSpreadsheet, FileText, FileUp, FolderKanban, LayoutGrid, Lock, Plus, RefreshCw, SearchX, ShieldAlert, Smartphone, Table2, Waypoints } from 'lucide-react';
 import { api } from '@/services/api';
 import { listProjects } from '@/services/pentestService';
+import { useTaskEvents, PROJECT_EVENTS } from '@/features/tasks/useTaskEvents';
 import { usePentest } from '@/stores/pentest';
 import {
   AsyncBoundary, Button, DataToolbar, EmptyState, FilterBar, FilterChips, MenuItem, Page, PageHeader, Popover, Readout, SearchField, SegmentedControl, Select,
@@ -89,6 +90,7 @@ export const ProjectsPage: React.FC = () => {
     } finally { setRefreshing(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
+  useTaskEvents(load, PROJECT_EVENTS);
 
   // Step progress of each project's most recent session (existing read-only endpoint, one call per project).
   useEffect(() => {

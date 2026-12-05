@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { api, getToken } from '@/services/api';
-import { createBackoff, scheduleReconnect } from '@/services/backoff';
+import { createBackoff } from '@/services/backoff';
+import { subscribeDomainEvents } from '@/services/domainEvents';
 
 /** R121: 站内实时通知中心 store——SSE 流(后端 /api/notifications/stream,token 走 query,
  * pentest events/stream R23 P0-3 同款先例)+ REST 兜底拉取。Toast 由本 store 持有队列,
@@ -25,7 +26,7 @@ interface NotificationsState {
   toasts: NotifItem[];       // 新到通知浮卡(最多 3 张,自动消失由组件定时器驱动)
   connect: () => void;
   disconnect: () => void;
-  refresh: () => Promise<void>;
+  refresh: (toast?: boolean) => Promise<void>;
   markRead: (id: number) => Promise<void>;
   markAllRead: () => Promise<void>;
   dismissToast: (id: number) => void;
@@ -53,43 +54,30 @@ export const useNotifications = create<NotificationsState>((set, get) => ({
     cancelRetry();
     streamToken = token;
     get().refresh();
-    const open = () => {
-      const es = new EventSource(`/api/notifications/stream?token=${encodeURIComponent(token)}`);
-      es.onopen = () => { set({ live: true }); backoff.opened(); };
-      es.onerror = () => {
-        // Take over from the browser's fixed-interval retry: close, then reopen with backoff.
-        es.close();
-        set({ live: false, es: null });
-        if (streamToken !== token) return;
-        cancelRetry = scheduleReconnect(backoff, () => { if (streamToken === token && !get().es) open(); });
-      };
-      es.onmessage = (m) => {
-        backoff.alive();
-        try {
-          const d = JSON.parse(m.data);
-          if (d.unread === undefined) return;    // 注释帧/done 帧无负载
-          set((st) => {
-            // 去重合并(流帧=增量,SSE 重连后 cursor=当下,理论无重叠;防御式按 id 去重)
-            const seen = new Set(st.items.map((x) => x.id));
-            const fresh: NotifItem[] = (d.items || []).filter((x: NotifItem) => !seen.has(x.id));
-            const items = [...fresh, ...st.items].slice(0, 50);
-            // 新到即浮卡(仅经流到达的,REST refresh 不弹)
-            const toasts = [...fresh.slice(0, MAX_TOASTS), ...st.toasts].slice(0, MAX_TOASTS);
-            return { items, unread: d.unread, toasts };
-          });
-        } catch { /* ping/注释帧 */ }
-      };
-      set({ es });
-    };
-    open();
+    const off = subscribeDomainEvents(['notification.created'], () => {
+      backoff.alive();
+      void get().refresh(true);
+    });
+    set({ live: true, es: null });
+    // Keep the unsubscribe reachable from disconnect().
+    (get() as any).__offDomain = off;
   },
 
-  disconnect: () => { streamToken = ''; cancelRetry(); backoff.reset(); get().es?.close(); set({ es: null, live: false }); },
+  disconnect: () => { streamToken = ''; cancelRetry(); backoff.reset(); (get() as any).__offDomain?.(); (get() as any).__offDomain = null; set({ es: null, live: false }); },
 
-  refresh: async () => {
+  refresh: async (toast = false) => {
     try {
       const d = await api<{ items: NotifItem[]; unread: number }>('/api/notifications?limit=50');
-      set({ items: d.items || [], unread: d.unread || 0 });
+      set((st) => {
+        const incoming = d.items || [];
+        if (!toast) return { items: incoming, unread: d.unread || 0 };
+        const seen = new Set(st.items.map((x) => x.id));
+        const fresh = incoming.filter((x) => !seen.has(x.id));
+        return {
+          items: incoming, unread: d.unread || 0,
+          toasts: [...fresh.slice(0, MAX_TOASTS), ...st.toasts].slice(0, MAX_TOASTS),
+        };
+      });
     } catch { /* 未登录/网络瞬断静默,下次 connect/动作再刷 */ }
   },
 

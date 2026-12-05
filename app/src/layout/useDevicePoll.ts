@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { subscribeDomainEvents } from '@/services/domainEvents';
 import { listDevices } from '@/services/pentestService';
 import { usePentest } from '@/stores/pentest';
 import type { DevicesRead } from '@/stores/pentest';
@@ -28,7 +29,12 @@ export function useDevicePoll(): void {
     pollNow = poll;
     poll();
     const t = setInterval(poll, 8000);
-    return () => { dead = true; clearInterval(t); if (pollNow === poll) pollNow = null; };
+    // DeviceHub invalidation; the 8s interval remains as a fallback.
+    const off = subscribeDomainEvents(['device.snapshot_changed'], poll);
+    return () => {
+      dead = true; clearInterval(t); off();
+      if (pollNow === poll) pollNow = null;
+    };
   }, []);
 }
 
