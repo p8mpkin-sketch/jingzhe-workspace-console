@@ -497,6 +497,20 @@ export const ReportCenterPage: React.FC = () => {
  };
  const onExportFullJson = () => { downloadJson(`full_audit_report_task${taskId}.json`, buildFullReportJson(buildCtx())); toast.ok('完整报告 JSON 已导出'); };
  const onExportFullMd = () => { downloadText(`full_audit_report_task${taskId}.md`, buildFullReportMarkdown(buildCtx())); toast.ok('完整报告 Markdown 已导出'); };
+ const onExportBundle = async () => {
+   if (!taskId) return;
+   try {
+     const res = await fetch(`/api/tasks/${taskId}/report-bundle?name=${encodeURIComponent(fileName)}`, { headers: AUTH_H() });
+     if (!res.ok) { toast.err('报告包导出失败：HTTP ' + res.status); return; }
+     const blob = await res.blob();
+     const a = document.createElement('a');
+     a.href = URL.createObjectURL(blob);
+     a.download = `task_${taskId}_report_bundle.zip`;
+     a.click();
+     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+     toast.ok('报告包已导出（MD + DOCX + XLSX）');
+   } catch (e: any) { toast.err('报告包导出失败：' + (e?.message || e)); }
+ };
  const [printMd, setPrintMd] = useState('');
  const [printMode, setPrintMode] = useState(false);
  const onPrint = () => { setPrintMd(buildFullReportMarkdown(buildCtx())); setPrintMode(true); };
@@ -598,7 +612,7 @@ export const ReportCenterPage: React.FC = () => {
             onDl={dl} onDlExec={dlExec} onExportEvidenceJson={exportEvidenceJson}
             onExportVulnsCsv={onExportVulnsCsv}
             onExportMatrixCsv={onExportMatrixCsv} onExportMatrixJson={onExportMatrixJson}
-            onExportFullJson={onExportFullJson} onExportFullMd={onExportFullMd} onPrint={onPrint}
+            onExportFullJson={onExportFullJson} onExportFullMd={onExportFullMd} onExportBundle={onExportBundle} onPrint={onPrint}
           />
         )}
       </Page>

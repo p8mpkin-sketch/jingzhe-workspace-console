@@ -84,6 +84,7 @@ export const DetailView: React.FC<{
   onExportMatrixJson: () => void;
   onExportFullJson: () => void;
   onExportFullMd: () => void;
+  onExportBundle: () => void;
   onPrint: () => void;
 }> = (p) => {
   const mxSecRef = useRef<HTMLDivElement>(null);
@@ -137,6 +138,7 @@ export const DetailView: React.FC<{
     { label: `由服务端生成${noSession ? '(需要关联会话)' : ''}`, items: [
       item('pdf', <FileText size={14} aria-hidden />, '会话报告 PDF', () => p.onDl('pdf'), { 'data-export-btn': 'pdf' }, noSession),
       item('exec', <ScrollText size={14} aria-hidden />, '管理摘要 PDF', p.onDlExec, { 'data-export-btn': 'exec' }, noSession),
+      item('bundle', <FileDown size={14} aria-hidden />, '报告文件包 ZIP（MD+DOCX+XLSX）', p.onExportBundle, { 'data-export-btn': 'bundle', 'data-report-bundle': '' }),
       item('zip', <FileDown size={14} aria-hidden />, '报告包 ZIP', () => p.onDl('package'), { 'data-export-btn': 'zip' }, noSession),
     ] },
   ];
@@ -214,7 +216,11 @@ export const DetailView: React.FC<{
 
           <ReaderChapter id="pipe"><div ref={pipelineSecRef}>
             <Panel title="报告文件" description={`评估流程为任务 #${t?.id ?? '—'} 生成的报告`} data-pipeline-reports
-              actions={<SegmentedControl items={fileItems} value={p.fileName} onChange={p.setFileName} label="报告文件" className="max-w-full overflow-x-auto" />}>
+              actions={<div className="flex flex-wrap items-center justify-end gap-2">
+                <Button size="sm" variant="secondary" icon={<FileDown size={14} aria-hidden />} onClick={p.onExportBundle}
+                  data-report-bundle title="导出当前报告：Markdown + DOCX + XLSX">导出报告包</Button>
+                <SegmentedControl items={fileItems} value={p.fileName} onChange={p.setFileName} label="报告文件" className="max-w-full overflow-x-auto" />
+              </div>}>
               {p.preview.state === 'loading' ? <SkeletonLoader variant="card" />
                 : p.preview.state === 'error' ? (
                   <EmptyState compact icon={FileX} title="这份报告文件不可用" cause={`服务端没有返回「${FILE_LABEL[p.fileName]}」(${p.preview.message || '未知原因'})。评估流程可能没有生成它。`} />

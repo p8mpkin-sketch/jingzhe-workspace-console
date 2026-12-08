@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, FileText, SearchX, Wand2 } from 'lucide-react';
-import { api } from '@/services/api';
+import { Check, ChevronDown, FileDown, FileSpreadsheet, FileText, SearchX, Wand2 } from 'lucide-react';
+import { api, getToken } from '@/services/api';
 import { AsyncBoundary, Button, Checkbox, EmptyState, Field, Pagination, SearchField, Select } from '@/components/ui';
 import { ReportTable } from '@/features/reports/ReportTable';
 import { projectItem } from '@/features/reports/reportScopes';
@@ -36,9 +36,40 @@ export const ReportsTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
     } catch (e: any) { say('生成失败：' + (e?.message || e), true); } finally { setBusy(''); }
   };
 
+  const downloadAgent = async () => {
+    try {
+      const res = await fetch(`/api/pentest/projects/${id}/agent-xlsx`, {
+        headers: { Authorization: 'Bearer ' + (getToken() || '') },
+      });
+      if (!res.ok) { say(`Agent XLSX 下载失败：HTTP ${res.status}`, true); return; }
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `project-${id}-agent.xlsx`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e: any) { say('Agent XLSX 下载失败：' + (e?.message || e), true); }
+  };
+
+  const downloadBundle = async () => {
+    if (!latest) return;
+    try {
+      const res = await fetch(`/api/pentest/projects/${id}/reports/${latest.id}/bundle`, {
+        headers: { Authorization: 'Bearer ' + (getToken() || '') },
+      });
+      if (!res.ok) { say(`报告包下载失败：HTTP ${res.status}`, true); return; }
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `project-${id}-report-${latest.id}-bundle.zip`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e: any) { say('报告包下载失败：' + (e?.message || e), true); }
+  };
+
   // The shared report table, fixed to this project (not in the URL); the rows are this page's own read.
   const items = shown.map((r) => projectItem({ ...r, pid: id, projectName: '' }));
-  const onDownload = (r: ProjectReport, format: 'pdf' | 'docx') => { download(r.id, format); };
+  const onDownload = (r: ProjectReport, format: 'pdf' | 'docx' | 'xlsx') => { download(r.id, format); };
 
   return (
     <section className="jz-pane overflow-hidden rounded-card" data-report-workflow>
@@ -73,6 +104,10 @@ export const ReportsTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
         <StepMark n={2} /><h2 className="text-label font-semibold text-jz-ink">历史与下载</h2>
         <p className="mr-auto font-mono text-mono tnum text-jz-muted">{reports.data ? `${filtered.length} / ${all.length}` : ''}</p>
         <SearchField value={q} onValueChange={setQ} label="搜索报告" className="w-56 max-w-full" />
+        <Button size="sm" variant="secondary" icon={<FileDown size={14} aria-hidden />} onClick={downloadBundle}
+          disabled={!latest} title={latest ? '下载最新项目报告：Markdown + DOCX + XLSX ZIP' : '还没有报告'} data-report-bundle>导出报告包</Button>
+        <Button size="sm" variant="secondary" icon={<FileSpreadsheet size={14} aria-hidden />} onClick={downloadAgent}
+          title="Agent 提取版工作簿（16/21，综合 F1 80.5）" data-agent-xlsx>Agent XLSX</Button>
       </div>
       <div className="border-t border-jz-border">
         <AsyncBoundary loading={reports.loading} error={reports.error} stale={reports.stale} onRetry={reports.reload}
