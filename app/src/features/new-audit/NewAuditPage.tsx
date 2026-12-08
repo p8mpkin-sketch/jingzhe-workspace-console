@@ -68,6 +68,9 @@ const STATIC_MODE = '纯静态优先';
 export const NewAuditPage: React.FC = () => {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
+  const [uploadName, setUploadName] = useState('');
+  const [uploadBytes, setUploadBytes] = useState(0);
   // ① 资产获取
   const [channel, setChannel] = useState<Channel>('upload');
   const [apkPath, setApkPath] = useState('');            // 预检通过的资产路径(提交用)
@@ -187,15 +190,36 @@ export const NewAuditPage: React.FC = () => {
  // 文件名+体积真值;SHA256/包名由后端 /api/upload/preview 真算回填,前端零假计算。
  const uploadFile = async (f: File) => {
     if (!APK_FILE_RE.test(f.name)) { toast.err('仅支持 APK/XAPK/HAP/APP/IPA 格式安装包'); return; }
-    setBusy(true); setStatus(`上传中: ${f.name}(${(f.size / 1048576).toFixed(2)}MB)…`);
+    setBusy(true); setUploadPct(0); setUploadName(f.name); setUploadBytes(f.size);
+    setStatus(`上传中: ${f.name}(${(f.size / 1048576).toFixed(2)}MB)…`);
     try {
       const fd = new FormData(); fd.append('file', f);
-      const r = await fetch('/api/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + getToken() }, body: fd });
-      const d = await r.json();
-      if (!r.ok || !d.apk_path) throw new Error(d.detail || '上传失败');
+      const d = await new Promise<any>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', '/api/upload');
+        xhr.setRequestHeader('Authorization', 'Bearer ' + getToken());
+        xhr.timeout = 10 * 60 * 1000;
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable) setUploadPct(Math.max(0, Math.min(100, Math.round((ev.loaded / ev.total) * 100))));
+        };
+        xhr.onload = () => {
+          let body: any = {};
+          try { body = JSON.parse(xhr.responseText || '{}'); } catch { /* non-JSON gateway error */ }
+          if (xhr.status >= 200 && xhr.status < 300 && body?.apk_path) resolve(body);
+          else reject(new Error(body?.detail || `上传失败(${xhr.status})`));
+        };
+        xhr.onerror = () => reject(new Error('网络错误，上传未完成'));
+        xhr.ontimeout = () => reject(new Error('上传超时，请重试'));
+        xhr.onabort = () => reject(new Error('上传已取消'));
+        xhr.send(fd);
+      });
       await runPreview(d.apk_path);
-    } catch (e: any) { setStatus('上传失败: ' + e.message); }
-    setBusy(false);
+    } catch (e: any) {
+      setStatus('上传失败: ' + e.message);
+      toast.err('上传失败: ' + e.message);
+    } finally {
+      setBusy(false); setUploadPct(null); setUploadName(''); setUploadBytes(0);
+    }
   };
   // 批量上传队列: 多选/多拖→逐个上传(既有 /api/upload 真值)→清单呈现→批量授权勾选后
   // 逐个 POST /api/tasks 建任务(既有单建语义 ×N,零新端点);单文件仍走原预检看板流
@@ -482,6 +506,7 @@ export const NewAuditPage: React.FC = () => {
           <AssetSection
  channel={channel} setChannel={setChannel}
  busy={busy} previewing={previewing}
+ uploadPct={uploadPct} uploadName={uploadName} uploadBytes={uploadBytes}
  dragActive={dragActive} setDragActive={setDragActive}
  onDrop={onDrop} onUpload={onUpload}
  batchUp={batchUp} batchAuthorized={batchAuthorized} setBatchAuthorized={setBatchAuthorized}

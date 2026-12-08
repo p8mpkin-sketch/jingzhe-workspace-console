@@ -53,6 +53,7 @@ const UPLOAD_EXTS = ['.apk', '.xapk', '.hap', '.app', '.ipa'];
 export const AssetSection: React.FC<{
   channel: Channel; setChannel: (c: Channel) => void;
   busy: boolean; previewing: boolean;
+  uploadPct: number | null; uploadName: string; uploadBytes: number;
   dragActive: boolean; setDragActive: (v: boolean) => void;
   onDrop: (e: React.DragEvent) => void; onUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   batchUp: BatchItem[] | null; batchAuthorized: boolean; setBatchAuthorized: (v: boolean) => void;
@@ -102,8 +103,14 @@ export const AssetSection: React.FC<{
             <input ref={uploadRef} type="file" accept=".apk,.xapk,.hap,.app,.ipa" multiple className="sr-only" onChange={p.onUpload} disabled={p.busy || p.previewing} />
             <Upload size={20} aria-hidden className={p.dragActive ? 'text-jz-brand' : 'text-jz-muted'} />
             <span className="text-label text-jz-ink" role="status">
-              {p.busy ? '正在上传' : p.previewing ? '正在做静态预检' : p.dragActive ? '松开即可上传' : '点击选择,或把安装包拖到这里(可多选)'}
+              {p.busy ? `正在上传 ${p.uploadName} (${mb(p.uploadBytes)})… ${p.uploadPct ?? 0}%` : p.previewing ? '正在做静态预检' : p.dragActive ? '松开即可上传' : '点击选择,或把安装包拖到这里(可多选)'}
             </span>
+            {p.busy && p.uploadPct != null && (
+              <span role="progressbar" aria-label="上传进度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.uploadPct}
+                className="block h-1 w-full max-w-sm overflow-hidden rounded-pill bg-jz-surface-2">
+                <span className="block h-full rounded-pill bg-jz-brand transition-[width] duration-150" style={{ width: `${p.uploadPct}%` }} />
+              </span>
+            )}
             <span className="flex flex-wrap items-center justify-center gap-1" data-dropzone-formats>
               {UPLOAD_EXTS.map((ext) => <Tag key={ext} mono>{ext}</Tag>)}
             </span>
