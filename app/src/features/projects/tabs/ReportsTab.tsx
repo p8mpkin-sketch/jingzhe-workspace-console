@@ -69,7 +69,7 @@ export const ReportsTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
 
   // The shared report table, fixed to this project (not in the URL); the rows are this page's own read.
   const items = shown.map((r) => projectItem({ ...r, pid: id, projectName: '' }));
-  const onDownload = (r: ProjectReport, format: 'pdf' | 'docx' | 'xlsx') => { download(r.id, format); };
+  const onDownload = (r: ProjectReport, format: 'pdf' | 'docx' | 'xlsx' | 'zip') => { download(r.id, format); };
 
   return (
     <section className="jz-pane overflow-hidden rounded-card" data-report-workflow>

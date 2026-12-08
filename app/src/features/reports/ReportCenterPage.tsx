@@ -567,7 +567,7 @@ export const ReportCenterPage: React.FC = () => {
     });
     return () => cancelAnimationFrame(id);
   }, [viewMode, focusKey, hub.view]);
-  const onDownload = async (r: ProjectReport, format: 'pdf' | 'docx' | 'xlsx') => {
+  const onDownload = async (r: ProjectReport, format: 'pdf' | 'docx' | 'xlsx' | 'zip') => {
     const res = await downloadProjectReport(r.pid, r.id, format);
     if (!res.ok) toast.err('下载失败：' + res.status);
   };

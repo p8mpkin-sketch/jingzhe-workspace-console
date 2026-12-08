@@ -2,7 +2,7 @@
 // reports alike. Used by /reports (全部, 项目报告, 单应用报告) and by the project 报告 tab (fixed to its project).
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Download, FileDown, Lock } from 'lucide-react';
+import { Download, FileDown, FileSpreadsheet, Lock } from 'lucide-react';
 import { ActionMenu, Button, DataTable, RowActions, StatusBadge, StatusGlyph } from '@/components/ui';
 import type { Column } from '@/components/ui';
 import { reportStatus, templateText, tone } from '@/features/projects/projectModel';
@@ -38,7 +38,7 @@ export const ReportTable: React.FC<{
   latestId?: number;
   onOpen?: (tid: number, key: string) => void;
   onExportOne?: (tid: number) => void;
-  onDownload: (r: ProjectReport, format: 'pdf' | 'docx') => void;
+  onDownload: (r: ProjectReport, format: 'pdf' | 'docx' | 'xlsx' | 'zip') => void;
   state?: React.ReactNode;
 }> = ({ rows, label, context, latestId, onOpen, onExportOne, onDownload, state }) => {
   const global = context === 'global';
@@ -47,6 +47,7 @@ export const ReportTable: React.FC<{
       items={[
         { key: 'pdf', label: 'PDF', onSelect: () => onDownload(r, 'pdf'), attrs: { 'aria-label': `下载报告 #${r.id} 的 PDF` } },
         { key: 'docx', label: 'DOCX', onSelect: () => onDownload(r, 'docx'), attrs: { 'aria-label': `下载报告 #${r.id} 的 DOCX` } },
+        { key: 'zip', label: 'ZIP（MD+DOCX+XLSX）', onSelect: () => onDownload(r, 'zip'), attrs: { 'aria-label': `下载报告 #${r.id} 的完整报告包` } },
       ]} />
   );
   const cols: Column<ReportItem>[] = [
@@ -85,6 +86,9 @@ export const ReportTable: React.FC<{
     ) : (
       <span className="inline-flex items-center gap-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
         {global && <Link to={`/projects/${it.report.pid}?tab=${it.type === 'project' ? 'reports' : 'apps'}`} className="inline-flex h-jz-control-sm items-center rounded-control border border-jz-border-strong/60 bg-jz-raised px-2.5 text-label font-medium text-jz-ink hover:border-jz-border-strong hover:bg-jz-hover max-[760px]:h-jz-touch" data-report-in-project={it.report.pid}>在项目里生成</Link>}
+        <Button size="sm" variant="secondary" icon={<FileSpreadsheet size={14} aria-hidden />}
+          title="导出完整的 APK 域名、接口、硬编码工作簿" onClick={() => onDownload(it.report, 'xlsx')}
+          data-report-xlsx={it.report.id}>XLSX</Button>
         {download(it.report)}
       </span>
     )) },

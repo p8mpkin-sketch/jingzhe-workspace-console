@@ -38,7 +38,7 @@ export const ReportsPage: React.FC<{
   onExportBatch: () => void;
   batchBusy: boolean;
   projects: ProjectReportsRead;
-  onDownload: (r: ProjectReport, format: 'pdf' | 'docx') => void;
+  onDownload: (r: ProjectReport, format: 'pdf' | 'docx' | 'xlsx' | 'zip') => void;
 }> = (p) => {
   const nav = useNavigate();
   const { scope, projects, hub } = p;

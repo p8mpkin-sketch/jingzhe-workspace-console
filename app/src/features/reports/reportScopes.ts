@@ -55,10 +55,11 @@ export const matches = (it: ReportItem, q: string): boolean => {
 };
 
 /** GET …/projects/{pid}/reports/{rid}/download (the request the project page always sent). */
-export async function downloadProjectReport(pid: number, rid: number, format: 'docx' | 'pdf'): Promise<{ ok: boolean; status: number }> {
-  const res = await fetch(`/api/pentest/projects/${pid}/reports/${rid}/download?format=${format}`, { headers: { Authorization: 'Bearer ' + (getToken() || '') } });
+export async function downloadProjectReport(pid: number, rid: number, format: 'docx' | 'pdf' | 'xlsx' | 'zip'): Promise<{ ok: boolean; status: number }> {
+  const zip = format === 'zip';
+  const res = await fetch(zip ? `/api/pentest/projects/${pid}/reports/${rid}/bundle` : `/api/pentest/projects/${pid}/reports/${rid}/download?format=${format}`, { headers: { Authorization: 'Bearer ' + (getToken() || '') } });
   if (!res.ok) return { ok: false, status: res.status };
-  const blob = await res.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `project-${pid}-report-${rid}.${format}`;
+  const blob = await res.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = zip ? `project-${pid}-report-${rid}-bundle.zip` : `project-${pid}-report-${rid}.${format}`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   return { ok: true, status: res.status };
 }

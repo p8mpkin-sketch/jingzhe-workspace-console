@@ -49,7 +49,7 @@ export interface ProjectCtx {
   askRun: () => void;
   newSession: () => void;
   openSession: (sid: number) => void;
-  download: (rid: number, format: 'docx' | 'pdf') => Promise<void>;
+  download: (rid: number, format: 'docx' | 'pdf' | 'xlsx' | 'zip') => Promise<void>;
 }
 
 export const ProjectDetailPage: React.FC = () => {
@@ -105,7 +105,7 @@ export const ProjectDetailPage: React.FC = () => {
   }, [stickyEl]);
 
   // The same request as before, now shared with /reports (reportScopes.downloadProjectReport).
-  const download = async (rid: number, format: 'docx' | 'pdf') => {
+  const download = async (rid: number, format: 'docx' | 'pdf' | 'xlsx' | 'zip') => {
     const res = await downloadProjectReport(id, rid, format);
     if (!res.ok) say('下载失败：' + res.status, true);
   };
