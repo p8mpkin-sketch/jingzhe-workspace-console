@@ -73,13 +73,14 @@ export const AssetSection: React.FC<{
   batchList: any[]; scanBatchDir: () => void; batchUnpack: () => void;
 }> = (p) => {
   const doneN = p.batchUp ? p.batchUp.filter((it) => it.status === 'done').length : 0;
+  const uploadRef = React.useRef<HTMLInputElement>(null);
   return (
     <Panel id="na-section-asset" data-wizard-step1 title={<ModuleHead no="1" title="资产来源" />}
       description="文件上传或路径命中后自动做静态预检,结果显示在“预检结果”里">
       <div className="space-y-4">
         <div role="radiogroup" aria-label="资产来源" className="grid grid-cols-2 gap-2 desktop:grid-cols-4" data-channel-rail>
           {CHANNELS.map(([k, label, desc, Icon]) => (
-            <button key={k} type="button" role="radio" aria-checked={p.channel === k} onClick={() => p.setChannel(k)} data-channel={k}
+            <button key={k} type="button" role="radio" aria-checked={p.channel === k} onClick={() => { p.setChannel(k); if (k === 'upload') uploadRef.current?.click(); }} data-channel={k}
               className={cx(choice(p.channel === k), 'flex items-start gap-2.5 px-3 py-2.5')}>
               <Icon size={16} aria-hidden className={cx('mt-0.5 flex-none', p.channel === k ? 'text-jz-brand' : 'text-jz-muted')} />
               <span className="min-w-0">
@@ -98,7 +99,7 @@ export const AssetSection: React.FC<{
             onDrop={p.onDrop}
             className={cx('flex cursor-pointer flex-col items-center gap-2 rounded-card border border-dashed px-4 py-6 text-center transition-colors duration-hover focus-within:border-jz-brand',
               p.dragActive ? 'border-jz-brand bg-jz-brand-soft' : 'border-jz-border-strong hover:bg-jz-surface-2')}>
-            <input type="file" accept=".apk,.xapk,.hap,.app,.ipa" multiple className="sr-only" onChange={p.onUpload} disabled={p.busy || p.previewing} />
+            <input ref={uploadRef} type="file" accept=".apk,.xapk,.hap,.app,.ipa" multiple className="sr-only" onChange={p.onUpload} disabled={p.busy || p.previewing} />
             <Upload size={20} aria-hidden className={p.dragActive ? 'text-jz-brand' : 'text-jz-muted'} />
             <span className="text-label text-jz-ink" role="status">
               {p.busy ? '正在上传' : p.previewing ? '正在做静态预检' : p.dragActive ? '松开即可上传' : '点击选择,或把安装包拖到这里(可多选)'}
