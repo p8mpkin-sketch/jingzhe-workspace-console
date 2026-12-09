@@ -19,6 +19,7 @@ const LOADERS = {
   knowledge: () => import('@/features/knowledge/KnowledgePage'),
   archive: () => import('@/features/ai-assistant/AiAssistantPage').then((m) => ({ default: m.AiAssistantPage })),
   agent: () => import('@/features/agent/AgentPage').then((m) => ({ default: m.AgentPage })),
+  nativePentest: () => import('@/features/pentest/engine/EnginePage').then((m) => ({ default: m.EnginePage })),
   system: () => import('@/features/system/SystemPage').then((m) => ({ default: m.SystemPage })),
 } satisfies Record<string, Loader>;
 
@@ -30,7 +31,7 @@ export const PAGES = Object.fromEntries(
 
 const BY_PATH: Record<string, RouteKey> = {
   '/dashboard': 'dashboard', '/projects': 'projects', '/tasks': 'tasks', '/evidence': 'evidence', '/reports': 'reports',
-  '/knowledge': 'knowledge', '/agent': 'agent', '/new-assessment': 'newAssessment', '/system': 'system', '/ai-assistant': 'archive',
+  '/knowledge': 'knowledge', '/agent': 'agent', '/native-pentest': 'nativePentest', '/new-assessment': 'newAssessment', '/system': 'system', '/ai-assistant': 'archive',
 };
 const started = new Set<RouteKey>();
 

@@ -128,6 +128,7 @@ function Shell() {
             <Route path="/reports" element={<PAGES.reports />} />
             <Route path="/knowledge" element={<PAGES.knowledge />} />
             <Route path="/agent" element={<PAGES.agent />} />
+            <Route path="/native-pentest" element={<PAGES.nativePentest />} />
             <Route path="/new-assessment" element={<PAGES.newAssessment />} />
             <Route path="/system" element={<PAGES.system />} />
             <Route path="/ai-assistant" element={<PAGES.archive />} />
