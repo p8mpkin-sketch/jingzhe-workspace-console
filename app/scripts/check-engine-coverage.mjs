@@ -6,11 +6,15 @@
 //                   status word incl. 状态未知; module and classification variants; no "—", no 0 from data not read
 //   ER  requests    first load and each 8 s workbench read; coverage only when first, running or changed; in-flight
 //                   reads are not stacked; no engine request on other views or after leaving; no new timer or key;
-//                   first-load request sets equal the start build except the engine list on ?view=overview
+//                   first-load request sets against the start build: no evaluation (default fixtures) + the list
+//                   read only (ER12); with an evaluation (#7 running) + the list read and #7's coverage read (ER13)
 //   EL  layout      1722/1440/1280/1024/760/390 × light/dark: no horizontal overflow, two columns from 1280,
 //                   "打开覆盖明细" full width and ≥ 44 px under 760; focus ring visible and not covered
 //   EP  unchanged   the overview above the section: DOM and pixels equal the start build (section hidden)
-//   EE  engine page ?engagement= opens that evaluation; without it the page reads what the start build reads
+//   EE  engine page ?engagement= opens that evaluation; without it the page reads what the start build reads;
+//                   7 → 8 in the same mounted page reads #8, stops #7's 1.5 s timer and keeps nothing of #7;
+//                   an invalid or removed value stops the timer and loads nothing (as without the parameter);
+//                   a slower read of the previous evaluation never overwrites the one now in the address
 // Rules: every wait has a limit; a missing precondition fails, it is never skipped; the totals are fixed (PLAN).
 // Needs this build on --base (default :4173) and the start build (226cde3) on --baseline (default :4180).
 // Usage: node scripts/check-engine-coverage.mjs [--out dir] [--only ES,ER,...] [--base url] [--baseline url]
@@ -32,7 +36,8 @@ const want = (g) => !only.length || only.includes(g);
 if (out) fs.mkdirSync(out, { recursive: true });
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
-const PLAN = { ES: 36, ER: 12, EL: 15, EP: 7, EE: 5 };
+// Round 4 (2026-12-10): ER 12 → 13 (ER13 first load with an evaluation), EE 5 → 11 (EE6–EE11 engagement changes).
+const PLAN = { ES: 36, ER: 13, EL: 15, EP: 7, EE: 11 };
 const LIMIT = { nav: 20000, act: 6000, group: 15 * 60 * 1000 };
 const WIDTHS = [1722, 1440, 1280, 1024, 760, 390];
 const LIVE = '/projects/1/sessions/41';
@@ -74,7 +79,8 @@ function coverage(eid, mods = 'mixed') {
 const EMPTY_COV = (eid) => ({ engagement_id: eid, counts: { cells: 0, confirmed: 0, negative: 0, tested: 0, untested: 0, blocked: 0 }, coverage_pct: 0.0, cells: [], surfaces: [] });
 const row = (status, error = '', extra = {}) => ({ id: 7, session_id: 41, status, error, started_at: status === 'created' ? 0 : T0, finished_at: ['done', 'failed', 'stopped'].includes(status) ? T0 + 5520 : 0, ...extra });
 const json = (body, status = 200) => ({ status, body });
-/** A scenario answers the engine paths: (kind 'list'|'coverage'|'other', nth call of that kind) → {status, body} | 'hang'. */
+/** A scenario answers the engine paths: (kind 'list'|'coverage'|'other', nth call of that kind, URL, method)
+ *  → {status, body, delay?} | 'hang'. */
 const SCN = {
   reading: { list: () => 'hang' },
   none: { list: () => json({ engagements: [] }) },
@@ -94,6 +100,25 @@ const SCN = {
   done: { list: () => json({ engagements: [row('done')] }), coverage: () => json(coverage(7)) },
   slowList: { list: (n) => (n === 1 ? 'hang' : json({ engagements: [row('done')] })), coverage: () => json(coverage(7)) },
 };
+// EE6–EE11: running evaluations on one mounted engine page. Every #7 answer carries "mark-e7" so leftovers can be
+// found in the page text; #8's graph answers after 2.5 s so the page can be looked at while #8 is still being read.
+// The first POST /start fails (an error is on screen before the switch), later ones answer.
+const idOf = (u) => Number((u.pathname.match(/^\/api\/pentest\/engagements\/(\d+)\//) || [])[1] || 0);
+const ENG = (id) => ({ engagement: { ...row('running'), id, goal: `fixture goal mark-e${id}` }, nodes: [{ id: id * 100, kind: 'fact', state: 'open', summary: `fixture node mark-e${id}` }], activity: [], assets: [], edges: [] });
+const APPROVAL = (id) => ({ id: id * 10, node_id: id * 100, note: `fixture approval mark-e${id}`, requested_by: 'planner', status: 'pending' });
+function switchScn() {
+  let starts = 0;
+  return {
+    other: (n, u, m) => {
+      const id = idOf(u);
+      if (m === 'POST' && /\/start$/.test(u.pathname)) return ++starts === 1 ? json({ detail: 'fixture: start failed mark-e7' }, 500) : json({ ok: true });
+      if (/\/graph$/.test(u.pathname)) return { ...json(ENG(id)), delay: id === 8 ? 2500 : 0 };
+      if (/\/approvals$/.test(u.pathname)) return json({ approvals: id === 7 ? [APPROVAL(7)] : [] });
+      return json({});
+    },
+    coverage: (n, u) => json(coverage(idOf(u))),
+  };
+}
 const STATUSES = [
   ['created', '', '引擎已创建，未启动', 'queued'], ['running', '', '引擎运行中', 'running'], ['paused', '', '引擎已暂停', 'paused'],
   ['paused', 'waiting_approval', '引擎已暂停：等待审批', 'paused'], ['stopped', 'max_rounds:200', '引擎已停止：达到轮次上限', 'neutral'],
@@ -108,8 +133,10 @@ async function open(route, { width = 1440, height = 900, theme = 'light', root =
   await ctx.addInitScript((t) => {
     try { localStorage.setItem('apksec-theme', t); localStorage.setItem('token', 'fixture-token'); } catch {}
     // Count interval timers the page registers (ER: the section adds none).
-    const si = window.setInterval; window.__intervals = [];
-    window.setInterval = function (fn, ms, ...a) { window.__intervals.push(ms); return si.call(window, fn, ms, ...a); };
+    // __active: the interval timers still running (id → ms), for "the old timer is gone" (EE8, EE10).
+    const si = window.setInterval; const ci = window.clearInterval; window.__intervals = []; window.__active = {};
+    window.setInterval = function (fn, ms, ...a) { window.__intervals.push(ms); const id = si.call(window, fn, ms, ...a); window.__active[id] = ms; return id; };
+    window.clearInterval = function (id) { delete window.__active[id]; return ci.call(window, id); };
   }, theme);
   const page = await ctx.newPage();
   const log = []; const errors = []; const n = { list: 0, coverage: 0, other: 0 }; const t0 = Date.now();
@@ -122,7 +149,11 @@ async function open(route, { width = 1440, height = 900, theme = 'light', root =
       const kind = u.pathname === '/api/pentest/engagements' ? 'list' : /\/coverage$/.test(u.pathname) ? 'coverage' : 'other';
       n[kind]++;
       const s = scn && scn[kind];
-      if (s) { const a = s(n[kind]); if (a === 'hang') return; return r.fulfill({ status: a.status, contentType: 'application/json', body: JSON.stringify(a.body) }); }
+      if (s) {
+        const a = s(n[kind], u, req.method()); if (a === 'hang') return;
+        if (a.delay) await new Promise((res) => setTimeout(res, a.delay));
+        return r.fulfill({ status: a.status, contentType: 'application/json', body: JSON.stringify(a.body) }).catch(() => {});
+      }
       if (kind === 'other' && /\/graph$/.test(u.pathname)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ engagement: { ...row('done'), goal: 'fixture goal' }, nodes: [], activity: [], assets: [], edges: [] }) });
       if (kind === 'other' && /\/approvals$/.test(u.pathname)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ approvals: [] }) });
       if (kind === 'coverage') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(coverage(7)) });
@@ -351,16 +382,36 @@ await group('ER', async () => {
   const ms = (a) => a.filter((x) => x >= 1000).sort((p, q) => p - q).join(',');
   ok('ER10 no new interval timer on the overview (timers of 1 s and more, same as the start build)', ms(ivNow) === ms(ivOld), `new ${ms(ivNow)} · start ${ms(ivOld)} · after 19 s ${ms(ivNew)}`);
   ok('ER11 no new storage key', JSON.stringify(keysNew) === JSON.stringify(keysOld), `${JSON.stringify(keysNew)} vs ${JSON.stringify(keysOld)}`);
-  // Default fixtures (no engine data): only ?view=overview adds the list read.
-  const diffs = [];
+  // No evaluation (default fixtures: the list answers without engagements): only ?view=overview adds the list read.
+  const diffs = []; let noEval = null;
   for (const q of ['?view=overview', '', '?view=findings', '?view=coverage']) {
     const sets = [];
-    for (const root of [base, baseline]) { const x = await open(`${LIVE}${q}`, { root, wait: 3000 }); sets.push(new Set(x.log.filter((e) => e.t < 3000).map((e) => e.key))); await close(x); }
+    for (const root of [base, baseline]) {
+      const x = await open(`${LIVE}${q}`, { root, wait: 3000 });
+      sets.push(new Set(x.log.filter((e) => e.t < 3000).map((e) => e.key)));
+      if (root === base && q === '?view=overview') noEval = await x.page.locator(SEC).getAttribute('data-engine-state', { timeout: LIMIT.act }).catch(() => null);
+      await close(x);
+    }
     const added = [...sets[0]].filter((k) => !sets[1].has(k)), gone = [...sets[1]].filter((k) => !sets[0].has(k));
     diffs.push([q || '(stream)', added, gone]);
   }
-  const okDiff = diffs.every(([q, a, g]) => g.length === 0 && (q === '?view=overview' ? JSON.stringify(a) === '["GET /api/pentest/engagements?session_id=41"]' : a.length === 0));
-  ok('ER12 first-load request sets equal the start build, except + engagements?session_id= on ?view=overview', okDiff, JSON.stringify(diffs));
+  const okDiff = noEval === 'none' && diffs.every(([q, a, g]) => g.length === 0 && (q === '?view=overview' ? JSON.stringify(a) === '["GET /api/pentest/engagements?session_id=41"]' : a.length === 0));
+  ok('ER12 no evaluation: first-load request sets equal the start build, + 1 (engagements?session_id=) on ?view=overview only', okDiff, `section ${noEval} · ${JSON.stringify(diffs)}`);
+  // With an evaluation (SCN.full: #7 running): ?view=overview adds the list read and #7's coverage read, once each.
+  const W13 = 6000; // the first load, before the first 8 s workbench read
+  const fl = [];
+  for (const root of [base, baseline]) {
+    const x = await open(`${LIVE}?view=overview`, { root, scn: SCN.full, wait: W13 });
+    const st = root === base ? await x.page.locator(SEC).getAttribute('data-engine-state', { timeout: LIMIT.act }).catch(() => null) : null;
+    fl.push({ keys: x.log.filter((e) => e.t < W13).map((e) => e.key), st }); await close(x);
+  }
+  const kn = new Set(fl[0].keys), ko = new Set(fl[1].keys);
+  const add13 = [...kn].filter((k) => !ko.has(k)).sort(), gone13 = [...ko].filter((k) => !kn.has(k));
+  const eng13 = fl[0].keys.filter(isEngine);
+  const want13 = ['GET /api/pentest/engagements/7/coverage', 'GET /api/pentest/engagements?session_id=41'].sort();
+  ok('ER13 with an evaluation: first load on ?view=overview = the start build + 2 (engagements?session_id=, engagements/7/coverage)',
+    fl[0].st === 'ok' && gone13.length === 0 && JSON.stringify(add13) === JSON.stringify(want13) && eng13.length === 2 && fl[1].keys.filter(isEngine).length === 0,
+    `section ${fl[0].st} · added ${JSON.stringify(add13)} · gone ${JSON.stringify(gone13)} · engine reads ${eng13.length} (${fl[0].keys.length} vs ${fl[1].keys.length} requests in ${W13 / 1000} s)`);
 });
 
 // ── EL layout ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -464,6 +515,89 @@ await group('EE', async () => {
   await o.page.waitForTimeout(1500);
   ok('EE5 打开覆盖明细 goes to /native-pentest?session=41&engagement=7', /#\/native-pentest\?session=41&engagement=7$/.test(o.page.url()), o.page.url().split('#')[1]);
   await close(o);
+
+  // 7 → 8 in the same mounted page (switchScn). Preconditions are checked and fail the check; they are never skipped.
+  const w = await open('/native-pentest?session=41&engagement=7', { scn: switchScn(), wait: 3000 });
+  const P = w.page;
+  const text = () => P.evaluate(() => document.querySelector('[data-native-pentest]')?.innerText || '');
+  const live15 = () => P.evaluate(() => Object.values(window.__active).filter((ms) => ms === 1500).length);
+  const since = (i, f) => w.log.slice(i).map((e) => e.key).filter(f);
+  const startBtn = () => P.getByRole('button', { name: '启动', exact: true });
+  const setHash = (q) => P.evaluate((h) => { location.hash = h; }, '#/native-pentest' + q);
+  const view = () => P.evaluate(() => ({
+    surface: !!document.querySelector('[data-native-testing-surface]'), approvals: !!document.querySelector('[data-native-approvals]'),
+    history: !!document.querySelector('[data-native-approval-history]'), alert: document.querySelector('[data-native-pentest] [role="alert"]')?.textContent || '',
+    coverage: /Coverage \d/.test(document.querySelector('[data-native-testing-surface]')?.innerText || ''),
+    none: (document.querySelector('[data-native-status]')?.innerText || '').includes('还没有 Engagement。'),
+    startDisabled: [...document.querySelectorAll('[data-native-status] button')].find((b) => b.textContent.trim() === '启动')?.disabled ?? null,
+    mark: document.querySelector('[data-native-pentest]')?.__eeMark || null,
+  }));
+  const t7 = await text();
+  const pre7 = /Engagement #7/.test(t7) && t7.includes('mark-e7') && (await view()).approvals && (await view()).coverage;
+  await P.evaluate(() => { document.querySelector('[data-native-pentest]').__eeMark = 'mounted-once'; });
+  await startBtn().click({ timeout: LIMIT.act }).catch(() => {}); // the first start fails: an error is shown
+  await P.waitForTimeout(800);
+  const errBefore = (await view()).alert;
+  const iStart = w.log.length;
+  await startBtn().click({ timeout: LIMIT.act }).catch(() => {}); // the second start answers: the 1.5 s timer polls #7
+  await P.waitForTimeout(3500);
+  const timerBefore = await live15(); const polled7 = since(iStart, (k) => k === 'GET /api/pentest/engagements/7/graph').length;
+  const iSwitch = w.log.length;
+  await setHash('?session=41&engagement=8');
+  await P.waitForTimeout(1000); // #8's graph answers after 2.5 s: this is the gap
+  const gap = { ...(await view()), text: await text() };
+  await P.waitForTimeout(4500);
+  const after8 = { ...(await view()), text: await text() };
+  const timerAfter = await live15();
+  const keys8 = [...new Set(since(iSwitch, (k) => /\/engagements\/8\//.test(k)))].sort();
+  const want8 = ['GET /api/pentest/engagements/8/approvals', 'GET /api/pentest/engagements/8/approvals?status=pending', 'GET /api/pentest/engagements/8/coverage', 'GET /api/pentest/engagements/8/graph'];
+  const old7 = since(iSwitch, (k) => /\/engagements\/7(\/|$)/.test(k));
+  const sessionsAgain = since(iSwitch, (k) => /^GET \/api\/pentest\/sessions\?limit=/.test(k)).length;
+  ok('EE6 7 → 8 stays in the same mounted page (same root node, the session list is not read again)',
+    pre7 && after8.mark === 'mounted-once' && sessionsAgain === 0 && /engagement=8$/.test(P.url()) && w.errors.length === 0,
+    JSON.stringify({ before7: pre7, mark: after8.mark, sessionsAgain, url: P.url().split('#')[1], errors: w.errors }));
+  ok('EE7 after the switch #8 is read (graph, pending approvals, approvals, coverage) and shown',
+    JSON.stringify(keys8) === JSON.stringify(want8) && /Engagement #8/.test(after8.text) && after8.text.includes('mark-e8') && after8.coverage,
+    JSON.stringify({ keys8, shown8: /Engagement #8/.test(after8.text), coverage: after8.coverage }));
+  ok('EE8 the old 1.5 s timer is gone: it polled #7 before the switch; after it no #7 request for 5.5 s and no live 1.5 s interval',
+    timerBefore === 1 && polled7 >= 1 && old7.length === 0 && timerAfter === 0,
+    JSON.stringify({ liveBefore: timerBefore, polled7Before: polled7, requests7After: old7, liveAfter: timerAfter }));
+  ok('EE9 while #8 is still being read nothing of #7 remains (graph, approvals, coverage, error)',
+    !!errBefore && !/Engagement #8/.test(gap.text) && !gap.text.includes('mark-e7') && !/Engagement #7/.test(gap.text) && !gap.approvals && !gap.history && !gap.coverage && !gap.alert,
+    JSON.stringify({ errorBefore: errBefore.slice(0, 60), gap: { e7: gap.text.includes('mark-e7') || /Engagement #7/.test(gap.text), e8Yet: /Engagement #8/.test(gap.text), approvals: gap.approvals, history: gap.history, coverage: gap.coverage, alert: gap.alert } }));
+
+  // 8 (timer running) → invalid value, then 8 again (timer running) → no value.
+  const toNothing = async (q) => {
+    await startBtn().click({ timeout: LIMIT.act }).catch(() => {});
+    await P.waitForTimeout(2000);
+    const liveBefore = await live15();
+    const i = w.log.length;
+    await setHash(q);
+    await P.waitForTimeout(4000); // #8's delayed graph reads that were in flight land in this window
+    const v = await view();
+    return { q, liveBefore, liveAfter: await live15(), engineAfter: since(i, isEngine), surface: v.surface, none: v.none, startDisabled: v.startDisabled, alert: v.alert, mark: v.mark };
+  };
+  const inv = await toNothing('?session=41&engagement=abc');
+  await setHash('?session=41&engagement=8');
+  await P.waitForTimeout(4500);
+  const back8 = /Engagement #8/.test(await text());
+  const empty = await toNothing('?session=41');
+  const fine = (r) => r.liveBefore === 1 && r.liveAfter === 0 && r.engineAfter.length === 0 && !r.surface && r.none && r.startDisabled === true && !r.alert && r.mark === 'mounted-once';
+  ok('EE10 to an invalid value, then (after #8 again) to no value: timer stopped, nothing loads, page as without the parameter',
+    fine(inv) && back8 && fine(empty), JSON.stringify({ invalid: inv, back8, none: empty }));
+
+  // 8 (its graph answers 2.5 s late) → 9 after 0.8 s: #8's late answer must not replace #9.
+  await setHash('?session=41&engagement=8');
+  await P.waitForTimeout(800);
+  const i9 = w.log.length;
+  await setHash('?session=41&engagement=9');
+  await P.waitForTimeout(4500); // #8's graph has answered by now (and its remaining reads ran)
+  const t9 = await text(); const v9 = await view();
+  const keys9 = [...new Set(since(i9, (k) => /\/engagements\/9\//.test(k)))].sort();
+  ok('EE11 a slower read of the previous evaluation does not overwrite the new one (8 answers 2.5 s late, 9 asked 0.8 s after 8)',
+    /Engagement #9/.test(t9) && t9.includes('mark-e9') && !/Engagement #8/.test(t9) && !t9.includes('mark-e8') && keys9.length === 4 && v9.surface && /engagement=9$/.test(P.url()),
+    JSON.stringify({ shows9: /Engagement #9/.test(t9), shows8: /Engagement #8/.test(t9) || t9.includes('mark-e8'), keys9, url: P.url().split('#')[1] }));
+  await close(w);
 });
 
 // ── State screenshots (not counted) ─────────────────────────────────────────────────────────────────────────────

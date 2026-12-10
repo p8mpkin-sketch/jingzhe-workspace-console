@@ -178,10 +178,11 @@ deviations: `docs/v3-plan.md` §12.
 
 From `226cde3`; design and integration plan https://claude.ai/artifact/LBkcVxLgFxrz4vewNH32JN, implementation task
 from cz on 2026-12-10. Not Phase 11. No route, page, dialog, navigation, permission, storage key or timer added; the
-backend is unchanged. Two reads added on `?view=overview` only (accepted by cz; `docs/request-map.md`). Check:
+backend is unchanged. Reads added on `?view=overview` only (accepted by cz; first load +1 without an evaluation,
++2 with one; `docs/request-map.md`). Check:
 `app/scripts/check-engine-coverage.mjs` (ES, ER, EL, EP, EE). Notes and deviations: `docs/v3-plan.md` §13.
 
 | Page / surface | Change |
 | --- | --- |
 | Session workbench › 概览 | New last section 引擎评估覆盖, inside the scroll container after 任务指令, hairline like 应用 / 环境: engine status word (状态未知 for anything not known), evaluation id and start / finish time, coverage % (the backend's `coverage_pct`), 已覆盖 X / 共 N 个单元, 4 px share rule, five counts (有发现 / 未见问题 / 已测试 / 受阻 / 未测试), at most three attention lines (untested classes, blocked by reason, unclassified assets), modules (six, then 另 N 类), one note, one action 打开覆盖明细. States: reading, no evaluation, list not read (重试), 403 (no retry), 404, coverage not read (重试), no cells, stale. No start / pause / review / approval action. The sections above are unchanged (DOM and pixels equal `226cde3`) |
-| 自主渗透 (`/native-pentest`) | `?engagement={eid}` opens that existing evaluation (its graph, approvals and coverage); without it the page is unchanged |
+| 自主渗透 (`/native-pentest`) | `?engagement={eid}` opens that existing evaluation (its graph, approvals and coverage) and follows later changes of the value while the page stays mounted: another id loads that evaluation, clears the previous one's 1.5 s timer and drops its graph, approvals, coverage and error; an empty or invalid value loads nothing. Without it the page is unchanged |

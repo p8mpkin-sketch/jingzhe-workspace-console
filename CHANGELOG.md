@@ -27,14 +27,24 @@ route, page, dialog, navigation, permission, storage key or timer added.
 - **Slot.** `OverviewSurface` gains optional `after`; `Share` is exported. Without `after` nothing changes; with it the
   sections above are unchanged (markup and pixels equal `226cde3`).
 - **Engine page.** `/native-pentest?engagement={eid}` opens that existing evaluation through the page's own
-  `loadGraph`; without the parameter the page reads what it read before.
-- **Checks.** New `check-engine-coverage.mjs` (75: ES 36, ER 12, EL 15, EP 7, EE 5): 75 / 75. Regressions:
-  check-workbench-shell 99 / 99; check-workbench `--only overview` sessions 40 and 41: overflow 0, errors 0, focus
-  40 + 72 checked, 0 without ring, 0 covered; check-tokens 0; check-contrast 0. First-load requests: `?view=overview`
-  = `226cde3` + `GET /api/pentest/engagements?session_id=41` (accepted by cz), plus
-  `GET /api/pentest/engagements/{eid}/coverage` when the session has an evaluation; stream, findings, coverage views equal.
+  `loadGraph`, and follows later changes of the value while the page stays mounted (`fe31b90`, completed in round 4): another id clears the
+  previous evaluation's 1.5 s timer, drops its graph, approvals, coverage and error, and loads the new one; an empty
+  or invalid value clears the timer and loads nothing. `loadGraph`'s four reads are unchanged; results of reads for an
+  evaluation no longer shown are dropped. Without the parameter the page reads what it read before.
+- **Checks.** New `check-engine-coverage.mjs` (82: ES 36, ER 13, EL 15, EP 7, EE 11; round 4 widened it from 75:
+  ER13 and EE6–EE11): 82 / 82; the same script gives EE 6 / 11 on the round-3 build and EE 9 / 11 on `fe31b90`.
+  Regressions on fixtures: check-workbench-shell 99 / 99; check-workbench `--only overview` sessions 40 and 41:
+  overflow 0, errors 0, focus 40 + 72 checked, 0 without ring, 0 covered; check-tokens 0; check-contrast 0;
+  check-requests against `226cde3`: 49 of 50 entries equal, `?view=overview` + the list read (no evaluation);
+  check-polling: 13 pages repeat the same reads at the same cadence as `226cde3`; check-v3: the same failures as
+  `226cde3` (task list and task detail: S stale 18 cells, K 4, T 5, P 7) plus Q `session-overview` (the accepted list
+  read; Q baseline `226cde3`, the ae1d954 build is not available).
+- **First-load requests** (accepted by cz), `?view=overview` against `226cde3`: no evaluation +1
+  (`GET /api/pentest/engagements?session_id=41`, ER12); with an evaluation +2 (that list read and
+  `GET /api/pentest/engagements/7/coverage`, ER13). Stream, findings and coverage views equal. Fixtures only; the
+  real backend was not reachable (unexecuted checklist: `docs/v3-acceptance.md` §17.5).
 - **Size.** First-load JS 320,907 → 321,027 B (+120 B); CSS 93,771 → 94,029 B (+0.28 %). Lazy: SessionShell
-  492,520 → 504,627 B (+12,107 B, gzip +3,849 B), EnginePage +138 B.
+  492,520 → 504,627 B (+12,107 B, gzip +3,849 B), EnginePage 19,909 → 20,498 B (+589 B, gzip +262 B; `fe31b90`: 20,189 B).
 
 ### V3 Agent composer and session rail (on the high-density rework)
 

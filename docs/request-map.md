@@ -576,11 +576,22 @@ unmount. 重试 in the section calls the workbench's own refresh, which reads th
 engine list. The coverage response carries every cell and surface; the backend's `coverage.summary(eid)` is not
 exposed, so a smaller read would need a backend change (not part of this work).
 
-`/native-pentest?session={sid}&engagement={eid}` (the section's 打开覆盖明细) opens that evaluation: on load the
-engine page reads `GET /api/pentest/engagements/{eid}/graph`, `…/approvals?status=pending`, `…/approvals` and
-`…/coverage` (its existing `loadGraph`). Without `engagement` the page reads exactly what 226cde3 reads.
+`/native-pentest?session={sid}&engagement={eid}` (the section's 打开覆盖明细) opens that evaluation: the engine page
+reads `GET /api/pentest/engagements/{eid}/graph`, `…/approvals?status=pending`, `…/approvals` and `…/coverage` (its
+existing `loadGraph`, the same four reads). It follows later changes of `engagement` while it stays mounted: a new
+positive id reads those four for the new id; the old one's 1.5 s graph timer is cleared, and reads it still had in
+flight may finish but are not shown; an empty or invalid value reads nothing. Without `engagement` the page reads
+exactly what 226cde3 reads.
 
-Measured on fixtures (`app/scripts/check-engine-coverage.mjs`, group ER): first-load request sets of `?view=overview`
-equal 226cde3 plus `GET /api/pentest/engagements?session_id=41`, and plus
-`GET /api/pentest/engagements/{eid}/coverage` when session 41 has an evaluation; the stream, findings and coverage views are
-identical to 226cde3; list reads 7.9–8.0 s apart, one per workbench read.
+First load of `?view=overview`, measured on fixtures (`app/scripts/check-engine-coverage.mjs`, group ER, against
+226cde3):
+
+| Session | Added to 226cde3's first-load requests | Check |
+| --- | --- | --- |
+| No evaluation (the list answers without engagements) | +1: `GET /api/pentest/engagements?session_id=41` | ER12 |
+| With an evaluation (#7, running) | +2: `GET /api/pentest/engagements?session_id=41`, `GET /api/pentest/engagements/7/coverage` | ER13 |
+
+While the overview stays open: one list read per 8 s workbench read (7.9–8.0 s apart); the coverage read only while
+the evaluation is running or after its status or error changed. The stream, findings and coverage views are
+identical to 226cde3 (no engine request). Not yet measured on the real backend (checklist: `docs/v3-acceptance.md`
+§17.5).
