@@ -1,0 +1,38 @@
+{
+  "now": [
+    "GET /api/me",
+    "GET /api/notifications",
+    "GET /api/notifications/stream",
+    "GET /api/pentest/devices",
+    "GET /api/pentest/sessions/40",
+    "GET /api/pentest/sessions/40/approvals",
+    "GET /api/pentest/sessions/40/autopilot/status",
+    "GET /api/pentest/sessions/40/burp/status",
+    "GET /api/pentest/sessions/40/events",
+    "GET /api/pentest/sessions/40/events/stream",
+    "GET /api/pentest/sessions/40/llm-usage",
+    "GET /api/pentest/sessions/40/report/summary",
+    "GET /api/pentest/sessions/40/security-rounds",
+    "GET /api/pentest/sessions/40/timeline",
+    "GET /api/pentest/sessions/40/vulns/grouped",
+    "GET /api/tasks-summary"
+  ],
+  "before": [
+    "GET /api/me",
+    "GET /api/notifications",
+    "GET /api/notifications/stream",
+    "GET /api/pentest/devices",
+    "GET /api/pentest/sessions/40",
+    "GET /api/pentest/sessions/40/approvals",
+    "GET /api/pentest/sessions/40/autopilot/status",
+    "GET /api/pentest/sessions/40/burp/status",
+    "GET /api/pentest/sessions/40/events",
+    "GET /api/pentest/sessions/40/events/stream",
+    "GET /api/pentest/sessions/40/llm-usage",
+    "GET /api/pentest/sessions/40/report/summary",
+    "GET /api/pentest/sessions/40/security-rounds",
+    "GET /api/pentest/sessions/40/timeline",
+    "GET /api/pentest/sessions/40/vulns/grouped",
+    "GET /api/tasks-summary"
+  ]
+}

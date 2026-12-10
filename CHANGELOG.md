@@ -8,6 +8,16 @@ Phase 17 closes the real-backend gaps, fixes the source-slice path and retires t
 Phase 18 closes the backend cleanup and verifies the release; no UI change.
 One entry per phase.
 
+## Session overview — evaluation progress block (not a phase)
+
+Presentation only. New `EvaluationProgress` block below the three overview cards (`view=overview`): run state,
+coverage ring and six counts, needs-attention rows, module chips and one explanatory line, with loading / empty /
+error / partial / paused / busy states. Props only; the workbench passes values it already reads (run state, pending
+reviews) and `—` with a reason for fields no current source provides (coverage counts, unchecked areas, unclassified
+assets, modules). No new request, route, permission or storage key; overview first-load requests equal the previous
+build. Spec `docs/eval-progress-block.md`; screenshots `docs/screenshots/eval-progress/`;
+`scripts/capture-eval-progress.mjs` 473/473.
+
 ## Phase 18 — Backend cleanup and release verification
 
 No UI change: no regression was found. Backend work happened in the separate backend repository on the machine
