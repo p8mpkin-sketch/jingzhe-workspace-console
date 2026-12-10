@@ -41,8 +41,9 @@ route, page, dialog, navigation, permission, storage key or timer added.
   read; Q baseline `226cde3`, the ae1d954 build is not available).
 - **First-load requests** (accepted by cz), `?view=overview` against `226cde3`: no evaluation +1
   (`GET /api/pentest/engagements?session_id=41`, ER12); with an evaluation +2 (that list read and
-  `GET /api/pentest/engagements/7/coverage`, ER13). Stream, findings and coverage views equal. Fixtures only; the
-  real backend was not reachable (unexecuted checklist: `docs/v3-acceptance.md` §17.5).
+  `GET /api/pentest/engagements/7/coverage`, ER13). Stream, findings and coverage views equal. Fixtures plus a
+  read-only real check on 2026-12-10 (local 5173 dev → 8099; evaluation #27 done, 24.4%,
+  147/602; 403/404 and 30 s stay not covered): `docs/v3-acceptance.md` §17.5.
 - **Size.** First-load JS 320,907 → 321,027 B (+120 B); CSS 93,771 → 94,029 B (+0.28 %). Lazy: SessionShell
   492,520 → 504,627 B (+12,107 B, gzip +3,849 B), EnginePage 19,909 → 20,498 B (+589 B, gzip +262 B; `fe31b90`: 20,189 B).
 
