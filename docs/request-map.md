@@ -456,7 +456,7 @@ Route `/pentest/project/1/session/{sid}?view=<id>`. The default view (`stream`) 
 | `raw` | `GET /api/pentest/sessions/{sid}/events?source=bridge&since_seq=0&limit=200`<br>`GET /api/pentest/sessions/{sid}/events?source=evidence&since_seq=0&limit=200`<br>`GET /api/pentest/sessions/{sid}/events?source=hook&since_seq=0&limit=200`<br>`GET /api/pentest/sessions/{sid}/events?source=progress&since_seq=0&limit=200` | 0 |
 | `apitree` | `GET /api/pentest/sessions/{sid}/api_tree` | 0 |
 | `burp` | `GET /api/pentest/sessions/{sid}/burp/plugin?probe=1`<br>`GET /api/pentest/sessions/{sid}/burp/status`<br>`GET /api/pentest/sessions/{sid}/events?source=bridge&limit=200` | 0 |
-| `overview` | `GET /api/pentest/sessions/{sid}/burp/status`<br>`GET /api/pentest/sessions/{sid}/events?source=progress&since_seq=0&limit=200`<br>`GET /api/pentest/sessions/{sid}/llm-usage`<br>`GET /api/pentest/sessions/{sid}/report/summary` | 0 |
+| `overview` | `GET /api/pentest/sessions/{sid}/burp/status`<br>`GET /api/pentest/sessions/{sid}/events?source=progress&since_seq=0&limit=200`<br>`GET /api/pentest/sessions/{sid}/llm-usage`<br>`GET /api/pentest/sessions/{sid}/report/summary`<br>`GET /api/pentest/engagements?session_id={sid}` (2026-12-10)<br>`GET /api/pentest/engagements/{eid}/coverage` (2026-12-10, only when the session has an engine evaluation) | 0 |
 | `findings` | none beyond the session route | 0 |
 | `shadow` | `GET /api/pentest/sessions/{sid}/vulns/grouped?source=shadow` | 0 |
 | `rulecards` | `GET /api/pentest/sessions/{sid}/events?source=hook&since_seq=0&limit=200` | 0 |
@@ -556,3 +556,31 @@ duplicated in the fixture runs.
 No request was added, removed or changed. `services/pendingReads.ts` only observes GET `/api` reads for the shell's
 仍在读取 line. The Q group of `app/scripts/check-v3.mjs` compares the first-load request set of all 51 entries with
 `ae1d954` and the polling cadence of the 14 pages; results in `docs/v3-acceptance.md`.
+
+## Overview engine coverage (2026-12-10)
+
+The overview (`?view=overview`) ends with the section 引擎评估覆盖 (`surfaces/overview/EngineCoverageSection.tsx`,
+read by `surfaces/overview/useEngineCoverage.ts`). cz accepted the extra reads on 2026-12-10: 1–2 more requests on
+the first load of the overview and 1–2 more per 8 s workbench read, on `view=overview` only. This is a deliberate
+deviation from "first-load requests equal the previous accepted build"; it is also recorded in `docs/v3-plan.md` §13.
+
+| Request | When | Fields used |
+| --- | --- | --- |
+| `GET /api/pentest/engagements?session_id={sid}` | After each workbench read that answered (`lastUpdated` changed) while the overview is shown; at once when the overview opens and the workbench has already answered. Not sent while the previous engine read is still pending. Newest first (`id DESC`); the first row is used | `id`, `status`, `error`, `started_at`, `finished_at` |
+| `GET /api/pentest/engagements/{eid}/coverage` | After the list, only when this evaluation has no summary in memory yet, its status is `running`, or its status or error changed since the summary was read. A 403 or 404 is kept until the status changes | `counts`, `coverage_pct`, `cells[].state / vuln_class / reason`, `surfaces[].id / kind / metadata.module` |
+
+Not sent: on any other view, after leaving the overview, for a session with no engine evaluation (no coverage read),
+for a finished evaluation whose status has not changed (no coverage read). No timer of its own (`setInterval` count
+on the overview is unchanged), no storage key; the summary lives in memory and is cleared on a session change or
+unmount. 重试 in the section calls the workbench's own refresh, which reads the six workbench sources and then the
+engine list. The coverage response carries every cell and surface; the backend's `coverage.summary(eid)` is not
+exposed, so a smaller read would need a backend change (not part of this work).
+
+`/native-pentest?session={sid}&engagement={eid}` (the section's 打开覆盖明细) opens that evaluation: on load the
+engine page reads `GET /api/pentest/engagements/{eid}/graph`, `…/approvals?status=pending`, `…/approvals` and
+`…/coverage` (its existing `loadGraph`). Without `engagement` the page reads exactly what 226cde3 reads.
+
+Measured on fixtures (`app/scripts/check-engine-coverage.mjs`, group ER): first-load request sets of `?view=overview`
+equal 226cde3 plus `GET /api/pentest/engagements?session_id=41`, and plus
+`GET /api/pentest/engagements/{eid}/coverage` when session 41 has an evaluation; the stream, findings and coverage views are
+identical to 226cde3; list reads 7.9–8.0 s apart, one per workbench read.

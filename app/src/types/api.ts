@@ -251,3 +251,23 @@ export interface PackerDTO {
   from_store?: boolean;
   kb_status?: Record<string, number>;
 }
+
+/** Native engine evaluation row (GET /api/pentest/engagements?session_id=…, newest first). Only the fields the overview reads. */
+export interface EngagementRowDTO {
+  id: number;
+  session_id?: number;
+  status?: string;
+  error?: string;
+  /** Epoch seconds; 0 = not set. */
+  started_at?: number;
+  finished_at?: number;
+}
+
+/** Native engine coverage matrix (GET /api/pentest/engagements/{eid}/coverage). Only the fields the overview reads. */
+export interface EngagementCoverageDTO {
+  engagement_id?: number;
+  counts?: { cells?: number; confirmed?: number; negative?: number; tested?: number; untested?: number; blocked?: number };
+  coverage_pct?: number;
+  cells?: Array<{ state?: string; vuln_class?: string; reason?: string }>;
+  surfaces?: Array<{ id?: string; kind?: string; metadata?: { module?: string } | null }>;
+}

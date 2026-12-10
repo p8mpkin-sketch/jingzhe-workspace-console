@@ -1070,6 +1070,37 @@ A+ 的验收测试（`scripts/check-trace.mjs`，新增；跑在夹具上，事�
 | 图片输入 | 这次没做。后端没有 Agent 附件接口（`/api/upload` 是 APK 上传到样本库），方案文档第 4 节写了需要的后端改动：`POST /api/agent/sessions/{sid}/attachments`（multipart），消息加可选 `attachments: id[]`，用户事件加 `data.attachments`，`GET …/attachments/{id}`；png / jpeg / webp，单张 ≤ 5 MB，每条 ≤ 4 张，合计 ≤ 12 MB。后端就绪后单独一个提交 |
 | 发送被 403 拒绝时的顶部横幅 | 起点就有：页面顶部仍显示“发送失败（服务可能刚重启）”，与输入区里正确的 403 原因重复且不准确；文案在 `useAgentSession.ts`，这次没动 |
 
+## 13. 概览“引擎评估覆盖”区块（2026-12-10，不是 Phase 11）
+
+起点 `226cde3`。设计与集成方案 https://claude.ai/artifact/LBkcVxLgFxrz4vewNH32JN ，cz 2026-12-10 给出实施任务并固定三项决定：
+概览首屏多 1–2 个请求、每次 8 秒读取多 1–2 个请求，只在 `view=overview`；引擎页可以按 `engagement` 参数打开已有评估；
+覆盖口径按方案 C 节。不改后端，不加路由、页面、弹窗、侧栏、导航、权限、存储键、计时器。未部署。
+
+### 13.1 改法
+
+| 文件 | 改动 |
+| --- | --- |
+| `services/pentestService.ts`、`types/api.ts` | 新增 `listEngagements(sid)`、`getEngagementCoverage(eid)` 与两个只声明用到字段的 DTO |
+| 新 `workbench/surfaces/overview/useEngineCoverage.ts` | 独立 hook，不并入 `useWorkbenchData`（不改变 `SOURCE_COUNT`、`forbidden`、`degraded`）。只在概览时、以 `lastUpdated` 为触发；上一次引擎读取未返回时跳过；摘要只在内存，会话切换或卸载时清空 |
+| 新 `workbench/surfaces/overview/EngineCoverageSection.tsx` | 纯展示：标题 + 引擎状态；评估编号与开始 / 结束时间；覆盖率、已覆盖 X / 共 N 个单元、4 px 占比线；五个计数；最多三行需要关注；模块最多 6 个再“另 N 类”；一行说明；唯一操作“打开覆盖明细” |
+| `OverviewSurface.tsx` | 可选 `after` 插槽，渲染在滚动容器内“任务指令”之后；`Share` 改为具名导出。其余不动：不传 `after` 时 DOM 与样式不变 |
+| `WorkbenchPage.tsx` | 调用 hook，给概览传 `after`；“打开覆盖明细”前往 `/native-pentest?session={sid}&engagement={eid}` |
+| `engine/EnginePage.tsx` | 挂载时读 `engagement`：正整数则设为当前评估并调用已有的 `loadGraph`；不带时行为不变 |
+
+### 13.2 与方案的偏差（都写在这里，不静默）
+
+| 项 | 说明 |
+| --- | --- |
+| 首屏请求 | 概览比 `226cde3` 多 `GET /api/pentest/engagements?session_id={sid}`，有评估时再多 `…/{eid}/coverage`；停留时每 8 秒多一个列表读取，运行中或状态变化时再多一个 coverage。cz 2026-12-10 接受；写入 `docs/request-map.md` |
+| 等待审批那一行 | 方案写“引擎等待审批时第一行改为说明”。实施任务把三行限定为未测试、受阻、未分类，按实施任务做：等待审批只体现在状态词“引擎已暂停：等待审批”，不加说明行 |
+| 状态词前加“引擎” | 按方案，状态文字写成“引擎运行中”“引擎状态未知”等，以免与上方的运行状态混淆；未知状态仍是“状态未知” |
+| 列表读取失败、已有结果 | 方案只写了覆盖数据的过期提示。列表也失败时显示“引擎状态这次没有读到，显示的是上一次的结果”，数字保留 |
+| 资产都未分类 | 写成“资产还没有分类：N 个资产都没有模块标记”，带上资产数 |
+| 重试 | 调用工作台已有的 `refresh`：先读工作台六个来源，有返回后再读引擎。工作台全部失败时引擎不会被重读，此时概览自己的“部分数据没有读到”已给出重试 |
+| 会话本身无法读取 | 概览整体显示无权限 / 失败状态，区块不出现（与方案一致，补记） |
+| coverage 体积 | 接口返回全部单元和评估面；后端 `coverage.summary(eid)` 未对外，换成摘要接口需要后端改动，不在本次 |
+| 像素对比 | 区块以上的概览与 `226cde3` 逐像素相同；对比时遮住随时钟变化的三处（已用时、运行条当前阶段计时、最近活动的时间列：夹具按请求时间打时间戳）。DOM 对比不遮挡，只把时间数字归一 |
+
 ## 按默认值做出的待定决定
 
 cz 可以推翻其中任何一条；它们都不阻塞实施。

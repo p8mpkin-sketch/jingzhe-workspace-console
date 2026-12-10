@@ -7,6 +7,35 @@ endpoint is added. Every result below was measured on fixtures (`app/scripts/fix
 preview build in a cloud container. Nothing has been deployed: the canary on port 8108 and production on port 8099
 are untouched.
 
+### Overview engine coverage section (on 226cde3)
+
+From `226cde3`; design and integration plan https://claude.ai/artifact/LBkcVxLgFxrz4vewNH32JN, implementation task from
+cz on 2026-12-10. Notes and deviations: `docs/v3-plan.md` §13; requests: `docs/request-map.md` (Overview engine
+coverage); report (Chinese): `docs/v3-acceptance.md` §17. Not Phase 11; nothing deployed; backend unchanged. No
+route, page, dialog, navigation, permission, storage key or timer added.
+
+- **Section.** 引擎评估覆盖 is the last section of the overview, inside its scroll container after 任务指令, a hairline
+  section like 应用 / 环境. Engine status word (状态未知 for anything not known), evaluation id with start and finish
+  time, the backend's `coverage_pct`, 已覆盖 X / 共 N 个单元, a 4 px share rule, five counts (有发现 / 未见问题 / 已测试 /
+  受阻 / 未测试), at most three attention lines (top three untested check classes, blocked by reason, unclassified
+  assets or 资产还没有分类), modules (six, then 另 N 类), one note, and one action 打开覆盖明细. No start, pause, review or
+  approval action; no link to `view=coverage` (the evidence matrix). States: reading, no evaluation, list not read
+  (重试), 403 (no retry), 404, coverage not read (重试), no cells (never 0 %), stale (时间 of the shown result).
+- **Reads.** `useEngineCoverage` follows the workbench's `lastUpdated`, only on `?view=overview`: the session's newest
+  evaluation from `GET /api/pentest/engagements?session_id=`, then `GET …/{eid}/coverage` only when not read yet,
+  running, or its status or error changed. No new timer; an engine read in flight is not stacked; memory only.
+- **Slot.** `OverviewSurface` gains optional `after`; `Share` is exported. Without `after` nothing changes; with it the
+  sections above are unchanged (markup and pixels equal `226cde3`).
+- **Engine page.** `/native-pentest?engagement={eid}` opens that existing evaluation through the page's own
+  `loadGraph`; without the parameter the page reads what it read before.
+- **Checks.** New `check-engine-coverage.mjs` (75: ES 36, ER 12, EL 15, EP 7, EE 5): 75 / 75. Regressions:
+  check-workbench-shell 99 / 99; check-workbench `--only overview` sessions 40 and 41: overflow 0, errors 0, focus
+  40 + 72 checked, 0 without ring, 0 covered; check-tokens 0; check-contrast 0. First-load requests: `?view=overview`
+  = `226cde3` + `GET /api/pentest/engagements?session_id=41` (accepted by cz), plus
+  `GET /api/pentest/engagements/{eid}/coverage` when the session has an evaluation; stream, findings, coverage views equal.
+- **Size.** First-load JS 320,907 → 321,027 B (+120 B); CSS 93,771 → 94,029 B (+0.28 %). Lazy: SessionShell
+  492,520 → 504,627 B (+12,107 B, gzip +3,849 B), EnginePage +138 B.
+
 ### V3 Agent composer and session rail (on the high-density rework)
 
 From `d896976`; plan https://claude.ai/artifact/SDcFfrRyWpWsAZY8MmQkCA, confirmed by cz on 2026-12-02. Notes and

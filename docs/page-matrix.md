@@ -173,3 +173,15 @@ deviations: `docs/v3-plan.md` §12.
 | Agent › session rail | 312 wide (280 at 1024–1279); 40 px 新建 Agent 会话; status filter 全部 / 进行中 / 已完成 / 未完成 / 待继续·失败; 更多 row (time / task grouping, 按风险 as a toggle only for task groups, 只看高危, 批量); rows ≥ 72 px with title, two-line summary, mono meta and glyph + word status; current row on the selection tint with the 3 px bar; pages of 20 / 50 with 第 x–y 条，共 n 条, previous / next / jump, back to page 1 on every change; ↑ ↓ Home End Enter Space. Replaces the Phase 10 virtual list |
 | Agent › layout | Inspector pinned only from 1680; a drawer at 1440 / 1280 / 1024; rail drawer at 760 / 390 |
 | Session workbench › composer | Unchanged (same props, pixel-identical at 1440 and 760) |
+
+## Overview engine coverage (2026-12-10)
+
+From `226cde3`; design and integration plan https://claude.ai/artifact/LBkcVxLgFxrz4vewNH32JN, implementation task
+from cz on 2026-12-10. Not Phase 11. No route, page, dialog, navigation, permission, storage key or timer added; the
+backend is unchanged. Two reads added on `?view=overview` only (accepted by cz; `docs/request-map.md`). Check:
+`app/scripts/check-engine-coverage.mjs` (ES, ER, EL, EP, EE). Notes and deviations: `docs/v3-plan.md` §13.
+
+| Page / surface | Change |
+| --- | --- |
+| Session workbench › 概览 | New last section 引擎评估覆盖, inside the scroll container after 任务指令, hairline like 应用 / 环境: engine status word (状态未知 for anything not known), evaluation id and start / finish time, coverage % (the backend's `coverage_pct`), 已覆盖 X / 共 N 个单元, 4 px share rule, five counts (有发现 / 未见问题 / 已测试 / 受阻 / 未测试), at most three attention lines (untested classes, blocked by reason, unclassified assets), modules (six, then 另 N 类), one note, one action 打开覆盖明细. States: reading, no evaluation, list not read (重试), 403 (no retry), 404, coverage not read (重试), no cells, stale. No start / pause / review / approval action. The sections above are unchanged (DOM and pixels equal `226cde3`) |
+| 自主渗透 (`/native-pentest`) | `?engagement={eid}` opens that existing evaluation (its graph, approvals and coverage); without it the page is unchanged |
