@@ -7,6 +7,16 @@ endpoint is added. Every result below was measured on fixtures (`app/scripts/fix
 preview build in a cloud container. Nothing has been deployed: the canary on port 8108 and production on port 8099
 are untouched.
 
+### Run workbench M0: fixtures and architecture check (on e2b15d3, tests only)
+
+- Adds `app/scripts/fixtures/run-states.mjs` (seven run states, three problem fixtures, six supporting scenarios for
+  session 41) and `app/scripts/check-run-architecture.mjs` (154 checks, each tagged with the step M0–M4 meant to make
+  it pass), plus the recorded request baseline (`run-requests-baseline.json`, 13 views) and the failure baseline of
+  `e2b15d3` (`run-architecture-baseline.json`). See `docs/run-workbench-m0.md`; design in
+  `docs/run-workbench-architecture.md` (PR #10).
+- No file under `app/src` changed: no UI, request, permission, route or storage key change. On `e2b15d3`:
+  102 / 154 pass; every [M0] check passes (89 / 89); the 52 failures are the baseline for M1–M4.
+
 ### Merge: native engine into the session workbench (on b2d24c1)
 
 - The native engine is now one work surface inside the session workbench: `运行 › 引擎` (`?view=engine`, optional `?engagement=`). The old header button and more-menu item are removed because the session itself is already the automated assessment; the coverage detail link still switches to the engine surface. `/native-pentest?session=…` remains only as a compatibility redirect to `/projects/{pid}/sessions/{sid}?view=engine…`; no duplicate top-level navigation, header action or second session picker. No API, scope, approval or storage contract changed.

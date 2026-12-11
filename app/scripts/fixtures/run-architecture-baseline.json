@@ -1,0 +1,267 @@
+{
+  "build": "e2b15d3",
+  "passed": 102,
+  "total": 154,
+  "failing": [
+    {
+      "name": "RS3 waiting_login: the header states 等待登录",
+      "tag": "M1",
+      "detail": "e2b15d3: \"等待输入\""
+    },
+    {
+      "name": "RP1 empty status, timeline 7/7: the header never says 未开始",
+      "tag": "M1",
+      "detail": "e2b15d3: \"未开始\""
+    },
+    {
+      "name": "RP2 empty status, timeline 7/7: completed, marked 推断 with its evidence",
+      "tag": "M1",
+      "detail": "\"未开始\" title=\"\" source=—"
+    },
+    {
+      "name": "RP3 a phase with an error step is never a green done (done_with_errors or failed)",
+      "tag": "M1",
+      "detail": "strip:done/past stack:done/past"
+    },
+    {
+      "name": "RP4 failed: the failed phase is red (failed) and later phases say 未执行, not 未开始",
+      "tag": "M1",
+      "detail": "P4 strip:failed stack:failed · P5 strip:\"P5 报告汇总 未开始 2 步 未开始\" future:\"未开始 P5 报告汇总 展开\""
+    },
+    {
+      "name": "RP5 paused: the current phase P2 is paused",
+      "tag": "M1",
+      "detail": "inspector:skipped"
+    },
+    {
+      "name": "RP6 interrupted: the current phase P2 is interrupted",
+      "tag": "M1",
+      "detail": "inspector:reached"
+    },
+    {
+      "name": "RP7 stopped: 已中断 with the reason 已手动停止 (decision 2)",
+      "tag": "M1",
+      "detail": "\"已停止\" title=\"\""
+    },
+    {
+      "name": "RG1 waiting_login: the one primary action reads 已登录，继续",
+      "tag": "M2",
+      "detail": "\"启动\""
+    },
+    {
+      "name": "RG2 the click sends one POST autopilot/login_done and no resume or start",
+      "tag": "M2",
+      "detail": "not clicked: the primary action is not 已登录，继续"
+    },
+    {
+      "name": "RG3 autopilot/status is read again after login_done",
+      "tag": "M2",
+      "detail": "not clicked: the primary action is not 已登录，继续"
+    },
+    {
+      "name": "RG4 login_done 404 fixture: the primary action reads 已登录，继续 before the click",
+      "tag": "M2",
+      "detail": "\"启动\""
+    },
+    {
+      "name": "RG5 login_done 404 path",
+      "tag": "M2",
+      "detail": "not clicked: the primary action is not 已登录，继续"
+    },
+    {
+      "name": "RG6 login_done 404 path",
+      "tag": "M2",
+      "detail": "not clicked: the primary action is not 已登录，继续"
+    },
+    {
+      "name": "RG7 login_done 404 path",
+      "tag": "M2",
+      "detail": "not clicked: the primary action is not 已登录，继续"
+    },
+    {
+      "name": "RG8 login_done 404 path",
+      "tag": "M2",
+      "detail": "not clicked: the primary action is not 已登录，继续"
+    },
+    {
+      "name": "RA idle: the seven regions are on the page",
+      "tag": "M3",
+      "detail": "missing: header, timeline, statusBand, focus, stream"
+    },
+    {
+      "name": "RA idle: one run-control button, in the header, reading 启动评估",
+      "tag": "M2",
+      "detail": "启动@header 启动评估@body"
+    },
+    {
+      "name": "RA idle: one phase timeline",
+      "tag": "M3",
+      "detail": "{\"timeline\":0,\"strip\":1,\"stack\":0,\"inspector\":0}"
+    },
+    {
+      "name": "RA idle: focus panel idle",
+      "tag": "M3/M4",
+      "detail": "no focus panel"
+    },
+    {
+      "name": "RA running: the seven regions are on the page",
+      "tag": "M3",
+      "detail": "missing: header, timeline, statusBand, focus, stream"
+    },
+    {
+      "name": "RA running: one run-control button, in the header, reading 暂停",
+      "tag": "M2",
+      "detail": "暂停@header 停止@body"
+    },
+    {
+      "name": "RA running: one phase timeline",
+      "tag": "M3",
+      "detail": "{\"timeline\":0,\"strip\":1,\"stack\":1,\"inspector\":0}"
+    },
+    {
+      "name": "RA running: focus panel current-step",
+      "tag": "M3/M4",
+      "detail": "no focus panel"
+    },
+    {
+      "name": "RA running: approve / deny only in the ApprovalPanel",
+      "tag": "M2",
+      "detail": "{\"inPanel\":0,\"outside\":2}"
+    },
+    {
+      "name": "RA waiting_login: the seven regions are on the page",
+      "tag": "M3",
+      "detail": "missing: header, timeline, statusBand, focus, stream"
+    },
+    {
+      "name": "RA waiting_login: one run-control button, in the header, reading 已登录，继续",
+      "tag": "M2",
+      "detail": "启动@header"
+    },
+    {
+      "name": "RA waiting_login: one phase timeline",
+      "tag": "M3",
+      "detail": "{\"timeline\":0,\"strip\":1,\"stack\":1,\"inspector\":0}"
+    },
+    {
+      "name": "RA waiting_login: focus panel login-wait",
+      "tag": "M3/M4",
+      "detail": "no focus panel"
+    },
+    {
+      "name": "RA paused: the seven regions are on the page",
+      "tag": "M3",
+      "detail": "missing: header, timeline, statusBand, focus, stream"
+    },
+    {
+      "name": "RA paused: one phase timeline",
+      "tag": "M3",
+      "detail": "{\"timeline\":0,\"strip\":1,\"stack\":1,\"inspector\":0}"
+    },
+    {
+      "name": "RA paused: focus panel current-step",
+      "tag": "M3/M4",
+      "detail": "no focus panel"
+    },
+    {
+      "name": "RA interrupted: the seven regions are on the page",
+      "tag": "M3",
+      "detail": "missing: header, timeline, statusBand, focus, stream"
+    },
+    {
+      "name": "RA interrupted: one phase timeline",
+      "tag": "M3",
+      "detail": "{\"timeline\":0,\"strip\":1,\"stack\":1,\"inspector\":0}"
+    },
+    {
+      "name": "RA interrupted: focus panel current-step",
+      "tag": "M3/M4",
+      "detail": "no focus panel"
+    },
+    {
+      "name": "RA completed: the seven regions are on the page",
+      "tag": "M3",
+      "detail": "missing: header, timeline, statusBand, focus, stream"
+    },
+    {
+      "name": "RA completed: one phase timeline",
+      "tag": "M3",
+      "detail": "{\"timeline\":0,\"strip\":1,\"stack\":1,\"inspector\":0}"
+    },
+    {
+      "name": "RA completed: focus panel completion",
+      "tag": "M3/M4",
+      "detail": "no focus panel"
+    },
+    {
+      "name": "RA failed: the seven regions are on the page",
+      "tag": "M3",
+      "detail": "missing: header, timeline, statusBand, focus, stream"
+    },
+    {
+      "name": "RA failed: one run-control button, in the header, reading 重试",
+      "tag": "M2",
+      "detail": "启动@header"
+    },
+    {
+      "name": "RA failed: one phase timeline",
+      "tag": "M3",
+      "detail": "{\"timeline\":0,\"strip\":1,\"stack\":1,\"inspector\":0}"
+    },
+    {
+      "name": "RA failed: focus panel failure",
+      "tag": "M3/M4",
+      "detail": "no focus panel"
+    },
+    {
+      "name": "RA skeleton: header keeps its place across the seven states",
+      "tag": "M3",
+      "detail": "missing in: idle, running, waiting_login, paused, interrupted, completed, failed"
+    },
+    {
+      "name": "RA skeleton: timeline keeps its place across the seven states",
+      "tag": "M3",
+      "detail": "missing in: idle, running, waiting_login, paused, interrupted, completed, failed"
+    },
+    {
+      "name": "RA skeleton: statusBand keeps its place across the seven states",
+      "tag": "M3",
+      "detail": "missing in: idle, running, waiting_login, paused, interrupted, completed, failed"
+    },
+    {
+      "name": "RA skeleton: focus keeps its place across the seven states",
+      "tag": "M3",
+      "detail": "missing in: idle, running, waiting_login, paused, interrupted, completed, failed"
+    },
+    {
+      "name": "RA skeleton: stream keeps its place across the seven states",
+      "tag": "M3",
+      "detail": "missing in: idle, running, waiting_login, paused, interrupted, completed, failed"
+    },
+    {
+      "name": "RD1 status read failed: no run-state word; the primary action is off and says why",
+      "tag": "M2",
+      "detail": "state \"未知\" primary \"启动\" disabled=false title=\"\""
+    },
+    {
+      "name": "RD5 completion summary: engine coverage / artifacts / report say 本页未读取, no number",
+      "tag": "M4",
+      "detail": "no completion summary"
+    },
+    {
+      "name": "RW inspector at 1280: drawer (decision 3)",
+      "tag": "M3",
+      "detail": "mode=docked"
+    },
+    {
+      "name": "RK1 header order: back → 待处理 → primary → more → inspector toggle",
+      "tag": "M2",
+      "detail": "back>primary>more>toggle"
+    },
+    {
+      "name": "RK2 regions in tab order header → timeline → focus panel → stream → composer → inspector",
+      "tag": "M3",
+      "detail": "reached: header>composer>inspector · never reached: timeline, focus, stream"
+    }
+  ]
+}
