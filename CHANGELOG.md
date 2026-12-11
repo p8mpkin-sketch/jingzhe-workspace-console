@@ -9,7 +9,7 @@ are untouched.
 
 ### Merge: native engine into the session workbench (on b2d24c1)
 
-- The native engine is now one work surface inside the session workbench: `运行 › 自主渗透` (`?view=engine`, optional `?engagement=`). The session header button, the more menu and the coverage detail link all switch to that surface instead of navigating to a second page. `/native-pentest?session=…` remains only as a compatibility redirect to `/projects/{pid}/sessions/{sid}?view=engine…`; no duplicate top-level navigation or second session picker. No API, scope, approval or storage contract changed.
+- The native engine is now one work surface inside the session workbench: `运行 › 引擎` (`?view=engine`, optional `?engagement=`). The old header button and more-menu item are removed because the session itself is already the automated assessment; the coverage detail link still switches to the engine surface. `/native-pentest?session=…` remains only as a compatibility redirect to `/projects/{pid}/sessions/{sid}?view=engine…`; no duplicate top-level navigation, header action or second session picker. No API, scope, approval or storage contract changed.
 
 ### Navigation: remove the duplicate 自主渗透 rail item (on 9d462a9)
 

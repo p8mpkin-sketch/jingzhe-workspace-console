@@ -228,7 +228,7 @@ await group('ES', async () => {
   await close(s);
 
   ({ s, v } = await at('none', 'none')); keep(v);
-  ok('ES2 no evaluation: the one sentence, no button, no number', !!v && v.text.includes('这个会话还没有引擎评估。评估可从页头“自主渗透”创建，创建后覆盖情况会出现在这里。') && v.buttons.length === 0 && noDigits(v.text), v && v.text);
+  ok('ES2 no evaluation: the one sentence, no button, no number', !!v && v.text.includes('这个会话还没有引擎评估。可在“运行 › 引擎”创建，创建后覆盖情况会出现在这里。') && v.buttons.length === 0 && noDigits(v.text), v && v.text);
   await close(s);
 
   ({ s, v } = await at('listFailed', 'failed')); keep(v);
