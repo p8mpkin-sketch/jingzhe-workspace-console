@@ -124,7 +124,7 @@ export const pickPrimary = (rows: ProjectEntity[]): ProjectEntity | undefined =>
   byRecency(rows.filter((p) => p.kind === 'company'))[0] ?? byRecency(rows)[0];
 
 // ── Detail: resource rows and their state words ──
-export type AppRow = { id: number; package: string; app_name?: string; version?: string; brand?: string; ownership_tier?: string; status?: string; report_status?: string };
+export type AppRow = { id: number; package: string; app_name?: string; version?: string; brand?: string; ownership_tier?: string; status?: string; report_status?: string; task_id?: number | null; session_id?: number | null; result_dir?: string };
 export type CandidateRow = { id: number; package: string; app_name?: string; developer?: string; source?: string; source_url?: string; confidence?: number; status?: string; ownership_tier?: string };
 export type ReportRow = { id: number; kind: string; template: string; status: string; pages?: number };
 export type BatchRun = { id: number; status: string; total: number; succeeded: number; failed: number; skipped: number };

@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Layers3, SearchX, Upload } from 'lucide-react';
+import { Layers3, ListPlus, SearchX, Upload } from 'lucide-react';
 import { api } from '@/services/api';
 import { AsyncBoundary, Button, DataTable, EmptyState, Pagination, Panel, SearchField, Select, StatusBadge } from '@/components/ui';
 import type { Column } from '@/components/ui';
 import type { ProjectCtx } from '../ProjectDetailPage';
 import { pagesOf, reportStatus, slice, statusText, tone } from '../projectModel';
 import type { AppRow } from '../projectModel';
+import { TaskImportDialog } from './TaskImportDialog';
 
 /** The project's app inventory, with a single-app report per finished app. */
 export const AppsTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
@@ -14,6 +15,7 @@ export const AppsTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
   const [status, setStatus] = useState('all');
   const [tier, setTier] = useState('all');
   const [page, setPage] = useState(1);
+  const [taskImport, setTaskImport] = useState(false);
   const all = apps.data ?? [];
   const filtered = useMemo(() => {
     const v = q.trim().toLowerCase();
@@ -46,11 +48,13 @@ export const AppsTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
         title={a.status !== 'done' ? '应用评估完成后才能生成报告' : undefined}>生成报告</Button>
     ) },
   ];
+  const existingTaskIds = useMemo(() => new Set(all.map((a) => Number(a.task_id)).filter((n) => Number.isFinite(n) && n > 0)), [all]);
   const opts = (vals: (string | undefined)[]) => Array.from(new Set(vals.filter(Boolean))) as string[];
 
   return (
     <Panel flush title="应用" description={apps.data ? `${filtered.length} / ${all.length} 个` : undefined}
       actions={<>
+        <Button size="sm" variant="secondary" icon={<ListPlus size={15} aria-hidden />} onClick={() => setTaskImport(true)} disabled={!!busy} data-task-import-open>从任务导入</Button>
         <SearchField value={q} onValueChange={setQ} label="搜索应用或包名" className="w-56 max-w-full" />
         <div className="w-32 flex-none">
           <Select aria-label="按状态筛选" value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -73,6 +77,9 @@ export const AppsTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
         <DataTable stickyHeader={false} minTableWidth={860} label="应用" columns={cols} rows={shown} rowKey={(a) => a.id} />
         <Pagination page={page} pageSize={10} total={filtered.length} onPage={setPage} />
       </AsyncBoundary>
+      <TaskImportDialog open={taskImport} pid={id} existingTaskIds={existingTaskIds}
+        onClose={() => setTaskImport(false)}
+        onImported={(n) => { say(`已从任务导入 ${n} 个应用。`); void apps.reload(); }} />
     </Panel>
   );
 };

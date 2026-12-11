@@ -107,7 +107,8 @@ export const ReportsTab: React.FC<{ ctx: ProjectCtx }> = ({ ctx }) => {
         <Button size="sm" variant="secondary" icon={<FileDown size={14} aria-hidden />} onClick={downloadBundle}
           disabled={!latest} title={latest ? '下载最新项目报告：Markdown + DOCX + XLSX ZIP' : '还没有报告'} data-report-bundle>导出报告包</Button>
         <Button size="sm" variant="secondary" icon={<FileSpreadsheet size={14} aria-hidden />} onClick={downloadAgent}
-          title="Agent 提取版工作簿（16/21，综合 F1 80.5）" data-agent-xlsx>Agent XLSX</Button>
+          disabled={!latest || !appRows.length}
+          title={!appRows.length ? '清单里还没有应用，先生成项目报告' : !latest ? '还没有项目报告，先生成报告' : 'Agent 提取版工作簿（16/21，综合 F1 80.5）'} data-agent-xlsx>Agent XLSX</Button>
       </div>
       <div className="border-t border-jz-border">
         <AsyncBoundary loading={reports.loading} error={reports.error} stale={reports.stale} onRetry={reports.reload}
