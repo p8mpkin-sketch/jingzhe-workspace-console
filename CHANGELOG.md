@@ -7,6 +7,10 @@ endpoint is added. Every result below was measured on fixtures (`app/scripts/fix
 preview build in a cloud container. Nothing has been deployed: the canary on port 8108 and production on port 8099
 are untouched.
 
+### Navigation: remove the duplicate 自主渗透 rail item (on 9d462a9)
+
+- The rail no longer lists 自主渗透; the engine page remains at `/native-pentest` and is still opened from the session header and the workbench more menu. The command palette drops the duplicate destination too. No route, interaction or storage key changed.
+
 ### Copy: 引擎评估 #N and the inspector's 审批 tab (on 94443c6)
 
 Two wording changes from cz's wrap-up review on 2026-12-10; no interaction, layout, request, route, permission or

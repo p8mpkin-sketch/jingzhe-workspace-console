@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, FolderKanban, ListChecks, FileText, Bot, BookOpen, Waypoints, Settings, Archive, Plus, Zap,
+  LayoutDashboard, FolderKanban, ListChecks, FileText, Bot, BookOpen, Waypoints, Settings, Archive, Plus,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -38,7 +38,6 @@ export const NAV_PRIMARY: NavEntry[] = [
   { to: PATHS.reports, icon: FileText, label: '报告' },
   { to: PATHS.knowledge, icon: BookOpen, label: '知识' },
   { to: PATHS.agent, icon: Bot, label: 'Agent' },
-  { to: PATHS.nativePentest, icon: Zap, label: '自主渗透' },
 ];
 
 /** The rail's two groups (visual rework). Same seven destinations, same order as NAV_PRIMARY. */
