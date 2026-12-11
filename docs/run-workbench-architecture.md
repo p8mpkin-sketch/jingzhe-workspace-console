@@ -1,10 +1,22 @@
 # 全自动评估工作台 UI/UX 架构设计
 
-2026-12-11 · 设计稿，待 cz 确认后实现
+2026-12-11 · 设计已定稿（10 项决策已由 cz 确定），等待 cz 确认后进入 M0
 
-> 在线版（可评论）：https://claude.ai/artifact/F9UNYGTf2wkgYJz9wpnPQg 。本文引用的代码路径（`workbench/`、`engine/EnginePage.tsx` 等）指 cz Mac 本地仓库 jingzhe-workspace-app（HEAD e2b15d3），不是本仓库 main；本仓库只存放设计文档。
+> 在线版（可评论）：https://claude.ai/artifact/F9UNYGTf2wkgYJz9wpnPQg
 
-结论：把工作台改成“一份运行状态投影 + 一条阶段时间线 + 一个当前步骤工作区”，所有启停与审批只在一处出现；引擎降为运行页里的抽屉。本文只是设计，未改代码；依据是 Mac 本地仓库 HEAD e2b15d3（分支 infoarch-wave5-sse）和 GitHub PR #9（d711656）。
+**基线说明**
+
+| 项 | 值 |
+| --- | --- |
+| 本仓库 main | `da8907a`（Phase 18） |
+| 工作台代码基线 | `feature/infoarch-wave0` = `e2b15d3`（cz Mac 本地分支 `infoarch-wave5-sse` 同一提交） |
+| 两者关系 | `da8907a` 是 `e2b15d3` 的祖先，`e2b15d3` 比 main 多 44 个提交，**尚未合入 main** |
+| 本文引用的代码路径 | 全部指 `e2b15d3`（`workbench/`、`engine/EnginePage.tsx` 等），不是 main 的现状 |
+| PR #9（d711656） | **已关闭**，不合并、不移植、不重新打开 |
+
+本文只是设计，不含代码；M0–M6 都在 `feature/infoarch-wave0` 之上实现。
+
+结论：把工作台改成“一份运行状态投影 + 一条阶段时间线 + 一个当前步骤工作区”，所有启停与审批只在一处出现；引擎降为运行页里的抽屉。依据是代码基线 e2b15d3 和已关闭的 PR #9（d711656）。
 
 ## 1. 问题诊断
 
@@ -46,7 +58,7 @@
 
 ### 1.4 PR #9 的结论
 
-PR #9 基于旧 main（`SessionOverview` 三卡片），本地从未合入，本地概览已经由“引擎评估覆盖”区块取代它的位置和职责。建议关闭 PR #9，不合并。可以带走的是三条约定，不是组件本身：
+PR #9 基于旧 main（`SessionOverview` 三卡片），本地从未合入，本地概览已经由“引擎评估覆盖”区块取代它的位置和职责。PR #9 已关闭，不合并、不移植。下面三条约定已经由本地 EngineCoverageSection 继承，本设计沿用，组件本身不复用：
 
 - `null / undefined` 显示 —，0 只代表读到的 0，缺失段附一句原因；
 - 任何计数缺失时 `data-state="partial"`；
@@ -148,7 +160,7 @@ PR #9 基于旧 main（`SessionOverview` 三卡片），本地从未合入，本
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | idle | 中性 | 启动评估 | 评估尚未运行过 | 所有阶段为“未开始”，显示计划步数（来自 phases.total，读不到显示 —） | 一段说明：启动后这里显示当前步骤；不放按钮 | 空，行数 0，说明“尚无记录” | 可输入引导，提示“将在启动后读取” |
 | running | 靛蓝 | 暂停 | 运行中 · 阶段 n/N · 步骤名 | 当前阶段展开，当前步骤有唯一的脉冲点 | CurrentStepPanel：当前步骤的决策、工具、结果、证据、下一步 | 全部行，跟随末尾 | 引导会追加到当前运行 |
-| waiting\_login | 琥珀 | 人工确认入口（见开放问题 1） | 等待人工完成登录 · 阶段 LOGIN | LOGIN 阶段标“等待登录” | LoginWaitPanel：需要做什么、在哪台设备、等了多久；不重复按钮 | 全部行，停在等待处 | 可输入 |
+| waiting\_login | 琥珀 | 已登录，继续（调用 `autopilot/login_done`，见 3.6） | 等待人工完成登录 · 阶段 LOGIN | LOGIN 阶段标“等待登录” | LoginWaitPanel：需要做什么、在哪台设备、等了多久；不重复按钮 | 全部行，停在等待处 | 可输入 |
 | paused | 琥珀 | 继续 | 已暂停于 阶段 n · 步骤名 | 当前阶段标“已暂停”（不再是 skipped） | CurrentStepPanel，停在暂停时的步骤 | 全部行 | 可输入 |
 | interrupted | 琥珀 | 继续 | 已中断 · 原因（note / 事件） | 当前阶段标“已中断” | CurrentStepPanel + 中断原因 | 全部行 | 可输入 |
 | completed | 青绿 | 重新运行 | 已完成 · 总用时 · N 条发现 | 全部阶段结束；有错误的阶段为琥珀“完成·有错误”，未执行的阶段为“未执行” | CompletionSummary | 全部行，不自动折叠 | 可输入，提示“将在下次运行读取” |
@@ -162,7 +174,7 @@ PR #9 基于旧 main（`SessionOverview` 三卡片），本地从未合入，本
 
 1. autopilot status 读取 403 → ReadState=forbidden；读取失败且无旧值 → unknown；首次未返回 → reading。以上三种不输出 RunState。
 2. `interrupted === true` → interrupted（source=status）。
-3. `state`（或 `status`）为 running / waiting\_login / paused / completed / failed → 同名状态（source=status）。`stopped` → interrupted，原因写“已手动停止”（见开放问题 2）。
+3. `state`（或 `status`）为 running / waiting\_login / paused / completed / failed → 同名状态（source=status）。`stopped` → interrupted，原因写“已手动停止”（决策 2）。
 4. `state` 为空、`idle` 或未识别的值时，看有没有运行历史（时间线有任一步骤状态不是 pending，或事件里有 `autopilot_start`）：
    1. 没有历史 → idle（source=status）。
    2. 有历史，最后一条运行事件是 `autopilot_done`，或全部阶段都已结束 → completed（source=derived）。
@@ -194,6 +206,19 @@ PR #9 基于旧 main（`SessionOverview` 三卡片），本地从未合入，本
 | DecisionStream | 空 | 全部历史行 |
 
 引擎评估的状态也映射到同一词汇，用于 EngineDrawer：created → idle；running → running；paused 且 error=waiting\_approval → paused（附“等待审批”）；paused → paused；stopped → interrupted（附原因：轮次上限 / 时间上限 / 手动）；done → completed；failed → failed。映射表与 `EngineCoverageSection.engineStatus()` 共用，保证概览与抽屉说法一致。
+
+### 3.6 等待登录的确认（决策 1）
+
+- waiting_login 时 RunHeader 唯一主操作为 **已登录，继续**，调用已有接口 `POST /api/pentest/sessions/{sid}/autopilot/login_done`，无请求体。
+- 调用成功后重新读取 `autopilot/status`（与启停后补读状态是同一个读取），页面状态以这次读取为准；不在前端预设“已继续”。
+- 返回 404（后端没有运行中的 autopilot）时：
+    1. 不重试 `login_done`；
+    2. 立即刷新状态；
+    3. 刷新后若为 interrupted，主操作按状态矩阵变为 **继续**，此时才由用户点击调用 `autopilot/resume`；
+    4. 刷新后为其他状态，按状态矩阵显示，不额外提示成功。
+- 其他失败：保留在 waiting_login，在 StatusBand 写明“确认未送达：原因”，主操作可再次点击；403 写“无权限”，主操作禁用且不提供重试。
+- 不用 `autopilot/resume` 做登录确认；不把登录等待包装成审批；不新增后端接口。
+- 这是本设计唯一新增的前端调用：用户点击触发的一次写入，使用已有接口，不进入任何轮询或首屏读取集合，所以“请求集合不变”的验收（9.5）不受影响。
 
 ## 4. 页面线框（1440，文字版）
 
@@ -251,13 +276,13 @@ DecisionStream：全部 62 行，跟随末尾；新行到达时不移动正在�
 ### 4.4 等待登录 waiting\_login
 
 ```text
-状态 ◆ 等待登录 │ 阶段 4/7 会话状态 │ 当前步骤 等待登录 │ 00:15:02 │ 待处理 0 │ [唯一的人工确认入口]
+状态 ◆ 等待登录 │ 阶段 4/7 会话状态 │ 当前步骤 等待登录 │ 00:15:02 │ 待处理 0 │ [已登录，继续]
 Timeline：LOGIN 阶段标 ◆ 等待登录，其余照常
 StatusBand：评估停在登录步骤，需要人工在测试设备上完成登录。已等待 00:02:10。
 焦点面板 LoginWaitPanel：
   需要做什么  在设备 <serial> 上完成目标应用的登录（文案来自事件 detail；没有则写“事件未给出说明”）
-  完成之后    点击页头的确认入口；评估会继续
-  没有第二个按钮
+  完成之后    点击页头“已登录，继续”（调用 login_done）；评估会继续
+  没有第二个按钮；登录等待不进入“待处理”审批列表
 ```
 
 ### 4.5 已暂停 paused（interrupted 同形，文案换成“已中断”+ 原因）
@@ -279,7 +304,7 @@ StatusBand：已完成 · 7 个阶段，1 个阶段有错误 · 14 条风险发�
   运行摘要   开始 / 结束时间、总用时、阶段完成情况（6 完成 · 1 有错误）
   结果       发现数（按优先级）、待复核数 → 打开风险发现
   证据覆盖   来自证据覆盖矩阵的计数 → 打开覆盖矩阵
-  引擎覆盖   本页未读取 → 在概览查看（不新增请求，见开放问题 6）
+  引擎覆盖   本页未读取 → 在概览查看（不新增请求，决策 6）
   产物/报告  打开产物 / 打开报告草稿（链接，不显示未读取的计数）
   有错误的步骤 列表，点击定位到 DecisionStream 对应行
 DecisionStream：全部历史行，不折叠
@@ -434,7 +459,7 @@ WorkbenchPage                                数据：useWorkbenchData → proje
 | --- | --- | --- | --- | --- | --- |
 | 1680 | 一行 | 左列 264 px，步骤可展开 | 约 800 px，正文行宽上限沿用 jz-prose | docked 340 px | 中间区底部 |
 | 1440 | 一行 | 左列 248 px | 约 620 px | docked 320 px | 同上 |
-| 1280 | 一行，“当前步骤”格收进状态格悬停 | 左列 224 px | 约 800 px | drawer（建议，见开放问题 3） | 同上 |
+| 1280 | 一行，“当前步骤”格收进状态格悬停 | 左列 224 px | 约 800 px | drawer（决策 3：1440 起 docked） | 同上 |
 | 1024 | 两行：身份 + 操作 / 读数 | 横向紧凑条（同一组件），在中间区上方；点阶段弹出步骤列表 | 整宽 | drawer | 同上 |
 | 760 | 两行；读数只留 状态 · 阶段 · 待处理 | 横向滚动条，当前阶段始终在视口内 | 单列；焦点面板内各块竖排 | bottom sheet | 底部固定 |
 | 390 | 三行：标题 / 状态+待处理 / 主操作整宽（≥44 px） | 一个“阶段 3/7 名称 ▾”按钮，打开阶段列表 sheet | 单列；DecisionStream 行收成两行 | bottom sheet | 底部固定，命令菜单不覆盖主操作 |
@@ -491,7 +516,7 @@ WorkbenchPage                                数据：useWorkbenchData → proje
 
 ### 8.1 PR #9 的处理
 
-不合入，不移植 `EvaluationProgress.tsx`。它的“缺失即 — + 原因”约定已由本地 EngineCoverageSection 和本设计 6.3 继承；它的画廊 + 截图脚本做法用在 M0 的状态夹具上。建议在 GitHub 关闭 PR #9（需 cz 确认）。
+不合入，不移植 `EvaluationProgress.tsx`。它的“缺失即 — + 原因”约定已由本地 EngineCoverageSection 和本设计 6.3 继承；它的画廊 + 截图脚本做法用在 M0 的状态夹具上。PR #9 已在 GitHub 关闭。
 
 ### 8.2 删除清单
 
@@ -562,21 +587,21 @@ WorkbenchPage                                数据：useWorkbenchData → proje
 - [ ] `tsc --noEmit` 与生产构建通过；token lint 0、对比度检查 0。
 - [ ] 首屏 JS 与 CSS 体积变化写进 CHANGELOG。
 
-## 10. 仍需 cz 决定的开放问题
+## 10. 已确定的决策（cz，2026-12-11）
 
-每题都给了建议；cz 不改动的题按建议执行。第 1 题会阻塞 M2 中等待登录的主操作，其余不阻塞 M0–M1。
+全部 10 项已确定，没有剩余开放问题。
 
-| # | 问题 | 选项 | 建议 |
-| --- | --- | --- | --- |
-| 1 | 等待登录时，唯一的“人工确认”入口调用哪个已有接口？前端代码里没有登录确认接口，`waiting_login` 只出现在状态映射里。 | A 调用 `autopilot/resume`；B 走审批（若后端在等待登录时会产生一条审批）；C 不放按钮，只显示“在设备上完成登录后自动继续” | 先只读核对 8099 的 `/openapi.json` 与一次真实等待登录的事件，再定；核对前按 C 实现，主操作位显示说明而非按钮 |
-| 2 | 后端的 `stopped` 怎么投影？ | A 并入 interrupted，原因“已手动停止”；B 作为第八个状态 | A，保持七个状态 |
-| 3 | 检查器在 1280–1439 是 docked 还是 drawer？现在从 1280 起 docked。 | A 改为 1440 起 docked，1280 用 drawer（中间区约 800 px）；B 保持 1280 docked（中间区约 500 px） | A；这会改写一条现有断言，写入 CHANGELOG |
-| 4 | “概览”tab 是否保留？ | A 保留为会话事实页，去掉其中的运行控制；B 并入运行页的完成摘要 | A，因为“引擎评估覆盖”区块已验收，位置不动 |
-| 5 | RunHeader 是否在所有视图显示引擎评估状态？ | A 不显示，只在概览与引擎抽屉里出现；B 显示，需要在所有视图每 8 s 多读一次 engagements 列表 | A，不新增请求 |
-| 6 | 完成摘要里的引擎覆盖、产物数、报告摘要是否在运行页读取？ | A 不读，只给链接与“本页未读取”；B 完成态进入时各读一次 | A，不新增请求 |
-| 7 | 状态服务说“空闲/未知”但存在运行记录时，是否允许按时间线和事件推断为 已完成 / 失败 / 已中断？ | A 允许，带“推断”标记与依据；B 不推断，显示“状态未知” | A |
-| 8 | 运行 tab 的次级结构 | A 执行 / 取证轨迹 / 推理记录 / 终端 / 接口与请求（把“研判/取证/推理记录”三段拆平）；B 保持“Agent 轨迹”下三段 | A，少一层切换 |
-| 9 | PR #9 | A 关闭不合并；B 保持打开作参考 | A |
-| 10 | 设备探索、回放盘点是另一种运行（mission），状态只在“简报”里读取。是否也纳入统一状态模型？ | A 本次不纳入，入口只留在“更多”；B 纳入，需要把 mission/status 加进 8 s 读取 | A |
+| # | 决策 | 落点 |
+| --- | --- | --- |
+| 1 | 等待登录的主操作“已登录，继续”调用 `autopilot/login_done`；404 不重试，刷新状态，为 interrupted 时主操作变“继续”再调用 `autopilot/resume`；不用 resume 做登录确认，不包装成审批，不加接口 | 3.2 状态矩阵、3.6、4.4、9.1 |
+| 2 | `stopped` 并入 interrupted，原因“已手动停止” | 3.3 第 3 条 |
+| 3 | 检查器 1280–1439 为 drawer，1440 起 docked | 7.1 断点矩阵；M3/M6 改写现有“1280 起 docked”断言并写入 CHANGELOG |
+| 4 | 概览 tab 保留为会话事实页，去掉运行控制 | 2.3、5 组件树 OverviewSurface、8.2 |
+| 5 | RunHeader 不显示引擎状态，不在各视图多读 engagements | 2.6、6.2 |
+| 6 | 完成摘要不额外读取引擎覆盖、产物数、报告摘要，只给链接和“本页未读取” | 4.6、6.2 |
+| 7 | 状态未知但时间线已完成时允许推断，必须标“推断”及依据 | 3.1、3.3 第 4 条 |
+| 8 | 运行次级结构：执行 / 取证轨迹 / 推理记录 / 终端 / 接口与请求 | 2.1、2.2、4.1 |
+| 9 | PR #9 已关闭，不合并、不移植、不重新打开 | 开头基线说明、1.4、8.1 |
+| 10 | 设备探索 / 回放盘点本次不纳入统一状态，入口只留在“更多” | 1.2、3.2、5 组件树 MoreMenu |
 
-确认后从 M0 开始，每一步一个提交、停下等验收。
+确认后从 M0 开始；M0、M1 各一个提交，每步跑完停下等验收，不提前做 M2–M6。
