@@ -24,10 +24,10 @@ the end of this file passed on the real backend; old links open the workbench.
 | VulnsPanel | State change (`POST /vulns/state`) | Findings › 规则卡 | `rulecards` | Rebuilt: the shared triage button (V3 Phase 5 follow-up) |
 | AttackCanvas | Application structure canvas (React Flow), minimap, chain walk | Evidence › Relation graph › 应用结构 | `structure` | Presentation rebuilt (V3 Phase 5 follow-up) |
 | AttackCanvas | Source slice on double click (`/api/chat/source`) | Evidence › Relation graph › 应用结构 | `structure` | Presentation rebuilt; also on a toolbar button (V3 Phase 5 follow-up) |
-| AttackCanvas | Select a node as inspection target | Inspector › 复核队列 › 当前检查对象 | any | Moved in Phase 15 |
+| AttackCanvas | Select a node as inspection target | Inspector › 审批 › 当前检查对象 | any | Moved in Phase 15 |
 | AiInspectorDrawer | Model routing chip | Inspector › 简报 | any | Moved in Phase 15 |
-| AiInspectorDrawer | Approve / reject pending actions | Runtime › Agent trace (inline approval cards); Inspector › 复核队列 links to them | `stream` | Owned |
-| AiInspectorDrawer | Object inspector (selected node / finding) | Inspector › 复核队列 › 当前检查对象 | any | Moved in Phase 15 |
+| AiInspectorDrawer | Approve / reject pending actions | Runtime › Agent trace (inline approval cards); Inspector › 审批 links to them | `stream` | Owned |
+| AiInspectorDrawer | Object inspector (selected node / finding) | Inspector › 审批 › 当前检查对象 | any | Moved in Phase 15 |
 | AiInspectorDrawer | Decision stream | Runtime › Agent trace | `stream` | Owned |
 | Raw terminal | Terminal output, command input | Runtime › Terminal | `raw` | Owned |
 | Execution monitor | Step timeline, running command, exit state | Runtime › Terminal (same surface as the raw terminal) | `raw` | Owned |
@@ -127,7 +127,7 @@ Phase 3, `TraceSurface` since Phase 4).
 | Header | Title, package, version, device | Session header | `data-wb-title`, `data-wb-identity` |
 | Header | Status pill | Header readout 状态 (glyph and word) | `data-wb-readout="status"` |
 | Header | Stage rail: seven numbered stages, popover with progress, duration, produced findings, state and steps | Header readout 阶段 (current stage, steps done / total); every stage with its steps in Inspector › 进度 | `data-wb-readout="stage"`, `data-wb-stage` |
-| Header | “N 项待复核” button | Header readout 待处理; the list is Inspector › 复核队列 | `data-wb-readout="pending"`, `data-wb-queue-item` |
+| Header | “N 项待复核” button | Header readout 待处理; the list is Inspector › 审批 | `data-wb-readout="pending"`, `data-wb-queue-item` |
 | Header | Start / pause / resume / run again | Session header, the one primary action | `data-wb-primary` |
 | Header | 更多操作: device exploration, replay inventory, stop | Same menu; stop asks for confirmation | `data-wb-more`, `data-v3-mission-start`, `data-wb-stop` |
 | Header | Inspector toggle | Session header | `data-wb-inspector-toggle` |
@@ -138,7 +138,7 @@ Phase 3, `TraceSurface` since Phase 4).
 | Trace live bar | Follow switch, “N 条新进展” jump | Follow switch: surface bar live-status position. Jump: a pill over the trace list since Phase 4 (in the bar it moved the live status when it appeared) | `data-wb-follow`, `data-wb-new-entries` |
 | Trace live bar | Status chip, 最后更新 | Header readout 状态; surface bar “实时 / 已同步 / 部分未更新” with the time data last arrived | `data-wb-live` |
 | Trace live bar | 进度 button, 发现 N button | Inspector › 进度; the 风险发现 tab | — |
-| ContextPanel | 复核队列: approvals waiting, current inspection target | Inspector › 复核队列 | `data-wb-inspector-target`, `data-wb-queue` |
+| ContextPanel | 复核队列: approvals waiting, current inspection target | Inspector › 审批 | `data-wb-inspector-target`, `data-wb-queue` |
 | ContextPanel | 简报: 授权, model routing, exploration run | Inspector › 简报, with the session and task numbers | `data-wb-mission`, `data-v3-mission-state` |
 | ContextPanel | 简报: application, package, device, current stage, steps | Session header only (not repeated in the inspector) | — |
 | ContextPanel | 进度: stage list, jump to the stage in the trace, steps of the current stage | Inspector › 进度 › 阶段 (steps of every stage) | `data-wb-stage`, `data-wb-stage-jump` |
@@ -756,7 +756,8 @@ the Agent) and a 刷新 (`data-ai-refresh`); the archive note links to the Agent
 
 ## Inspector ownership
 
-The inspector holds low-frequency context only: 复核队列 (approvals waiting and the current inspection target),
+The inspector holds low-frequency context only: 审批 (approvals waiting and the current inspection target; named
+复核队列 until 2026-12-10),
 简报 (session and task numbers, authorisation, model routing, exploration run), 进度 (stages with their steps, the
 five review rounds), 日志 (last 20 events). It repeats neither findings, reports or metrics (those live on the work
 surfaces) nor the run status, current stage, elapsed time or pending count (those live in the session header).

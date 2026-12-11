@@ -7,6 +7,21 @@ endpoint is added. Every result below was measured on fixtures (`app/scripts/fix
 preview build in a cloud container. Nothing has been deployed: the canary on port 8108 and production on port 8099
 are untouched.
 
+### Copy: 引擎评估 #N and the inspector's 审批 tab (on 94443c6)
+
+Two wording changes from cz's wrap-up review on 2026-12-10; no interaction, layout, request, route, permission or
+storage key changed. Earlier screenshots and logs keep the old wording.
+
+- **Engine coverage section.** The meta line reads 引擎评估 #N (was 评估 #N), and a missing evaluation reads
+  引擎评估 #N 已不存在。, so the engine's evaluation is not read as the session's own run (评估尚未启动 above it).
+  `check-engine-coverage.mjs` ES6, ES10 and ES23 expect the new wording; the plan stays 82.
+- **Inspector.** The tab 复核队列 is now 审批: it lists approvals waiting and the current inspection target, while
+  复核 elsewhere means confirming or excluding findings. Tab id `inspector`, its content and the storage key are
+  unchanged. The header's 待处理 hint reads 在检查器的‘审批’标签里列出.
+- **Checks** (fixtures). `tsc --noEmit` 0; build passes, first-load JS 321,027 B unchanged, SessionShell +12 B;
+  check-engine-coverage 82 / 82 (the `94443c6` build fails ES6, ES10 and ES23 under the new wording);
+  check-workbench-shell 99 / 99 (inspector tabs read 审批 简报 进度 日志); check-tokens 0; check-contrast 0.
+
 ### Overview engine coverage section (on 226cde3)
 
 From `226cde3`; design and integration plan https://claude.ai/artifact/LBkcVxLgFxrz4vewNH32JN, implementation task from

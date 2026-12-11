@@ -246,7 +246,7 @@ await group('ES', async () => {
   await close(s);
 
   ({ s, v } = await at('gone', 'gone')); keep(v);
-  ok('ES6 coverage 404: 评估 #7 已不存在, no detail link', !!v && /评估 #7 已不存在。/.test(v.text) && v.buttons.length === 0, v && JSON.stringify([v.text, v.buttons]));
+  ok('ES6 coverage 404: 引擎评估 #7 已不存在, no detail link', !!v && /引擎评估 #7 已不存在。/.test(v.text) && v.buttons.length === 0, v && JSON.stringify([v.text, v.buttons]));
   await close(s);
 
   ({ s, v } = await at('partial', 'partial')); keep(v);
@@ -263,7 +263,7 @@ await group('ES', async () => {
 
   const E = expect(coverage(7));
   ({ s, v } = await at('full', 'ok')); keep(v);
-  ok('ES10 the newest evaluation is shown (#7 of #7, #6)', !!v && /评估 #7/.test(v.meta || ''), v && v.meta);
+  ok('ES10 the newest evaluation is shown (#7 of #7, #6)', !!v && /^引擎评估 #7(\s|$)/.test(v.meta || ''), v && v.meta);
   ok('ES11 coverage % is the backend coverage_pct with one decimal', !!v && v.pct === `${coverage(7).coverage_pct.toFixed(1)}%`, v && `${v.pct} vs ${coverage(7).coverage_pct}`);
   ok('ES12 已覆盖 X / 共 N 个单元 = confirmed+negative+tested / cells', !!v && v.covered === `已覆盖 ${E.covered} / 共 ${E.c.cells} 个单元`, v && v.covered);
   ok('ES13 five counts in order 有发现/未见问题/已测试/受阻/未测试 with the backend values', !!v && JSON.stringify(v.counts) === JSON.stringify([['有发现', String(E.c.confirmed)], ['未见问题', String(E.c.negative)], ['已测试', String(E.c.tested)], ['受阻', String(E.c.blocked)], ['未测试', String(E.c.untested)]]), v && JSON.stringify(v.counts));
@@ -279,7 +279,7 @@ await group('ES', async () => {
   ok('ES20 a key without a label is shown as it is, in mono (loyalty)', !!v && v.monoKeys.includes('loyalty'), v && JSON.stringify(v.monoKeys));
   ok('ES21 the neutral note line', !!v && v.note === '覆盖率表示本轮引擎评估已执行的检查占全部评估单元的比例，不代表最终质量结论。', v && v.note);
   ok('ES22 the only control is 打开覆盖明细: no start, pause, review or approval action, no link to view=coverage', !!v && JSON.stringify(v.buttons) === '["打开覆盖明细"]' && !v.links.some((h) => /view=coverage/.test(h)), v && JSON.stringify([v.buttons, v.links]));
-  ok('ES23 meta line: 评估 #7 · 开始于 MM-DD HH:mm, no 结束于 while running', !!v && /^评估 #7\s+开始于 \d\d-\d\d \d\d:\d\d$/.test((v.meta || '').replace(/\n/g, ' ')), v && v.meta);
+  ok('ES23 meta line: 引擎评估 #7 · 开始于 MM-DD HH:mm, no 结束于 while running', !!v && /^引擎评估 #7\s+开始于 \d\d-\d\d \d\d:\d\d$/.test((v.meta || '').replace(/\n/g, ' ')), v && v.meta);
   await close(s);
 
   ({ s, v } = await at('unclassified', 'ok')); keep(v);
