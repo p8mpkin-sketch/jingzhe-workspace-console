@@ -7,6 +7,10 @@ endpoint is added. Every result below was measured on fixtures (`app/scripts/fix
 preview build in a cloud container. Nothing has been deployed: the canary on port 8108 and production on port 8099
 are untouched.
 
+### Merge: native engine into the session workbench (on b2d24c1)
+
+- The native engine is now one work surface inside the session workbench: `运行 › 自主渗透` (`?view=engine`, optional `?engagement=`). The session header button, the more menu and the coverage detail link all switch to that surface instead of navigating to a second page. `/native-pentest?session=…` remains only as a compatibility redirect to `/projects/{pid}/sessions/{sid}?view=engine…`; no duplicate top-level navigation or second session picker. No API, scope, approval or storage contract changed.
+
 ### Navigation: remove the duplicate 自主渗透 rail item (on 9d462a9)
 
 - The rail no longer lists 自主渗透; the engine page remains at `/native-pentest` and is still opened from the session header and the workbench more menu. The command palette drops the duplicate destination too. No route, interaction or storage key changed.

@@ -134,7 +134,7 @@ for (const width of [1440, 1024, 760, 390]) {
 // 4. Surface bar: secondary tabs, segments, one live-status position, no summary chips.
 {
   const { ctx, page } = await open(LIVE);
-  ok('secondary tabs and segments of the trace', (await count(page, '[data-wb-sub]')) === 3 && (await count(page, '[data-wb-seg]')) === 3);
+  ok('secondary tabs and segments of the trace', (await count(page, '[data-wb-sub]')) === 4 && (await count(page, '[data-wb-seg]')) === 3);
   ok('one live-status position', (await count(page, '[data-wb-surfacebar] [role="status"]')) === 1 && (await count(page, '[data-wb-live]')) === 1 && (await count(page, '.wb-live')) === 0, await text(page, '[data-wb-live]'));
   ok('no summary chips in the bar', (await count(page, '[data-wb-surfacebar] .wb-priority, [data-wb-surfacebar] .wb-chip')) === 0);
   ok('the trace renders its follow switch into that position', (await count(page, '[data-wb-live] [data-wb-follow]')) === 1 && (await count(page, '[data-wb-live] [aria-label="刷新数据"]')) === 1);

@@ -19,7 +19,7 @@ const LOADERS = {
   knowledge: () => import('@/features/knowledge/KnowledgePage'),
   archive: () => import('@/features/ai-assistant/AiAssistantPage').then((m) => ({ default: m.AiAssistantPage })),
   agent: () => import('@/features/agent/AgentPage').then((m) => ({ default: m.AgentPage })),
-  nativePentest: () => import('@/features/pentest/engine/EnginePage').then((m) => ({ default: m.EnginePage })),
+  nativePentest: () => import('@/features/pentest/engine/NativePentestRedirect').then((m) => ({ default: m.NativePentestRedirect })),
   system: () => import('@/features/system/SystemPage').then((m) => ({ default: m.SystemPage })),
 } satisfies Record<string, Loader>;
 
