@@ -143,7 +143,7 @@ export const TaskOutput: React.FC<{ task: TaskItem; parsed: ParsedProgress; hasA
     const src = t.stage.id === '日志' ? '来自产物里的日志文件' : t.stage.id === '结果' ? '来自任务行的脱壳结果' : parsed.parsed ? '来自进度文本' : '进度文本里没有阶段信息';
     return <span data-output-summary><span className="font-mono tnum">{needle ? `${t.rows.length} / ${total}` : total}</span> 行 · {src}{t.counts.errors > 0 && <> · <span className="font-mono tnum">{t.counts.errors}</span> 行错误</>}</span>;
   }, [full, needle, parsed.parsed]);
-  const noop = useMemo(() => ({ busy: false, onSelect: () => {}, onOpenFinding: () => {}, onReview: () => {}, onDecide: async () => {}, onExpand: () => {} }), []);
+  const noop = useMemo(() => ({ busy: false, onSelect: () => {}, onOpenFinding: () => {}, onReview: () => {}, onOpenApprovals: () => {}, onExpand: () => {} }), []);
   const none = useMemo(() => new Set<string>(), []);
 
   const source = (() => {

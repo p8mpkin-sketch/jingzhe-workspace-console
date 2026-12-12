@@ -108,7 +108,7 @@ for (const width of [1440, 1024, 760, 390]) {
   await ctx.close();
   const idle = await open(IDLE);
   const c2 = await idle.page.locator('[data-wb-readout]').evaluateAll((els) => Object.fromEntries(els.map((e) => [e.getAttribute('data-wb-readout'), e.innerText.replace(/\s+/g, ' ').trim()])));
-  ok('a session that has not started shows no invented stage or time', /未开始/.test(c2.status) && /未就绪/.test(c2.stage) && /—$/.test(c2.elapsed) && /0$/.test(c2.pending) && (await text(idle.page, '[data-wb-primary]')).trim() === '启动', JSON.stringify(c2));
+  ok('a session that has not started shows no invented stage or time', /未开始/.test(c2.status) && /未就绪/.test(c2.stage) && /—$/.test(c2.elapsed) && /0$/.test(c2.pending) && (await text(idle.page, '[data-wb-primary]')).trim() === '启动评估', JSON.stringify(c2));
   await idle.ctx.close();
 }
 
@@ -237,7 +237,9 @@ for (const width of [1440, 1024, 760, 390]) {
     && (await count(bad.page, '[data-wb-inspector-stale] button')) === 1 && !/没有等待/.test(panel), panel.slice(0, 120));
   ok('the live position says part of the data is not updated; the header does not claim zero approvals', /部分未更新/.test(await text(bad.page, '[data-wb-live]')) && /—$/.test((await text(bad.page, '[data-wb-readout="pending"]')).trim()));
   const noStatus = await open(LIVE, { fail: /\/autopilot\/status$/ });
-  ok('a failed status read shows "unknown", not "not started"; the run action stays available', /未知/.test(await text(noStatus.page, '[data-wb-readout="status"]')) && !(await noStatus.page.locator('[data-wb-primary]').isDisabled()), await text(noStatus.page, '[data-wb-readout="status"]'));
+  // Run workbench M2 (docs/run-workbench-architecture.md §3.1): with no readable run state there is no action to take;
+  // the button stays in place, off, and says why (was: the action stayed available).
+  ok('a failed status read shows "unknown", not "not started"; the run action is off and says why', /未知/.test(await text(noStatus.page, '[data-wb-readout="status"]')) && (await noStatus.page.locator('[data-wb-primary]').isDisabled()) && !!(await noStatus.page.getAttribute('[data-wb-primary]', 'title')), (await text(noStatus.page, '[data-wb-readout="status"]')).replace(/\s+/g, ' '));
   await noStatus.ctx.close();
   await bad.page.click('[data-wb-inspector-tab="progress"]'); await bad.page.waitForTimeout(200);
   ok('tabs whose sources arrived show no notice', (await count(bad.page, '[data-wb-inspector-stale]')) === 0 && (await count(bad.page, '[data-wb-stage]')) === 5);
