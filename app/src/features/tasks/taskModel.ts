@@ -148,8 +148,8 @@ export function buildTaskTrace(t: TaskItem, parsed: ParsedProgress, extra: Outpu
     const last = i === parsed.stages.length - 1;
     const active = last && !finished;
     const stage: StageVM = {
-      id: s.id, index: i, name: s.name, status: active ? (failed ? 'failed' : t.status === 'running' ? 'running' : 'reached') : 'done',
-      done: 0, total: 0, findings: 0, steps: [], current: active,
+      id: s.id, index: i, name: s.name, status: active ? (failed ? 'failed' : t.status === 'running' ? 'running' : 'interrupted') : 'done',
+      errors: 0, done: 0, total: 0, findings: 0, steps: [], current: active,
     };
     const rows: TraceRowVM[] = s.lines.map((line, n) => ({
       id: `${s.id}:${n}`, kind: 'result', stage: s.id, title: line,
@@ -160,7 +160,7 @@ export function buildTaskTrace(t: TaskItem, parsed: ParsedProgress, extra: Outpu
   extra.forEach((g, i) => {
     const rows: TraceRowVM[] = g.lines.map((line, n) => ({ id: `${g.id}:${n}`, kind: 'result', stage: g.id, title: line }));
     out.push({
-      stage: { id: g.id, index: parsed.stages.length + i, name: g.name, status: 'done', done: 0, total: 0, findings: 0, steps: [], current: false },
+      stage: { id: g.id, index: parsed.stages.length + i, name: g.name, status: 'done', errors: 0, done: 0, total: 0, findings: 0, steps: [], current: false },
       mode: 'past', rows, counts: { ...ZERO, events: rows.length }, upcoming: [],
     });
   });

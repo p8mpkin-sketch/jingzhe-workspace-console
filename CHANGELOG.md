@@ -7,6 +7,22 @@ endpoint is added. Every result below was measured on fixtures (`app/scripts/fix
 preview build in a cloud container. Nothing has been deployed: the canary on port 8108 and production on port 8099
 are untouched.
 
+### Run workbench M1: one run-state projection (on 1c3924f)
+
+- New `app/src/features/pentest/workbench/run/projectRun.ts`: `RunState` (7), `ReadState` (5), `PhaseState` (9),
+  `RunVM` and the pure `projectRun()` of design §3.3–3.4. `taskStatus()` and `buildStages()` in `model.ts` are now
+  adapters over it; `useWorkbenchData` builds one `RunVM` per read round and exposes it as `run`.
+- Visible changes only in status words and state colors: a run whose status is empty/idle/unknown but has history is
+  no longer 未开始 (completed / failed / interrupted, marked 推断 with its evidence in the hover); 等待输入 → 等待登录;
+  `stopped` → 已中断 (hover 已手动停止); a phase that ended with an error step is amber 完成·有错误, never the green
+  check; the current phase of a paused / interrupted run is 已暂停 / 已中断 (was skipped / reached); phases a finished
+  run never reached are 未执行; the progress rule of a failed stage is red.
+- No layout, request, permission, route or storage key change; the header's primary action is unchanged (M2).
+  Because `stopped` now projects to interrupted, its existing primary action reads 继续 (state matrix §3.2).
+- Checks (fixtures): `check-run-architecture` 110 / 154 (RS 7/7, RP 8/8, M0 89/89; against the e2b15d3 baseline
+  8 now pass, 0 newly fail; RQ request sets unchanged); `check-workbench-shell` 99 / 99 (e2b15d3 99 / 99);
+  `tsc --noEmit` 0; token lint 0; first-load chunks unchanged, SessionShell 497.19 → 497.98 kB.
+
 ### Run workbench M0: fixtures and architecture check (on e2b15d3, tests only)
 
 - Adds `app/scripts/fixtures/run-states.mjs` (seven run states, three problem fixtures, six supporting scenarios for
