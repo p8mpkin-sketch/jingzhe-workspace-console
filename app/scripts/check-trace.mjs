@@ -247,11 +247,14 @@ async function t6() {
     await page.keyboard.press('Escape'); await page.waitForTimeout(150);
     expect(await page.locator('[data-composer-menu]').count() === 0 && (await active(page))?.input, 'Escape closes the menu, focus stays in the input');
     await page.keyboard.press('Backspace');
-    // Approval.
-    const ap = page.locator('[data-row-approve]').first(); await ap.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(900);
-    const b = await active(page);
-    expect(S.decided.size === 1, 'Enter on 批准 sends the decision');
-    expect(b && (b.row || b.scroller), 'after the decision focus is on a trace row or the list, not lost', JSON.stringify(b));
+    // Approval (run workbench M2): the row points to the inspector's 待处理, the one place approvals are decided.
+    const ap = page.locator('[data-row-open-approvals]').first(); await ap.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(600);
+    expect(await page.locator('[data-wb-inspector-tab="inspector"]').getAttribute('aria-selected').catch(() => null) === 'true' && await page.locator('[data-approval-panel] [data-approval-approve]').count() >= 1 && S.decided.size === 0,
+      'Enter on 在待处理中决定 opens the inspector on 待处理 and decides nothing');
+    await page.locator('[data-approval-panel] [data-approval-approve]').first().focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(900);
+    const b = await page.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? { panel: !!a.closest('[data-approval-panel], #wb-inspector') } : null; });
+    expect(S.decided.size === 1, 'Enter on 批准 in 待处理 sends the decision');
+    expect(b && b.panel, 'after the decision focus stays in the inspector, not lost', JSON.stringify(b));
     // Finding: opens the findings surface for that finding.
     await page.locator('[data-row-open]').first().focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(500);
     expect(/view=findings/.test(page.url()) && /finding=/.test(page.url()), 'Enter on 打开 goes to the finding', page.url());
@@ -344,7 +347,8 @@ async function t10() {
       return { kind: row.getAttribute('data-row-kind'), variant: row.getAttribute('data-row-variant'), glyph: row.getAttribute('data-glyph'), author: row.getAttribute('data-author'), level: row.getAttribute('data-row-priority-level'),
         word: row.querySelector('[data-row-type]')?.textContent.trim(), hasGlyph: !!row.querySelector('[data-row-type] svg, [data-row-type] [data-glyph-mark]'), lineW: cs.borderLeftWidth, lineC: cs.borderLeftColor, bg: cs.backgroundColor,
         cap: !!row.querySelector('[data-row-cap]'), priority: row.querySelector('[data-row-priority]')?.textContent.trim(), reds, text: row.textContent,
-        approve: (() => { const b = row.querySelector('[data-row-approve]'); return b ? !b.disabled && b.tabIndex >= 0 : null; })() };
+        approve: (() => { const b = row.querySelector('[data-row-open-approvals]'); return b ? !b.disabled && b.tabIndex >= 0 : null; })(),
+        decides: row.querySelectorAll('[data-row-approve], [data-row-deny]').length };
     });
     return { rows, orange, red, lineError, approval, orangeToken: probe('--jz-orange') };
   });
@@ -362,7 +366,7 @@ async function t10() {
   const err = by('result', 'error')[0];
   expect(err && err.lineC === r.lineError && parseFloat(err.lineW) >= 2 && err.word === '错误' && /ECONNREFUSED/.test(err.text), 'error row: red left line, "错误", full reason shown', JSON.stringify(err && [err.lineC, err.lineW, err.word]));
   const ap = by('approval').filter((x) => x.approve !== null);
-  expect(ap.length === 2 && ap.every((x) => x.bg === r.approval && x.approve), 'pending approval rows: raised surface and a focusable primary action', JSON.stringify(ap.map((x) => [x.bg, x.approve])));
+  expect(ap.length === 2 && ap.every((x) => x.bg === r.approval && x.approve && x.decides === 0), 'pending approval rows: raised surface, a focusable pointer to 待处理, no approve / deny of their own', JSON.stringify(ap.map((x) => [x.bg, x.approve, x.decides])));
   const op = by('judgment', 'operator');
   expect(op.length === 1 && op[0].author === 'operator' && op[0].glyph === 'judgment-operator' && op[0].word === '引导', 'operator guidance: judgment variant, hollow diamond, "引导", data-author=operator', JSON.stringify(op[0]));
   expect(by('judgment', '').every((x) => x.author === 'agent'), 'AI judgments carry data-author=agent');
@@ -383,7 +387,8 @@ async function t11() {
     expect(/还没有事件/.test(t) && ['会话有效期核对', '令牌刷新核对', '登出核对', '多端登录核对'].every((n) => t.includes(n)), 'stage in progress without events lists its real upcoming steps', t);
     await shot(page, 't11-upcoming-steps'); await ctx.close(); }
   { const S = fresh(); const { ctx, page } = await open(S, { hash: '#/projects/1/sessions/40' });
-    expect(await page.locator('[data-trace-empty="idle"]').count() === 1 && await page.locator('[data-trace-start]').isVisible(), 'not started: explanation and 启动评估');
+    expect(await page.locator('[data-trace-empty="idle"]').count() === 1 && await page.locator('[data-trace-start]').count() === 0 && (await page.locator('[data-wb-primary]').innerText()).trim() === '启动评估',
+      'not started: explanation; 启动评估 is the header\'s one action, not repeated in the trace');
     await noVoid(page, '[data-trace-empty="idle"]', 'not started');
     await shot(page, 't11-not-started'); await ctx.close(); }
   { const S = fresh(); S.fail = true; const { ctx, page } = await open(S);
@@ -426,15 +431,14 @@ async function t12() {
 async function composer() {
   const box = (page) => page.locator('[data-composer-primary]').boundingBox();
   const state = (page) => page.getAttribute('[data-composer]', 'data-state');
-  let stopBox;
+  // Run workbench M2: the workbench composer has no stop button; run control is the session header's (停止 in 更多).
   { const S = fresh(); const { ctx, page } = await open(S);
-    stopBox = await box(page);
-    expect(await page.getAttribute('[data-composer-primary]', 'data-composer-primary') === 'stop' && await state(page) === 'running', 'running: the primary button is 停止');
+    expect(await page.locator('[data-composer] [data-composer-primary="stop"]').count() === 0 && await page.locator('[data-composer-send-guidance]').count() === 1 && await state(page) === 'running', 'running: no stop button in the composer; guidance goes out with 发送引导');
     expect((await page.locator('[data-composer-route]').textContent()) === 'model-large', 'model route shows the active model of the catalog');
     const timer = await page.locator('[data-composer-timer]').textContent(); const header = await page.locator('[data-wb-readout="elapsed"], [data-wb-elapsed]').first().textContent().catch(() => '');
     expect(/^\d\d:\d\d:\d\d$/.test(timer || ''), 'running: the composer shows the elapsed time', timer);
     expect(!header || header.includes((timer || '').slice(0, 5)), 'the timer agrees with the session header (same source)', `${timer} / ${header}`);
-    // Guidance while running: added to the run, stop stays the primary button, nothing is paused or restarted.
+    // Guidance while running: added to the run, nothing is paused or restarted.
     const posts = []; page.on('request', (r) => { if (r.method() !== 'GET' && /\/api\//.test(r.url())) posts.push(new URL(r.url()).pathname.replace(/^.*\/sessions\/41\//, '')); });
     const note = () => page.locator('[data-composer-reason]').textContent();
     expect(/引导会追加到当前运行，不会停止任务/.test(await note()) && await page.locator('[data-composer-send-guidance]').isDisabled() && !(await page.locator('[data-composer-input]').isDisabled()),
@@ -446,8 +450,8 @@ async function composer() {
     await page.fill('[data-composer-input]', '第二条：不要动支付接口'); await page.click('[data-composer-send-guidance]'); await page.waitForTimeout(500);
     expect((S.clues || []).length === 2 && await page.inputValue('[data-composer-input]') === '', 'running: the secondary 发送引导 button sends');
     expect(posts.every((x) => x === 'clue') && posts.length === 2, 'running: only POST /clue was issued (no pause, stop or start)', posts.join(', '));
-    expect(await page.getAttribute('[data-composer-primary]', 'data-composer-primary') === 'stop' && JSON.stringify(await box(page)) === JSON.stringify(stopBox) && await page.getAttribute('[data-wb-readout="status"] [data-status-text]', 'data-status-text') === 'running',
-      'running: after sending, stop is still the primary button in the same place and the run is still running');
+    expect(await page.locator('[data-composer] [data-composer-primary="stop"]').count() === 0 && await page.getAttribute('[data-wb-readout="status"] [data-status-text]', 'data-status-text') === 'running',
+      'running: after sending, no stop button appeared and the run is still running');
     S.clue = 400; await page.fill('[data-composer-input]', '第三条引导'); await page.keyboard.press('Control+Enter'); await page.waitForTimeout(500);
     expect(await state(page) === 'error' && /fixture: bad request/.test(await page.locator('[data-composer-error]').textContent()) && await page.inputValue('[data-composer-input]') === '第三条引导', 'running, 400: the reason from the server is shown, the text is kept');
     S.clue = 500; await page.click('[data-composer-retry]'); await page.waitForTimeout(500);
@@ -456,14 +460,16 @@ async function composer() {
     S.clue = 403; await page.click('[data-composer-retry]'); await page.waitForTimeout(500);
     expect(await state(page) === 'forbidden' && /没有权限/.test(await page.locator('[data-composer-error]').textContent()) && await page.inputValue('[data-composer-input]') === '第三条引导' && await page.locator('[data-composer-retry]').count() === 0,
       'running, 403: says there is no permission, keeps the text, offers no retry');
-    expect(await page.getAttribute('[data-composer-primary]', 'data-composer-primary') === 'stop' && await page.locator('[data-composer-primary]').isEnabled(), 'running, 403: stop is still available');
-    await page.click('[data-composer-primary="stop"]'); await page.waitForTimeout(300);
+    await page.click('[data-wb-more]'); await page.waitForTimeout(200);
+    const stopItem = page.locator('[data-wb-stop]');
+    expect(await stopItem.count() === 1 && await stopItem.isEnabled(), 'running, 403 on guidance: 停止 is still available, in the header\'s 更多 menu');
+    await stopItem.click(); await page.waitForTimeout(300);
     expect(await page.getByRole('alertdialog').filter({ hasText: '停止这次运行' }).count() === 1, 'stop asks for confirmation first');
     await page.keyboard.press('Escape'); await ctx.close(); }
   { const S = fresh(); S.state = 'paused'; S.clueDelay = 700; const { ctx, page } = await open(S);
     const sendBox = await box(page);
     expect(await page.getAttribute('[data-composer-primary]', 'data-composer-primary') === 'send', 'paused: the primary button is 发送');
-    expect(JSON.stringify(sendBox) === JSON.stringify(stopBox), 'send and stop occupy the same position and size', `${JSON.stringify(sendBox)} vs ${JSON.stringify(stopBox)}`);
+    expect(!!sendBox && sendBox.width > 0, 'send has its place at the end of the strip', JSON.stringify(sendBox));
     expect(await page.locator('[data-composer-primary]').isDisabled() && await page.locator('[data-composer-timer]').count() === 0, 'empty input: send is disabled; no timer while paused');
     expect(await page.locator('[data-composer-chip]').count() >= 1, 'the session chip sits above the input');
     await page.focus('[data-composer-input]'); await page.keyboard.type('@'); await page.waitForTimeout(200);
@@ -472,7 +478,8 @@ async function composer() {
     expect(await page.locator('[data-composer-chip]').count() >= 2 && await page.inputValue('[data-composer-input]') === '', 'picking one adds a context chip');
     await page.keyboard.type('/'); await page.waitForTimeout(150);
     const cmds = await page.locator('[data-composer-menu] [data-menu-row]').allTextContents();
-    expect(['/启动', '/暂停', '/继续', '/停止', '/引用'].every((c) => cmds.some((t) => t.includes(c))), '"/" lists the commands', cmds.join(' | '));
+    expect(['/设备探索', '/回放盘点', '/引用'].every((c) => cmds.some((t) => t.includes(c))) && !['/启动', '/暂停', '/继续', '/停止'].some((c) => cmds.some((t) => t.includes(c))),
+      '"/" lists the commands; no run control among them (the header holds it)', cmds.join(' | '));
     await page.keyboard.press('Escape'); await page.keyboard.press('Backspace');
     await page.keyboard.type('先核对 /api/v1/orders/{id}'); await page.keyboard.press('Shift+Enter'); await page.keyboard.type('不要动支付接口');
     await page.keyboard.press('Enter'); await page.waitForTimeout(250);

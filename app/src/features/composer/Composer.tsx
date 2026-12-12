@@ -26,7 +26,9 @@ export interface ComposerProps {
   /** Why nothing can be sent right now (first read pending, another action in flight). */
   blocked?: string;
   onSend: (message: string) => Promise<SendResult>;
-  onStop: () => void;
+  /** Optional. Left out, the composer has no stop button (the workbench: run control lives in the session header);
+   *  while running it then sends guidance only. */
+  onStop?: () => void;
   /** Optional. The 路由 cell becomes a model picker over the same catalog; the owner sends the picked model. */
   modelPicker?: { value: string; onChange: (model: string) => void };
   /** Optional. The 模式 cell becomes a switch (or a locked word with its reason). Given = a conversation, not
@@ -201,12 +203,12 @@ export const Composer: React.FC<ComposerProps> = ({ scope, fixedChips, commands,
                 <span className="max-[480px]:sr-only">发送引导</span>
               </Button>
             )}
-            {running ? (
+            {running && onStop ? (
               <button type="button" onClick={onStop} data-composer-primary="stop" aria-label="停止" title={talk ? '停止当前回复' : '停止这次运行（会先确认）'}
                 className="grid h-11 w-11 flex-none place-items-center rounded-pill bg-jz-ink text-jz-canvas transition-colors duration-fast hover:bg-jz-ink-2">
                 <Square size={14} aria-hidden fill="currentColor" />
               </button>
-            ) : (
+            ) : running && sendWhileRunning ? null : (
               <button type="button" onClick={() => void c.send()} disabled={!canSendNow || c.sending} aria-busy={c.sending || undefined} data-composer-primary="send"
                 aria-label="发送" title={`发送（Enter）`}
                 className="grid h-11 w-11 flex-none place-items-center rounded-pill bg-jz-brand text-jz-on-brand transition-colors duration-fast hover:bg-jz-brand/90 disabled:cursor-not-allowed disabled:bg-jz-surface-2 disabled:text-jz-muted">
@@ -313,7 +315,7 @@ export const Composer: React.FC<ComposerProps> = ({ scope, fixedChips, commands,
               onClick={() => void c.send()} data-composer-send-guidance title={`发送引导（${MOD} + Enter）。引导会追加到当前运行，不会停止任务。`}>
               <span className="max-[480px]:sr-only">发送引导</span>
             </Button>}
-            <Button className={cx('w-[5.5rem] flex-none', !sendWhileRunning && 'ml-auto')} icon={<Square size={14} aria-hidden />} onClick={onStop} data-composer-primary="stop" title={talk ? '停止当前回复' : '停止这次运行（会先确认）'}>停止</Button>
+            {onStop && <Button className={cx('w-[5.5rem] flex-none', !sendWhileRunning && 'ml-auto')} icon={<Square size={14} aria-hidden />} onClick={onStop} data-composer-primary="stop" title={talk ? '停止当前回复' : '停止这次运行（会先确认）'}>停止</Button>}
           </>
         ) : (
           <Button className="ml-auto w-[5.5rem] flex-none" icon={<Send size={14} aria-hidden />} loading={c.sending} disabled={!c.text.trim() || !!blocked || c.denied}

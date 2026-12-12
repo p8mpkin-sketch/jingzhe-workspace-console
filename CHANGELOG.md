@@ -7,6 +7,32 @@ endpoint is added. Every result below was measured on fixtures (`app/scripts/fix
 preview build in a cloud container. Nothing has been deployed: the canary on port 8108 and production on port 8099
 are untouched.
 
+### Run workbench M2: one run action, one login confirmation, one place to decide approvals (on 9a08a99)
+
+- **Header primary action from the projection.** `RunVM.actions` now carries `primary`, its words and the write it
+  sends; SessionHeader keeps no status → action logic. idle 启动评估 · running 暂停 · waiting_login 已登录，继续 ·
+  paused / interrupted 继续 · completed 重新运行 · failed 重试 (rerun and retry send autopilot/start). With no readable
+  state (reading / failed / 403) the button stays in place, off, and its label and hover say why.
+- **已登录，继续.** One POST `autopilot/login_done` (existing endpoint, no body), only on that click; then the status is
+  read again and the page follows it. 404: no retry, status read again (an interrupted run then shows 继续, which
+  alone calls resume), no success message. 403: 无权限, the action is off. Other failures keep waiting_login and say
+  确认未送达：<reason> (toast and the state hover); the action can be clicked again. Never polled, never in a first load.
+- **Approvals are decided in Inspector › 待处理 only.** The inspector tab 审批 is renamed 待处理 and holds the
+  ApprovalPanel (批准 / 拒绝, source label 会话); trace approval rows show a pointer 在待处理中决定 instead of their own
+  buttons; the header's 待处理 count is a button that opens it; the overview's 去处理 opens it too. Engine evaluation
+  approvals join the panel with the engine drawer (M5): nothing new is read for them here.
+- **Duplicate run controls removed.** The trace's empty-state 启动评估, the overview's 启动评估 / 继续运行, the
+  composer's /启动 /暂停 /继续 /停止 commands and the workbench composer's stop button (Composer's `onStop` is now
+  optional; the agent page keeps its stop). 停止, 设备探索 and 回放盘点 stay in the header's 更多 menu; 停止 still asks first.
+- No layout, tab, request, permission, route or storage key change; no backend change.
+- **Checks** (fixtures). `check-run-architecture` 125 / 154 (RS 7/7, RP 8/8, RG 8/8, RA 10/36 with every M2 item
+  green, RD 4/5, RK 2/3, M0 89/89, RQ 15/15; against the e2b15d3 baseline 19 now pass, 0 newly fail).
+  `check-workbench-shell` 99 / 99 with two assertions rewritten to the M2 rules (idle action reads 启动评估; a failed
+  status read turns the action off with a reason). `check-trace` 219 checks: T6, T10, T11 and the composer group
+  rewritten to the M2 rules (approve through 待处理, rows carry a pointer only, no 启动评估 in the trace, no composer
+  stop, no run commands, 停止 from 更多), one check added (focus stays in the inspector after a decision).
+  `tsc --noEmit` 0; token lint 0.
+
 ### Run workbench M1: one run-state projection (on 1c3924f)
 
 - New `app/src/features/pentest/workbench/run/projectRun.ts`: `RunState` (7), `ReadState` (5), `PhaseState` (9),
